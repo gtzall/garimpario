@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import { useCart } from "@/hooks/useCart";
@@ -24,6 +25,29 @@ const Cart = () => {
   const [copied, setCopied] = useState(false);
   const [pixError, setPixError] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  // The order the server priced; the PIX is built from its total, never from the browser's cart.
+  const [order, setOrder] = useState<{ id: string; total: number } | null>(null);
+  const [placing, setPlacing] = useState(false);
+  const navigate = useNavigate();
+
+  const startCheckout = async () => {
+    const { data: { session } } = await supabase.auth.getSession();
+    if (!session) {
+      toast.error("Entre na sua conta para finalizar a compra");
+      navigate("/auth");
+      return;
+    }
+    setPlacing(true);
+    const { data, error } = await supabase.rpc("create_order" as never, { p_shipping_address: null } as never);
+    setPlacing(false);
+    if (error || !data) {
+      toast.error("Não deu para criar o pedido. Tente de novo.");
+      return;
+    }
+    const created = data as unknown as { id: string; total_amount: number };
+    setOrder({ id: created.id, total: Number(created.total_amount) });
+    setShowCheckout(true);
+  };
 
   const { data: settings, isLoading: settingsLoading } = useQuery({
     queryKey: ["settings-pix"],
@@ -47,7 +71,7 @@ const Cart = () => {
       return;
     }
     
-    if (totalPrice <= 0) {
+    if (!order || order.total <= 0) {
       setPixError("Valor inválido");
       return;
     }
@@ -72,8 +96,8 @@ const Cart = () => {
           key,
           name,
           city,
-          transactionId: `GARIM${Date.now()}`,
-          value: totalPrice,
+          transactionId: order.id.replace(/-/g, "").slice(0, 25),
+          value: order.total,
         });
         
         setPixPayload(result.payload);
@@ -89,7 +113,7 @@ const Cart = () => {
     };
     
     generatePix();
-  }, [showCheckout, settings, totalPrice]);
+  }, [showCheckout, settings, order]);
 
   const copyPixCode = () => {
     if (!pixPayload) return;
@@ -104,6 +128,7 @@ const Cart = () => {
     setPixPayload("");
     setPixKeyInfo(null);
     setPixError(null);
+    setOrder(null);
   };
 
   // Função para formatar a chave PIX para exibição
@@ -190,10 +215,11 @@ const Cart = () => {
                 </div>
               </div>
               <button
-                onClick={() => setShowCheckout(true)}
+                onClick={startCheckout}
+                disabled={placing}
                 className="w-full bg-primary text-primary-foreground px-6 sm:px-8 py-4 font-body text-sm uppercase tracking-widest hover:bg-terracotta-dark transition-colors mb-3 active:scale-[0.98]"
               >
-                Pagar com PIX
+                {placing ? "Criando pedido..." : "Pagar com PIX"}
               </button>
               <button
                 onClick={clearCart}
@@ -217,7 +243,7 @@ const Cart = () => {
           </DialogHeader>
           <div className="space-y-4 sm:space-y-6">
             <p className="font-display text-lg sm:text-xl font-bold text-center">
-              Total: R$ {totalPrice.toFixed(2).replace(".", ",")}
+              Total: R$ {(order?.total ?? 0).toFixed(2).replace(".", ",")}
             </p>
             
             {settingsLoading ? (

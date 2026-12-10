@@ -1,8 +1,3 @@
-// =====================================================
-// AUTENTICAÇÃO SEM VERIFICAÇÃO DE EMAIL - VERSÃO CORRIGIDA
-// Substitua todo o conteúdo do Auth.tsx por este código
-// =====================================================
-
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate, Link } from "react-router-dom";
@@ -40,20 +35,7 @@ const Auth = () => {
     return () => subscription.unsubscribe();
   }, []);
 
-  const checkUserRoleAndRedirect = async (session: any) => {
-    const { data: roleData } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", session.user.id)
-      .eq("role", "admin")
-      .maybeSingle();
-
-    if (roleData) {
-      navigate("/admin");
-    } else {
-      navigate("/minha-conta");
-    }
-  };
+  const checkUserRoleAndRedirect = async (_session: unknown) => goByRole();
 
   const handleSignOut = async () => {
     try {
@@ -67,182 +49,64 @@ const Auth = () => {
     }
   };
 
-  const forceConfirmEmail = async (userEmail: string) => {
-    try {
-      // Tentar usar RPC se disponível
-      const { data, error } = await supabase.rpc('bypass_email_verification', { 
-        user_email: userEmail, 
-        user_password: password 
-      });
-      
-      if (!error && data) {
-        return true;
-      }
-    } catch (rpcError: any) {
-      console.log("RPC não disponível, usando método alternativo");
-    }
-    
-    // Método alternativo: signup para forçar ativação
-    try {
-      const { error: signupError } = await supabase.auth.signUp({
-        email: userEmail,
-        password: password,
-        options: { 
-          emailRedirectTo: `${window.location.origin}/minha-conta`,
-          data: { full_name: userEmail.split('@')[0] }
-        }
-      });
-      
-      return !signupError;
-    } catch (signupError: any) {
-      console.log("Signup também falhou");
-      return false;
-    }
+  const goByRole = async () => {
+    const { data: isAdmin } = await supabase.rpc("is_admin" as never);
+    navigate(isAdmin ? "/admin" : "/minha-conta");
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setLoading(true);
 
     const emailResult = emailSchema.safeParse(email);
     if (!emailResult.success) {
       toast.error(emailResult.error.errors[0].message);
-      setLoading(false);
       return;
     }
-    
     const passwordResult = passwordSchema.safeParse(password);
     if (!passwordResult.success) {
       toast.error(passwordResult.error.errors[0].message);
-      setLoading(false);
       return;
     }
 
+    setLoading(true);
     try {
       if (isLogin) {
-        // Tentativa de login
         const { data, error } = await supabase.auth.signInWithPassword({ email, password });
-        
-        // Se login falhou por email não confirmado
-        if (error && (error.message.includes("Email not confirmed") || error.message.includes("email_confirmed_at"))) {
-          console.log("Tentando forçar confirmação de email...");
-          
-          // Forçar confirmação
-          const confirmSuccess = await forceConfirmEmail(email);
-          
-          if (confirmSuccess) {
-            // Limpar sessão e tentar novamente
-            await supabase.auth.signOut();
-            
-            // Esperar um pouco e tentar login novamente
-            await new Promise(resolve => setTimeout(resolve, 1000));
-            
-            const retryResult = await supabase.auth.signInWithPassword({ email, password });
-            
-            if (retryResult.data?.user) {
-              const { data: roleData } = await supabase
-                .from("user_roles")
-                .select("role")
-                .eq("user_id", retryResult.data.user.id)
-                .eq("role", "admin")
-                .maybeSingle();
-              
-              const isAdmin = roleData !== null;
-              toast.success("Login realizado com sucesso!");
-              
-              if (isAdmin) {
-                navigate("/admin");
-              } else {
-                navigate("/minha-conta");
-              }
-              return;
-            }
-          }
-        }
-        
-        // Se login falhou completamente
-        if (!data?.user) {
-          if (error?.message.includes("Invalid login credentials")) {
+        if (error) {
+          if (error.message.includes("Email not confirmed")) {
+            toast.error("Confirme seu e-mail pelo link que enviamos antes de entrar.");
+          } else if (error.message.includes("Invalid login credentials")) {
             toast.error("E-mail ou senha incorretos");
-          } else if (error) {
-            toast.error(error.message);
           } else {
-            toast.error("Erro desconhecido ao fazer login");
+            toast.error(error.message);
           }
-          setLoading(false);
           return;
         }
-        
-        // Login bem-sucedido normal
-        const { data: roleData } = await supabase
-          .from("user_roles")
-          .select("role")
-          .eq("user_id", data.user.id)
-          .eq("role", "admin")
-          .maybeSingle();
-        
-        const isAdmin = roleData !== null;
-        toast.success("Login realizado com sucesso!");
-        
-        if (isAdmin) {
-          navigate("/admin");
-        } else {
-          navigate("/minha-conta");
-        }
+        toast.success("Bem-vindo de volta!");
+        await goByRole();
       } else {
-        // Signup com login automático
         const { data, error } = await supabase.auth.signUp({
           email,
           password,
-          options: { 
+          options: {
             emailRedirectTo: `${window.location.origin}/minha-conta`,
-            data: {
-              full_name: email.split('@')[0],
-            }
+            data: { full_name: email.split("@")[0] },
           },
         });
-        
         if (error) {
-          if (error.message.includes("already registered")) {
-            toast.error("Este e-mail já está cadastrado");
-          } else {
-            toast.error(error.message);
-          }
-          setLoading(false);
+          toast.error(error.message.includes("already registered") ? "Este e-mail já está cadastrado" : error.message);
           return;
         }
-        
-        // Forçar confirmação do novo usuário
-        await forceConfirmEmail(email);
-        
-        // Login automático
-        const { error: loginError } = await supabase.auth.signInWithPassword({ email, password });
-        
-        if (!loginError && data.user) {
-          toast.success("Conta criada e login realizado com sucesso!");
-          
-          const { data: roleData } = await supabase
-            .from("user_roles")
-            .select("role")
-            .eq("user_id", data.user.id)
-            .eq("role", "admin")
-            .maybeSingle();
-          
-          const isAdmin = roleData !== null;
-          
-          if (isAdmin) {
-            navigate("/admin");
-          } else {
-            navigate("/minha-conta");
-          }
+        if (data.session) {
+          toast.success("Conta criada!");
+          await goByRole();
         } else {
-          toast.success("Conta criada! Faça login para continuar.");
+          toast.success("Conta criada! Abra o link que enviamos no seu e-mail para ativar.");
           setIsLogin(true);
         }
       }
-    } catch (error: any) {
-      console.error("Erro na autenticação:", error);
-      toast.error(error.message || "Ocorreu um erro ao processar sua solicitação");
+    } catch (error: unknown) {
+      toast.error(error instanceof Error ? error.message : "Ocorreu um erro ao processar sua solicitação");
     } finally {
       setLoading(false);
     }

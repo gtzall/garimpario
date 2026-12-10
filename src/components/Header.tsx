@@ -21,15 +21,8 @@ const Header = () => {
       setSession(session);
       
       if (session) {
-        const isAdminEmail = session.user.email === 'ogustavo.ctt@gmail.com';
-        const { data: profileData } = await supabase
-          .from("profiles")
-          .select("role")
-          .eq("id", session.user.id)
-          .eq("role", "admin")
-          .maybeSingle();
-        
-        setIsAdmin(isAdminEmail || !!profileData);
+        const { data } = await supabase.rpc("is_admin" as never);
+        setIsAdmin(!!data);
       }
     };
 
@@ -38,16 +31,7 @@ const Header = () => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
       if (session) {
-        const isAdminEmail = session.user.email === 'ogustavo.ctt@gmail.com';
-        supabase
-          .from("profiles")
-          .select("role")
-          .eq("id", session.user.id)
-          .eq("role", "admin")
-          .maybeSingle()
-          .then(({ data }) => {
-            setIsAdmin(isAdminEmail || !!data);
-          });
+        supabase.rpc("is_admin" as never).then(({ data }) => setIsAdmin(!!data));
       } else {
         setIsAdmin(false);
       }

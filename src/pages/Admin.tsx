@@ -51,24 +51,10 @@ const Admin = () => {
         return;
       }
 
-      // Verifica se o email é o do administrador
-      const isAdminEmail = session.user?.email === 'ogustavo.ctt@gmail.com';
-      
-      if (isAdminEmail) {
-        // Garante que o usuário tem a role de admin
-        const { data: existingRole } = await supabase
-          .from("user_roles")
-          .select("id")
-          .eq("user_id", session.user.id)
-          .maybeSingle();
+      // The role lives in user_roles and is checked by the database; the browser cannot grant it.
+      const { data: isAdminRole } = await supabase.rpc("is_admin" as never);
 
-        if (!existingRole) {
-          // Se não tiver a role de admin, cria
-          await supabase
-            .from("user_roles")
-            .insert([{ user_id: session.user.id, role: 'admin' }]);
-        }
-        
+      if (isAdminRole) {
         setIsAdmin(true);
       } else {
         // Se não for o email do admin, redireciona para a página inicial

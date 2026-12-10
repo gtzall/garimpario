@@ -16,17 +16,7 @@ export const ProtectedRoute = ({ adminOnly = false }) => {
     queryKey: ['isAdmin', session?.user?.id],
     queryFn: async () => {
       if (!session?.user?.id) return false;
-      
-      // Verifica se é o email de admin
-      if (session.user.email === 'ogustavo.ctt@gmail.com') return true;
-      
-      // Verifica na tabela profiles
-      const { data } = await supabase
-        .from('profiles')
-        .select('role')
-        .eq('id', session.user.id)
-        .eq('role', 'admin')
-        .maybeSingle();
+      const { data } = await supabase.rpc('is_admin' as never);
       return !!data;
     },
     enabled: !!session?.user?.id,
