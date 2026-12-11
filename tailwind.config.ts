@@ -7,15 +7,15 @@ export default {
   theme: {
     container: {
       center: true,
-      padding: "2rem",
+      padding: { DEFAULT: "1.25rem", md: "2rem", lg: "3rem" },
       screens: {
-        "2xl": "1400px",
+        "2xl": "1440px",
       },
     },
     extend: {
       fontFamily: {
-        display: ['Playfair Display', 'serif'],
-        body: ['Space Grotesk', 'sans-serif'],
+        display: ['Fraunces', 'Georgia', 'serif'],
+        body: ['Geist', 'system-ui', 'sans-serif'],
       },
       colors: {
         border: "hsl(var(--border))",
@@ -70,6 +70,7 @@ export default {
           light: "hsl(var(--sage-light))",
         },
         mustard: "hsl(var(--mustard))",
+        tag: { DEFAULT: "hsl(var(--tag))", foreground: "hsl(var(--tag-foreground))" },
         olive: "hsl(var(--olive))",
       },
       borderRadius: {
@@ -98,18 +99,6 @@ export default {
           from: { opacity: "0", transform: "translateX(-30px)" },
           to: { opacity: "1", transform: "translateX(0)" },
         },
-        marquee: {
-          from: { transform: "translateX(0)" },
-          to: { transform: "translateX(-50%)" },
-        },
-        "animation-delay-2000": {
-          "0%, 100%": { opacity: "0.2" },
-          "50%": { opacity: "0.4" },
-        },
-        "animation-delay-4000": {
-          "0%, 100%": { opacity: "0.2" },
-          "50%": { opacity: "0.4" },
-        },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
@@ -117,9 +106,6 @@ export default {
         "fade-up": "fade-up 0.6s ease-out forwards",
         "fade-in": "fade-in 0.5s ease-out forwards",
         "slide-in-left": "slide-in-left 0.5s ease-out forwards",
-        marquee: "marquee 30s linear infinite",
-        "animation-delay-2000": "animation-delay-2000 4s cubic-bezier(0.4, 0, 0.6, 1) infinite 2s",
-        "animation-delay-4000": "animation-delay-4000 4s cubic-bezier(0.4, 0, 0.6, 1) infinite 4s",
       },
     },
   },

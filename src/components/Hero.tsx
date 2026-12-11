@@ -1,90 +1,76 @@
-import { motion } from "framer-motion";
-import { ArrowRight, Sparkles } from "lucide-react";
+import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { useRef } from "react";
 import { Link } from "react-router-dom";
-import { Button } from "@/components/ui/button";
+import heroImg from "@/assets/hero-brecho.jpg";
+
+const ease = [0.22, 1, 0.36, 1] as const;
+const lines = [
+  { text: "Roupa boa", className: "" },
+  { text: "não morre.", className: "italic text-primary" },
+  { text: "Troca de dono.", className: "" },
+];
 
 const Hero = () => {
+  const reduce = useReducedMotion();
+  const ref = useRef<HTMLElement>(null);
+  const { scrollYProgress } = useScroll({ target: ref, offset: ["start start", "end start"] });
+  const imgY = useTransform(scrollYProgress, [0, 1], [reduce ? "0%" : "-12%", "0%"]);
+
   return (
-    <section className="relative min-h-screen overflow-hidden">
-      {/* Background Image - Foto de roupas dobradas */}
-      <div 
-        className="absolute inset-0 bg-cover bg-center bg-no-repeat"
-        style={{
-          backgroundImage: `url('https://images.unsplash.com/photo-1556905055-8f358a7a47b2?w=1920&q=80')`,
-        }}
-      />
-      
-      {/* Overlay com suporte a dark mode */}
-      <div className="absolute inset-0 bg-white/80 dark:bg-gray-900/85 transition-colors duration-500" />
-
-      {/* Conteúdo */}
-      <div className="relative z-10 container mx-auto px-4 sm:px-6 lg:px-8 min-h-screen flex items-center">
-        <div className="max-w-2xl">
-          {/* Badge */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6 }}
-            className="inline-flex items-center gap-2 px-4 py-2 bg-terracotta/10 dark:bg-terracotta/20 rounded-full mb-6"
-          >
-            <Sparkles className="h-4 w-4 text-terracotta" />
-            <span className="text-xs uppercase tracking-[0.2em] text-terracotta font-medium">
-              Moda Circular com Propósito
+    <section ref={ref} className="relative overflow-hidden">
+      <div className="container grid min-h-[calc(100dvh-4rem)] grid-cols-12 content-center gap-x-6 gap-y-10 py-14 lg:py-10">
+        <h1 className="col-span-12 self-end font-display font-light leading-[0.9] tracking-[-0.035em] text-[clamp(3.4rem,10vw,9.5rem)] lg:col-span-8 lg:row-start-1">
+          {lines.map((l, i) => (
+            <span key={l.text} className="block overflow-hidden pb-[0.06em]">
+              <motion.span
+                className={`block ${l.className}`}
+                initial={reduce ? false : { y: "110%" }}
+                animate={{ y: 0 }}
+                transition={{ duration: 1, delay: 0.1 + i * 0.09, ease }}
+              >
+                {l.text}
+              </motion.span>
             </span>
-          </motion.div>
+          ))}
+        </h1>
 
-          {/* NOVO TÍTULO */}
-          <motion.h1
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.8, delay: 0.1 }}
-            className="font-display text-4xl sm:text-5xl md:text-6xl font-bold text-gray-900 dark:text-white leading-[1.1] mb-6"
-          >
-            Descubra peças únicas com
-            <span className="block italic text-terracotta mt-2">história para contar</span>
-          </motion.h1>
-
-          {/* NOVO SUBTÍTULO */}
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.3 }}
-            className="font-body text-base md:text-lg text-gray-600 dark:text-gray-300 mb-10 max-w-lg leading-relaxed"
-          >
-            Cada roupa no Garimpário tem uma história. Encontre peças selecionadas com carinho, 
-            preços justos e faça parte da revolução da moda consciente.
-          </motion.p>
-
-          {/* BOTÕES MELHORADOS */}
+        <figure className="relative col-span-12 sm:col-span-9 sm:col-start-4 lg:col-span-4 lg:col-start-9 lg:row-span-2 lg:row-start-1 lg:self-center">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.6, delay: 0.5 }}
-            className="flex flex-col sm:flex-row gap-4"
+            className="aspect-[4/5] overflow-hidden bg-muted"
+            initial={reduce ? false : { clipPath: "inset(100% 0 0 0)" }}
+            animate={{ clipPath: "inset(0% 0 0 0)" }}
+            transition={{ duration: 1.2, delay: 0.25, ease }}
           >
-            <Link to="/produtos">
-              <Button 
-                size="lg"
-                className="group bg-terracotta hover:bg-terracotta-dark text-white px-8 py-6 rounded-full shadow-lg hover:shadow-xl shadow-terracotta/30 transition-all duration-300 text-sm tracking-wide"
-              >
-                <span className="flex items-center gap-2">
-                  Explorar Peças
-                  <ArrowRight className="h-4 w-4 group-hover:translate-x-1 transition-transform" />
-                </span>
-              </Button>
-            </Link>
-
-            <Link to="/sobre">
-              <Button 
-                size="lg"
-                variant="outline" 
-                className="border-2 border-gray-900 dark:border-white text-gray-900 dark:text-white hover:bg-gray-900 hover:text-white dark:hover:bg-white dark:hover:text-gray-900 px-8 py-6 rounded-full transition-all duration-300 text-sm tracking-wide"
-              >
-                Conheça Nossa História
-              </Button>
-            </Link>
+            <motion.img
+              src={heroImg}
+              alt="Bolsa de couro gasta, relógio de pulso, óculos de sol e uma pilha de camisas coloridas sobre linho cru"
+              className="h-[115%] w-full object-cover object-[72%_50%]"
+              style={{ y: imgY }}
+            />
           </motion.div>
-        </div>
+          <motion.figcaption
+            initial={reduce ? false : { opacity: 0, rotate: -18, y: 10 }}
+            animate={{ opacity: 1, rotate: -7, y: 0 }}
+            transition={{ type: "spring", stiffness: 180, damping: 14, delay: 1.1 }}
+            className="price-tag absolute -left-3 bottom-8 text-lg sm:-left-8">
+            peça única
+          </motion.figcaption>
+        </figure>
+
+        <motion.div
+          className="col-span-12 flex flex-col gap-8 sm:flex-row sm:items-end sm:justify-between lg:col-span-7 lg:row-start-2"
+          initial={reduce ? false : { opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: 0.55, ease }}
+        >
+          <p className="max-w-[34ch] text-lg leading-relaxed text-muted-foreground">
+            Brechó online com uma peça de cada. Roupa, acessório, livro e decoração escolhidos à mão, com preço justo.
+          </p>
+          <div className="flex shrink-0 items-center gap-6">
+            <Link to="/produtos" className="btn-ink">Garimpar agora</Link>
+            <Link to="/sobre" className="link-underline text-sm">Como funciona</Link>
+          </div>
+        </motion.div>
       </div>
     </section>
   );

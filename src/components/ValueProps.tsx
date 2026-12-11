@@ -1,36 +1,37 @@
-import { motion } from "framer-motion";
-import { Recycle, Heart, Sparkles, ShieldCheck } from "lucide-react";
-
-const props = [
-  { icon: Recycle, title: "Moda Circular", desc: "Cada peça reusada é um ato de amor ao planeta" },
-  { icon: Heart, title: "Curadoria Manual", desc: "Selecionamos à mão, peça por peça" },
-  { icon: Sparkles, title: "Peças Únicas", desc: "Raridades que você não encontra em lugar nenhum" },
-  { icon: ShieldCheck, title: "Qualidade Garantida", desc: "Inspecionamos tudo antes de disponibilizar" },
+const items = [
+  {
+    lead: "Escolhido peça por peça.",
+    text: "Nada entra no site sem passar pela mão de alguém. Se tem defeito, a gente fala na descrição.",
+  },
+  {
+    lead: "Uma de cada.",
+    text: "Quando alguém compra, a peça sai do site. Não tem reposição, então se gostou não deixa pra depois.",
+  },
+  {
+    lead: "Preço de brechó.",
+    text: "O valor leva em conta estado e marca. Quando existe preço de loja, ele aparece riscado do lado.",
+  },
 ];
 
-const ValueProps = () => {
-  return (
-    <section className="py-20 border-t border-b border-border">
-      <div className="container mx-auto px-4">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
-          {props.map((prop, i) => (
-            <motion.div
-              key={prop.title}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ duration: 0.4, delay: i * 0.1 }}
-              className="text-center"
-            >
-              <prop.icon size={32} strokeWidth={1.2} className="mx-auto mb-4 text-primary" />
-              <h3 className="font-display text-lg font-semibold mb-2">{prop.title}</h3>
-              <p className="font-body text-sm text-muted-foreground">{prop.desc}</p>
-            </motion.div>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-};
+const ValueProps = () => (
+  <section aria-labelledby="como-title" className="container py-24 md:py-36">
+    <div className="grid grid-cols-12 gap-x-6 gap-y-14">
+      <h2
+        id="como-title"
+        className="col-span-12 font-display text-[clamp(2.4rem,5.5vw,4.5rem)] font-light leading-[1.02] tracking-[-0.025em] lg:col-span-6"
+      >
+        Comprar usado é escolher o que <em className="text-primary">já existe.</em>
+      </h2>
+      <dl className="col-span-12 space-y-10 lg:col-span-5 lg:col-start-8 lg:pt-3">
+        {items.map((it) => (
+          <div key={it.lead} className="border-t border-foreground/15 pt-5">
+            <dt className="font-display text-xl">{it.lead}</dt>
+            <dd className="mt-2 max-w-[44ch] text-muted-foreground">{it.text}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
+  </section>
+);
 
 export default ValueProps;

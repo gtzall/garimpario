@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
-import { motion } from "framer-motion";
 import { ShoppingBag } from "lucide-react";
 import { useCart } from "@/hooks/useCart";
+import { formatBRL } from "@/lib/utils";
 
 interface ProductCardProps {
   id: string;
@@ -11,82 +11,56 @@ interface ProductCardProps {
   image: string;
   condition: string;
   category?: string;
-  index?: number;
 }
 
-const conditionLabels: Record<string, string> = {
-  novo: "Novo",
-  excelente: "Excelente",
-  bom: "Bom",
-  usado: "Usado",
+export const conditionLabels: Record<string, string> = {
+  novo: "Nunca usado",
+  excelente: "Excelente estado",
+  bom: "Bom estado",
+  usado: "Com marcas de uso",
 };
 
-const ProductCard = ({ id, title, price, originalPrice, image, condition, category, index = 0 }: ProductCardProps) => {
+const ProductCard = ({ id, title, price, originalPrice, image, condition, category }: ProductCardProps) => {
   const { addItem } = useCart();
-  const discount = originalPrice ? Math.round(((originalPrice - price) / originalPrice) * 100) : 0;
 
   return (
-    <motion.div
-      initial={{ opacity: 0, y: 30 }}
-      whileInView={{ opacity: 1, y: 0 }}
-      viewport={{ once: true }}
-      transition={{ duration: 0.4, delay: index * 0.1 }}
-      className="group"
-    >
+    <article className="group relative">
       <Link to={`/produto/${id}`} className="block">
-        <div className="relative aspect-[3/4] overflow-hidden bg-muted mb-3">
+        <div className="relative aspect-[4/5] overflow-hidden bg-muted">
           <img
             src={image || "/placeholder.svg"}
             alt={title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             loading="lazy"
+            className="h-full w-full object-cover transition-transform duration-[900ms] ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.04]"
           />
-          <div className="absolute inset-0 bg-foreground/0 group-hover:bg-foreground/10 transition-colors duration-300" />
-
-          {discount > 0 && (
-            <span className="absolute top-3 left-3 bg-primary text-primary-foreground text-[10px] font-body font-bold uppercase tracking-wider px-2 py-1">
-              -{discount}%
-            </span>
-          )}
-
-          <span className="absolute top-3 right-3 bg-background/90 backdrop-blur-sm text-foreground text-[10px] font-body uppercase tracking-wider px-2 py-1">
-            {conditionLabels[condition] || condition}
+          <span className="price-tag absolute bottom-3 left-3 text-sm transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-rotate-3">
+            {formatBRL(price)}
           </span>
-
-          <button
-            onClick={(e) => {
-              e.preventDefault();
-              addItem({ id, title, price, image });
-            }}
-            className="absolute bottom-2 sm:bottom-3 right-2 sm:right-3 bg-primary text-primary-foreground p-2 sm:p-2.5 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-all duration-300 sm:translate-y-2 sm:group-hover:translate-y-0 hover:bg-terracotta-dark active:scale-95 shadow-lg sm:shadow-none"
-            aria-label="Adicionar ao carrinho"
-          >
-            <ShoppingBag size={16} />
-          </button>
+        </div>
+        <div className="mt-3 flex items-start justify-between gap-3">
+          <div className="min-w-0">
+            <h3 className="truncate font-display text-lg leading-snug">{title}</h3>
+            <p className="mt-0.5 text-sm text-muted-foreground">
+              {[category, conditionLabels[condition] ?? condition].filter(Boolean).join(", ")}
+            </p>
+          </div>
+          {originalPrice ? (
+            <s className="shrink-0 pt-1 text-sm tabular-nums text-muted-foreground" aria-label={`Preço original ${formatBRL(originalPrice)}`}>
+              {formatBRL(originalPrice)}
+            </s>
+          ) : null}
         </div>
       </Link>
 
-      <div className="space-y-1">
-        {category && (
-          <p className="font-body text-[10px] uppercase tracking-[0.2em] text-muted-foreground">{category}</p>
-        )}
-        <Link to={`/produto/${id}`}>
-          <h3 className="font-display text-base font-medium text-foreground group-hover:text-primary transition-colors line-clamp-1">
-            {title}
-          </h3>
-        </Link>
-        <div className="flex items-center gap-2">
-          <span className="font-body text-sm font-semibold text-foreground">
-            R$ {price.toFixed(2).replace(".", ",")}
-          </span>
-          {originalPrice && (
-            <span className="font-body text-xs text-muted-foreground line-through">
-              R$ {originalPrice.toFixed(2).replace(".", ",")}
-            </span>
-          )}
-        </div>
-      </div>
-    </motion.div>
+      <button
+        type="button"
+        onClick={() => addItem({ id, title, price, image })}
+        aria-label={`Pôr ${title} na sacola`}
+        className="absolute right-3 top-3 inline-flex h-10 w-10 items-center justify-center rounded-full bg-background/90 text-foreground backdrop-blur transition-all duration-300 hover:bg-foreground hover:text-background focus-visible:opacity-100 active:scale-95 sm:translate-y-1 sm:opacity-0 sm:group-hover:translate-y-0 sm:group-hover:opacity-100"
+      >
+        <ShoppingBag size={16} />
+      </button>
+    </article>
   );
 };
 

@@ -24,6 +24,7 @@ export const RealtimeProvider = ({ children }: { children: React.ReactNode }) =>
         () => {
           queryClient.invalidateQueries({ queryKey: ["products"] });
           queryClient.invalidateQueries({ queryKey: ["admin-categories"] });
+          queryClient.invalidateQueries({ queryKey: ["categories"] });
         }
       )
       .on(

@@ -1,29 +1,27 @@
 import { useParams, Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
+import { motion, useReducedMotion } from "framer-motion";
+import { ShoppingBag } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import Header from "@/components/Header";
 import Footer from "@/components/Footer";
+import { conditionLabels } from "@/components/ProductCard";
 import { useCart } from "@/hooks/useCart";
-import { ShoppingBag, ArrowLeft } from "lucide-react";
-import { motion } from "framer-motion";
+import { formatBRL } from "@/lib/utils";
 
-const conditionLabels: Record<string, string> = {
-  novo: "Novo",
-  excelente: "Excelente",
-  bom: "Bom estado",
-  usado: "Usado",
-};
+const ease = [0.22, 1, 0.36, 1] as const;
 
 const ProductDetail = () => {
   const { id } = useParams();
   const { addItem } = useCart();
+  const reduce = useReducedMotion();
 
   const { data: product, isLoading } = useQuery({
     queryKey: ["product", id],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("products")
-        .select("*, categories(name)")
+        .select("*, categories(name, slug)")
         .eq("id", id!)
         .maybeSingle();
       if (error) throw error;
@@ -34,131 +32,124 @@ const ProductDetail = () => {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen">
+      <>
         <Header />
-        <div className="container mx-auto px-4 py-20 text-center">
-          <div className="animate-pulse font-display text-2xl text-muted-foreground">Carregando...</div>
-        </div>
-      </div>
+        <main id="conteudo" className="container grid gap-10 py-10 lg:grid-cols-12" aria-busy="true">
+          <div className="aspect-[4/5] animate-pulse bg-muted lg:col-span-7" />
+          <div className="space-y-4 lg:col-span-4 lg:col-start-9 lg:pt-10">
+            <div className="h-12 w-3/4 animate-pulse bg-muted" />
+            <div className="h-6 w-1/3 animate-pulse bg-muted" />
+          </div>
+        </main>
+      </>
     );
   }
 
   if (!product) {
     return (
-      <div className="min-h-screen">
+      <>
         <Header />
-        <div className="container mx-auto px-4 py-20 text-center">
-          <h1 className="font-display text-3xl mb-4">Produto não encontrado</h1>
-          <Link to="/produtos" className="font-body text-sm text-primary uppercase tracking-wider">
-            ← Voltar aos achados
-          </Link>
-        </div>
+        <main id="conteudo" className="container py-32 text-center">
+          <h1 className="font-display text-5xl font-light">Essa peça já foi embora.</h1>
+          <p className="mt-4 text-muted-foreground">Alguém levou antes, ou o link está errado.</p>
+          <Link to="/produtos" className="btn-ink mt-10">Voltar ao acervo</Link>
+        </main>
         <Footer />
-      </div>
+      </>
     );
   }
 
-  const discount = product.original_price
-    ? Math.round(((product.original_price - product.price) / product.original_price) * 100)
-    : 0;
+  const details = [
+    ["Estado", conditionLabels[product.condition] ?? product.condition],
+    ["Tamanho", product.size],
+    ["Marca", product.brand],
+    ["Cor", product.color],
+  ].filter(([, v]) => v);
+
+  const images: string[] = product.images?.length ? product.images : ["/placeholder.svg"];
 
   return (
-    <div className="min-h-screen">
+    <>
       <Header />
-      <main className="container mx-auto px-4 py-8">
-        <Link to="/produtos" className="inline-flex items-center gap-2 font-body text-sm text-muted-foreground hover:text-foreground mb-8 uppercase tracking-wider">
-          <ArrowLeft size={14} /> Voltar
-        </Link>
+      <main id="conteudo" className="container pb-24 pt-8">
+        <nav aria-label="Trilha" className="mb-8 text-sm text-muted-foreground">
+          <Link to="/produtos" className="link-underline">Acervo</Link>
+          {product.categories && (
+            <>
+              <span className="mx-2" aria-hidden="true">/</span>
+              <Link to={`/produtos?categoria=${product.categories.slug}`} className="link-underline">{product.categories.name}</Link>
+            </>
+          )}
+        </nav>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+        <div className="grid gap-x-6 gap-y-12 lg:grid-cols-12">
+          <div className="space-y-4 lg:col-span-7">
+            {images.map((src, i) => (
+              <motion.div
+                key={src + i}
+                className="aspect-[4/5] overflow-hidden bg-muted"
+                initial={reduce || i > 0 ? false : { clipPath: "inset(0 0 100% 0)" }}
+                animate={{ clipPath: "inset(0 0 0% 0)" }}
+                transition={{ duration: 1.1, ease }}
+              >
+                <img src={src} alt={i === 0 ? product.title : `${product.title}, foto ${i + 1}`} className="h-full w-full object-cover" loading={i === 0 ? "eager" : "lazy"} />
+              </motion.div>
+            ))}
+          </div>
+
           <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            className="aspect-square bg-muted overflow-hidden"
+            className="lg:sticky lg:top-24 lg:col-span-4 lg:col-start-9 lg:self-start"
+            initial={reduce ? false : { opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.2, ease }}
           >
-            <img
-              src={product.images?.[0] || "/placeholder.svg"}
-              alt={product.title}
-              className="w-full h-full object-cover"
-            />
-          </motion.div>
+            <h1 className="font-display text-[clamp(2.4rem,4.5vw,3.75rem)] font-light leading-[1] tracking-[-0.025em]">
+              {product.title}
+            </h1>
 
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.2 }}
-            className="flex flex-col justify-center"
-          >
-            {product.categories?.name && (
-              <p className="font-body text-xs uppercase tracking-[0.3em] text-primary mb-3">
-                {product.categories.name}
-              </p>
-            )}
-
-            <h1 className="font-display text-3xl md:text-4xl font-bold mb-4">{product.title}</h1>
-
-            <div className="flex items-baseline gap-3 mb-6">
-              <span className="font-display text-3xl font-bold text-foreground">
-                R$ {Number(product.price).toFixed(2).replace(".", ",")}
-              </span>
+            <div className="mt-6 flex items-center gap-4">
+              <span className="price-tag text-xl">{formatBRL(product.price)}</span>
               {product.original_price && (
-                <>
-                  <span className="font-body text-lg text-muted-foreground line-through">
-                    R$ {Number(product.original_price).toFixed(2).replace(".", ",")}
-                  </span>
-                  <span className="font-body text-xs bg-primary text-primary-foreground px-2 py-1 uppercase tracking-wider">
-                    -{discount}%
-                  </span>
-                </>
-              )}
-            </div>
-
-            <div className="flex flex-wrap gap-3 mb-8">
-              <span className="px-3 py-1.5 border border-border text-xs font-body uppercase tracking-wider">
-                {conditionLabels[product.condition] || product.condition}
-              </span>
-              {product.size && (
-                <span className="px-3 py-1.5 border border-border text-xs font-body uppercase tracking-wider">
-                  Tam: {product.size}
-                </span>
-              )}
-              {product.brand && (
-                <span className="px-3 py-1.5 border border-border text-xs font-body uppercase tracking-wider">
-                  {product.brand}
-                </span>
-              )}
-              {product.color && (
-                <span className="px-3 py-1.5 border border-border text-xs font-body uppercase tracking-wider">
-                  {product.color}
-                </span>
+                <s className="tabular-nums text-muted-foreground">
+                  <span className="sr-only">Preço original </span>{formatBRL(product.original_price)}
+                </s>
               )}
             </div>
 
             {product.description && (
-              <p className="font-body text-sm text-muted-foreground leading-relaxed mb-8">
-                {product.description}
-              </p>
+              <p className="mt-8 max-w-[52ch] leading-relaxed text-muted-foreground">{product.description}</p>
             )}
 
+            <dl className="mt-8 divide-y divide-foreground/10 border-y border-foreground/10">
+              {details.map(([k, v]) => (
+                <div key={k} className="flex justify-between gap-6 py-3 text-sm">
+                  <dt className="text-muted-foreground">{k}</dt>
+                  <dd className="text-right">{v}</dd>
+                </div>
+              ))}
+            </dl>
+
             <button
+              type="button"
               onClick={() =>
                 addItem({
                   id: product.id,
                   title: product.title,
                   price: Number(product.price),
-                  image: product.images?.[0] || "/placeholder.svg",
+                  image: images[0],
                 })
               }
-              className="inline-flex items-center justify-center gap-3 bg-primary text-primary-foreground px-8 py-4 font-body text-sm uppercase tracking-widest hover:bg-terracotta-dark transition-colors w-full lg:w-auto"
+              className="btn-ink mt-8 w-full py-4"
             >
-              <ShoppingBag size={18} />
-              Adicionar ao carrinho
+              <ShoppingBag size={18} aria-hidden="true" />
+              Pôr na sacola
             </button>
+            <p className="mt-3 text-center text-sm text-muted-foreground">Só existe uma. Quem fechar o pedido primeiro leva.</p>
           </motion.div>
         </div>
       </main>
       <Footer />
-    </div>
+    </>
   );
 };
 

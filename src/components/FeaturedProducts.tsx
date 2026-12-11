@@ -1,8 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
+import { Link } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import ProductCard from "./ProductCard";
-import { Link } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
 
 const FeaturedProducts = () => {
   const { data: products } = useQuery({
@@ -19,50 +18,34 @@ const FeaturedProducts = () => {
     },
   });
 
-  // Não mostra nada se não houver produtos cadastrados no admin
-  if (!products || products.length === 0) {
-    return null;
-  }
+  // Sem destaques cadastrados no painel, a seção não aparece
+  if (!products?.length) return null;
 
   return (
-    <section className="py-20">
-      <div className="container mx-auto px-4">
-        <div className="flex items-end justify-between mb-12">
-          <div>
-            <p className="font-body text-xs uppercase tracking-[0.3em] text-primary mb-3">Seleção especial</p>
-            <h2 className="font-display text-3xl md:text-4xl font-bold">Achados da semana</h2>
-          </div>
-          <Link
-            to="/produtos"
-            className="hidden md:flex items-center gap-2 font-body text-sm uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
-          >
-            Ver tudo <ArrowRight size={14} />
+    <section aria-labelledby="destaques-title" className="bg-card py-24 md:py-36">
+      <div className="container">
+        <div className="mb-14 flex flex-wrap items-end justify-between gap-6">
+          <h2 id="destaques-title" className="max-w-[14ch] font-display text-4xl leading-[1.05] tracking-tight md:text-6xl">
+            Achados <em className="text-primary">da semana</em>
+          </h2>
+          <Link to="/produtos" className="link-underline text-sm">
+            Ver o acervo inteiro
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 md:gap-6">
-          {products.map((product: any, i: number) => (
+        <div className="grid grid-cols-2 gap-x-4 gap-y-12 md:gap-x-6 lg:grid-cols-4 [&>*:nth-child(even)]:mt-12 lg:[&>*:nth-child(even)]:mt-20">
+          {products.map((p) => (
             <ProductCard
-              key={product.id}
-              id={product.id}
-              title={product.title}
-              price={product.price}
-              originalPrice={product.original_price}
-              image={product.images?.[0] || "/placeholder.svg"}
-              condition={product.condition}
-              category={product.categories?.name}
-              index={i}
+              key={p.id}
+              id={p.id}
+              title={p.title}
+              price={Number(p.price)}
+              originalPrice={p.original_price ? Number(p.original_price) : null}
+              image={p.images?.[0] || "/placeholder.svg"}
+              condition={p.condition}
+              category={p.categories?.name}
             />
           ))}
-        </div>
-
-        <div className="text-center mt-10 md:hidden">
-          <Link
-            to="/produtos"
-            className="inline-flex items-center gap-2 font-body text-sm uppercase tracking-wider text-primary"
-          >
-            Ver todos os achados <ArrowRight size={14} />
-          </Link>
         </div>
       </div>
     </section>

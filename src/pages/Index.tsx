@@ -7,16 +7,16 @@ import Footer from "@/components/Footer";
 
 const Index = () => {
   return (
-    <div className="min-h-screen">
+    <>
       <Header />
-      <main>
+      <main id="conteudo">
         <Hero />
         <CategorySection />
         <FeaturedProducts />
         <ValueProps />
       </main>
       <Footer />
-    </div>
+    </>
   );
 };
 

@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useQuery } from "@tanstack/react-query";
 import { generatePixPayload, PixKeyInfo } from "@/utils/pix";
 import { toast } from "sonner";
+import { formatBRL } from "@/lib/utils";
 import {
   Dialog,
   DialogContent,
@@ -188,7 +189,7 @@ const Cart = () => {
                   <div className="flex-1 min-w-0">
                     <h3 className="font-display text-sm sm:text-base font-medium line-clamp-2">{item.title}</h3>
                     <p className="font-body text-sm text-foreground font-semibold mt-1">
-                      R$ {item.price.toFixed(2).replace(".", ",")}
+                      {formatBRL(item.price)}
                     </p>
                   </div>
                   <button
@@ -207,11 +208,11 @@ const Cart = () => {
               <div className="space-y-3 mb-4 sm:mb-6">
                 <div className="flex justify-between font-body text-sm">
                   <span className="text-muted-foreground">Subtotal ({items.length} {items.length === 1 ? "item" : "itens"})</span>
-                  <span className="font-semibold">R$ {totalPrice.toFixed(2).replace(".", ",")}</span>
+                  <span className="font-semibold">{formatBRL(totalPrice)}</span>
                 </div>
                 <div className="border-t border-border pt-3 flex justify-between font-body">
                   <span className="font-semibold">Total</span>
-                  <span className="text-lg font-bold">R$ {totalPrice.toFixed(2).replace(".", ",")}</span>
+                  <span className="text-lg font-bold">{formatBRL(totalPrice)}</span>
                 </div>
               </div>
               <button
@@ -243,7 +244,7 @@ const Cart = () => {
           </DialogHeader>
           <div className="space-y-4 sm:space-y-6">
             <p className="font-display text-lg sm:text-xl font-bold text-center">
-              Total: R$ {(order?.total ?? 0).toFixed(2).replace(".", ",")}
+              Total: {formatBRL(order?.total ?? 0)}
             </p>
             
             {settingsLoading ? (
