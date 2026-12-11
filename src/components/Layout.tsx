@@ -157,8 +157,8 @@ function Footer() {
       </div>
       <div className="relative">
         <Varal />
-        <p className="pointer-events-none -mt-[4vw] select-none whitespace-nowrap text-center leading-[0.8]" aria-hidden>
-          <Wordmark className="text-[15.2vw] text-linen" />
+        <p className="pointer-events-none -mt-[3vw] select-none whitespace-nowrap pb-[1vw] text-center leading-[0.8]" aria-hidden>
+          <Wordmark className="text-[12.4vw] text-linen" />
         </p>
       </div>
     </footer>
