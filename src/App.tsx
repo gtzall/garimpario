@@ -1,59 +1,78 @@
-import { Toaster } from "@/components/ui/toaster";
-import { Toaster as Sonner } from "@/components/ui/sonner";
-import { TooltipProvider } from "@/components/ui/tooltip";
+import { lazy, Suspense, useEffect } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
-import { CartProvider } from "@/hooks/useCart";
-import { RealtimeProvider } from "@/components/RealtimeProvider";
-import { ProtectedRoute } from "@/components/ProtectedRoute";
-import Index from "./pages/Index";
-import Products from "./pages/Products";
-import ProductDetail from "./pages/ProductDetail";
-import Cart from "./pages/Cart";
-import About from "./pages/About";
-import Contact from "./pages/Contact";
-import Auth from "./pages/Auth";
-import Admin from "./pages/Admin";
-import UserDashboard from "./pages/UserDashboard";
+import { BrowserRouter, Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
+import { Toaster } from "sonner";
+import Layout from "@/components/Layout";
+import Home from "./pages/Home";
+import Catalog from "./pages/Catalog";
+import ProductPage from "./pages/ProductPage";
 import NotFound from "./pages/NotFound";
 
-const queryClient = new QueryClient();
+const Garimpo = lazy(() => import("./pages/Garimpo"));
+const AuthPage = lazy(() => import("./pages/AuthPage"));
+const CartPage = lazy(() => import("./pages/CartPage"));
+const OrderPage = lazy(() => import("./pages/OrderPage"));
+const AccountPage = lazy(() => import("./pages/AccountPage"));
+const Admin = lazy(() => import("./pages/Admin"));
+const Privacy = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Privacy })));
+const Terms = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Terms })));
 
-const App = () => (
-  <QueryClientProvider client={queryClient}>
-    <RealtimeProvider>
-      <CartProvider>
-        <TooltipProvider>
-          <Toaster />
-          <Sonner />
-          <BrowserRouter>
-            <Routes>
-              {/* Rotas públicas */}
-              <Route path="/" element={<Index />} />
-              <Route path="/produtos" element={<Products />} />
-              <Route path="/produto/:id" element={<ProductDetail />} />
-              <Route path="/carrinho" element={<Cart />} />
-              <Route path="/sobre" element={<About />} />
-              <Route path="/contato" element={<Contact />} />
-              <Route path="/auth" element={<Auth />} />
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
 
-              {/* Rota de dashboard do usuário (acesso autenticado) */}
-              <Route element={<ProtectedRoute />}>
-                <Route path="/minha-conta" element={<UserDashboard />} />
-              </Route>
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
+  return null;
+}
 
-              {/* Rota de admin (acesso restrito a administradores) */}
-              <Route element={<ProtectedRoute adminOnly />}>
-                <Route path="/admin" element={<Admin />} />
-              </Route>
+function OldProduct() {
+  const { id } = useParams();
+  return <Navigate to={`/peca/${id}`} replace />;
+}
 
-              <Route path="*" element={<NotFound />} />
-            </Routes>
-          </BrowserRouter>
-        </TooltipProvider>
-      </CartProvider>
-    </RealtimeProvider>
-  </QueryClientProvider>
-);
+const Fallback = () => <div className="min-h-[60dvh]" aria-busy="true" />;
 
-export default App;
+export default function App() {
+  return (
+    <QueryClientProvider client={queryClient}>
+      <BrowserRouter>
+        <ScrollToTop />
+        <Toaster position="bottom-center" toastOptions={{ style: { borderRadius: 2, background: "hsl(40 38% 95%)", color: "hsl(24 16% 10%)", border: "1px solid hsl(24 16% 10% / .2)" } }} />
+        <Suspense fallback={<Fallback />}>
+          <Routes>
+            <Route path="/garimpo" element={<Garimpo />} />
+            <Route
+              path="*"
+              element={
+                <Layout>
+                  <Suspense fallback={<Fallback />}>
+                    <Routes>
+                      <Route path="/" element={<Home />} />
+                      <Route path="/arara" element={<Catalog />} />
+                      <Route path="/peca/:id" element={<ProductPage />} />
+                      <Route path="/entrar" element={<AuthPage />} />
+                      <Route path="/sacola" element={<CartPage />} />
+                      <Route path="/pedido/:id" element={<OrderPage />} />
+                      <Route path="/minha-conta" element={<AccountPage />} />
+                      <Route path="/admin" element={<Admin />} />
+                      <Route path="/privacidade" element={<Privacy />} />
+                      <Route path="/termos" element={<Terms />} />
+                      {/* old v1 addresses */}
+                      <Route path="/produtos" element={<Navigate to="/arara" replace />} />
+                      <Route path="/produto/:id" element={<OldProduct />} />
+                      <Route path="/carrinho" element={<Navigate to="/sacola" replace />} />
+                      <Route path="/auth" element={<Navigate to="/entrar" replace />} />
+                      <Route path="*" element={<NotFound />} />
+                    </Routes>
+                  </Suspense>
+                </Layout>
+              }
+            />
+          </Routes>
+        </Suspense>
+      </BrowserRouter>
+    </QueryClientProvider>
+  );
+}

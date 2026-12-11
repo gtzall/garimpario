@@ -1,23 +1,17 @@
 import { Link } from "react-router-dom";
-import Header from "@/components/Header";
+import { Seo } from "@/components/Seo";
 
-const NotFound = () => (
-  <>
-    <Header />
-    <main id="conteudo" className="container flex min-h-[calc(100dvh-4rem)] flex-col items-start justify-center py-20">
-      <span className="price-tag -rotate-6 text-lg">404</span>
-      <h1 className="mt-8 max-w-[14ch] font-display text-[clamp(3rem,8vw,6.5rem)] font-light leading-[0.95] tracking-[-0.03em]">
-        Essa página <em className="text-primary">não está na arara.</em>
-      </h1>
-      <p className="mt-6 max-w-[40ch] text-lg text-muted-foreground">
-        O endereço pode ter mudado, ou nunca existiu.
-      </p>
-      <div className="mt-10 flex items-center gap-6">
-        <Link to="/produtos" className="btn-ink">Ver o acervo</Link>
-        <Link to="/" className="link-underline text-sm">Voltar ao início</Link>
+export default function NotFound() {
+  return (
+    <div className="container flex min-h-[70dvh] flex-col justify-center py-16">
+      <Seo title="Não achamos" description="Essa página não existe ou a peça já saiu da arara." path="/404" noindex />
+      <p className="stamp w-fit text-3xl">404</p>
+      <h1 className="display mt-8 text-6xl md:text-9xl">Essa já saiu da arara.</h1>
+      <p className="mt-6 max-w-md text-[17px] text-ink/75">Ou o link tá errado, ou a página nunca existiu. Acontece com brechó também.</p>
+      <div className="mt-8 flex flex-wrap gap-4">
+        <Link to="/arara" className="btn-ink">Ver o que tem</Link>
+        <Link to="/" className="btn-quiet">Voltar pro início</Link>
       </div>
-    </main>
-  </>
-);
-
-export default NotFound;
+    </div>
+  );
+}

@@ -4,7 +4,7 @@ import path from "node:path";
 import { decrypt, encrypt } from "./crypto.js";
 
 // The Blob store is private: every read goes through our functions, never a public URL.
-const useBlob = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
+const blobMode = () => Boolean(process.env.BLOB_READ_WRITE_TOKEN);
 const dataDir = () => process.env.DATA_DIR || path.resolve(".data");
 
 function localPath(key: string): string {
@@ -14,7 +14,7 @@ function localPath(key: string): string {
 }
 
 export async function putRaw(key: string, body: Buffer | string, contentType: string): Promise<void> {
-  if (useBlob()) {
+  if (blobMode()) {
     await blobPut(key, body, { access: "private", addRandomSuffix: false, allowOverwrite: true, contentType });
     return;
   }
@@ -24,7 +24,7 @@ export async function putRaw(key: string, body: Buffer | string, contentType: st
 }
 
 export async function getRaw(key: string): Promise<{ body: Buffer; contentType: string } | null> {
-  if (useBlob()) {
+  if (blobMode()) {
     const res = await blobGet(key, { access: "private", useCache: false });
     if (!res || res.statusCode !== 200) return null;
     const body = Buffer.from(await new Response(res.stream).arrayBuffer());
@@ -64,7 +64,7 @@ export async function putSecret(key: string, value: unknown): Promise<void> {
 }
 
 export async function list(prefix: string): Promise<string[]> {
-  if (useBlob()) {
+  if (blobMode()) {
     const out: string[] = [];
     let cursor: string | undefined;
     do {
@@ -88,7 +88,7 @@ export async function list(prefix: string): Promise<string[]> {
 }
 
 export async function del(key: string): Promise<void> {
-  if (useBlob()) {
+  if (blobMode()) {
     await blobDel(key);
     return;
   }
