@@ -80,12 +80,11 @@ export function generatePixPayload(config: PixConfig): { payload: string; keyInf
   // Detectar tipo de chave
   const keyInfo = detectPixKeyType(key);
   
-  console.log("PIX - Tipo de chave detectado:", keyInfo);
-  
-  // Limpar e formatar dados
-  const cleanName = name.substring(0, 25).toUpperCase();
-  const cleanCity = city.substring(0, 15).toUpperCase();
-  const txid = transactionId.substring(0, 25);
+  // BR Code fields must be plain ASCII
+  const ascii = (v: string) => v.normalize("NFD").replace(/[^\x20-\x7E]/g, "");
+  const cleanName = ascii(name).substring(0, 25).toUpperCase() || "GARIMPARIO";
+  const cleanCity = ascii(city).substring(0, 15).toUpperCase() || "SAO PAULO";
+  const txid = transactionId.replace(/[^A-Za-z0-9]/g, "").substring(0, 25) || "***";
   
   // Mapear tipo de chave para código do BR Code
   const typeMap: Record<string, string> = {
