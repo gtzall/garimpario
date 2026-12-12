@@ -8,7 +8,7 @@ import { Seo } from "@/components/Seo";
 import { IconCopy } from "@/components/Icons";
 
 export function StatusPill({ status }: { status: keyof typeof ORDER_STATUS_LABEL }) {
-  const tone = { aguardando: "bg-mustard/70", pago: "bg-bottle text-linen", enviado: "bg-ink text-paper", cancelado: "bg-stamp/15 text-stamp" }[status];
+  const tone = { aguardando: "bg-mustard/70", pago: "bg-bottle text-linen", enviado: "bg-ink text-paper", cancelado: "bg-stamp/15 text-alert" }[status];
   return <span className={`inline-block rounded-[2px] px-2 py-0.5 text-[13px] font-semibold ${tone}`}>{ORDER_STATUS_LABEL[status]}</span>;
 }
 
@@ -27,7 +27,7 @@ function Pix({ payload }: { payload: string }) {
   };
   return (
     <div className="grid gap-6 md:grid-cols-[240px_1fr] md:items-start">
-      {qr ? <img src={qr} alt="QR code PIX do pedido" className="w-full max-w-[240px] bg-paper" /> : <div className="skeleton aspect-square w-[240px]" />}
+      {qr ? <img src={qr} alt="QR code PIX do pedido" className="w-full max-w-[240px] panel" /> : <div className="skeleton aspect-square w-[240px]" />}
       <div>
         <p className="label">PIX copia e cola</p>
         <textarea readOnly value={payload} className="field h-28 font-mono text-[12px]" onFocus={(e) => e.currentTarget.select()} aria-label="Código PIX copia e cola" />
@@ -55,34 +55,34 @@ export default function OrderPage() {
           <div className="skeleton mt-8 h-60" />
         </div>
       ) : order.isError ? (
-        <div className="bg-paper p-8">
+        <div className="panel p-8">
           <h1 className="display text-5xl">{order.error instanceof ApiError && order.error.status === 404 ? "Pedido não encontrado." : "Não deu pra abrir o pedido."}</h1>
           <Link to="/minha-conta" className="btn-line mt-6">Ver meus pedidos</Link>
         </div>
       ) : order.data ? (
         <>
-          <p className="note text-xl text-ink/70">Pedido {order.data.code}</p>
+          <p className="note text-xl text-ink/80">Pedido {order.data.code}</p>
           <h1 className="display mt-2 text-5xl md:text-7xl">
             {order.data.status === "aguardando" ? "Falta só o PIX." : order.data.status === "cancelado" ? "Pedido cancelado." : "Tudo certo por aqui."}
           </h1>
           <div className="mt-4 flex items-center gap-3">
             <StatusPill status={order.data.status} />
-            <span className="text-[14px] text-ink/65">{new Date(order.data.createdAt).toLocaleString("pt-BR")}</span>
+            <span className="text-[14px] text-ink/80">{new Date(order.data.createdAt).toLocaleString("pt-BR")}</span>
           </div>
 
           {order.data.status === "aguardando" && (
-            <section className="mt-10 bg-paper p-6 md:p-8" aria-labelledby="pagar">
+            <section className="mt-10 panel p-6 md:p-8" aria-labelledby="pagar">
               <h2 id="pagar" className="display text-3xl">Pague {formatBRL(order.data.total)} com PIX</h2>
               {order.data.pix ? (
                 <>
-                  <p className="mb-6 mt-3 max-w-xl text-[15px] text-ink/75">
+                  <p className="mb-6 mt-3 max-w-xl text-[15px] text-ink/80">
                     Abra o app do banco, escaneie o QR ou cole o código. Depois a gente confere o depósito no banco e marca o pedido como pago aqui. Pode levar algumas horas.
                   </p>
                   <Pix payload={order.data.pix.payload} />
-                  <p className="mt-6 text-[13px] text-ink/60">Loja de demonstração: não pague esse código. Ele é gerado com a chave de teste cadastrada pelo administrador.</p>
+                  <p className="mt-6 text-[13px] text-ink/80">Loja de demonstração: não pague esse código. Ele é gerado com a chave de teste cadastrada pelo administrador.</p>
                 </>
               ) : (
-                <p className="mt-3 text-[15px] text-ink/75">A loja ainda não cadastrou a chave PIX. O pedido tá guardado e as peças separadas; assim que a chave entrar, o código aparece aqui.</p>
+                <p className="mt-3 text-[15px] text-ink/80">A loja ainda não cadastrou a chave PIX. O pedido tá guardado e as peças separadas; assim que a chave entrar, o código aparece aqui.</p>
               )}
             </section>
           )}
@@ -99,7 +99,7 @@ export default function OrderPage() {
               ))}
             </ul>
             <p className="mt-3 flex justify-between text-lg font-bold"><span>Total</span><span>{formatBRL(order.data.total)}</span></p>
-            <p className="mt-6 text-[15px] text-ink/75">
+            <p className="mt-6 text-[15px] text-ink/80">
               Entrega para {order.data.shipping.name}, {order.data.shipping.address}. Telefone {order.data.shipping.phone}.
             </p>
           </section>

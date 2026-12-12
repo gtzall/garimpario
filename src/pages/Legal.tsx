@@ -6,7 +6,7 @@ function Doc({ title, path, description, children }: { title: string; path: stri
     <article className="container max-w-3xl pt-12">
       <Seo title={title} description={description} path={path} />
       <h1 className="display text-6xl md:text-8xl">{title}</h1>
-      <p className="mt-4 text-[14px] text-ink/60">Atualizado em dezembro de 2026.</p>
+      <p className="mt-4 text-[14px] text-ink/80">Atualizado em dezembro de 2026.</p>
       <div className="mt-10 space-y-6 text-[17px] leading-relaxed text-ink/85 [&_h2]:display [&_h2]:mt-12 [&_h2]:text-3xl [&_h2]:text-ink">{children}</div>
     </article>
   );

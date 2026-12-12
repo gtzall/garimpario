@@ -1,155 +1,212 @@
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { useCart, useMe } from "@/lib/api";
-import { IconBag, IconClose, IconMenu, IconUser } from "./Icons";
+import { useCart, useCatalog, useMe } from "@/lib/api";
+import { useFavorites } from "@/lib/favorites";
+import { LINES } from "@/lib/traca";
+import { tellTraca, useTracaState } from "@/lib/tracaStore";
+import { IconBag, IconClose, IconHeart, IconMenu, IconSearch, IconUser } from "./Icons";
+import { Traca, TracaFigure } from "./Traca";
 
 export function Wordmark({ className = "" }: { className?: string }) {
-  return (
-    <span className={`font-display font-semibold italic lowercase tracking-[-0.01em] ${className}`} style={{ fontVariationSettings: '"SOFT" 100, "WONK" 1' }}>
-      garimpário
-    </span>
-  );
+  return <span className={`font-display lowercase leading-none tracking-[-0.02em] ${className}`}>garimpário</span>;
 }
 
-function CartLink() {
+const iconLink = "relative inline-flex h-11 w-11 items-center justify-center rounded-[6px] transition-colors hover:bg-ink hover:text-ground";
+
+function Count({ n }: { n: number }) {
+  return n > 0 ? (
+    <span key={n} className="bump absolute right-0 top-0.5 min-w-[19px] rounded-[4px] bg-blue px-1 text-center text-[12px] font-bold leading-[19px] text-night" aria-hidden>
+      {n}
+    </span>
+  ) : null;
+}
+
+function BagLink() {
   const me = useMe();
   const cart = useCart(Boolean(me.data?.user));
-  const count = cart.data?.items.length ?? 0;
+  const n = cart.data?.items.length ?? 0;
   return (
-    <Link to="/sacola" className="relative inline-flex h-11 w-11 items-center justify-center" aria-label={count ? `Sacola, ${count} ${count === 1 ? "peça" : "peças"}` : "Sacola"}>
+    <Link id="sacola" to="/sacola" className={iconLink} aria-label={n ? `Sacola, ${n} ${n === 1 ? "peça" : "peças"}` : "Sacola"}>
       <IconBag />
-      {count > 0 && (
-        <span className="absolute right-0.5 top-1 min-w-[18px] bg-ink px-1 text-center text-[11px] font-bold leading-[18px] text-paper" aria-hidden>
-          {count}
-        </span>
-      )}
+      <Count n={n} />
     </Link>
   );
 }
 
-const nav = [
-  { to: "/arara", label: "Arara" },
-  { to: "/garimpo", label: "Garimpo guiado" },
-];
+function FavoritesLink({ className = "" }: { className?: string }) {
+  const n = useFavorites().length;
+  return (
+    <Link to="/favoritas" className={`${iconLink} ${className}`} aria-label={n ? `Favoritas, ${n}` : "Favoritas"}>
+      <IconHeart />
+      <Count n={n} />
+    </Link>
+  );
+}
+
+/** Only there while she is away. */
+function CallTraca({ className = "", children }: { className?: string; children?: ReactNode }) {
+  const dismissed = useTracaState().name === "dismissed";
+  const { pathname } = useLocation();
+  if (!dismissed || pathname === "/admin") return null;
+  return (
+    <button id={children ? undefined : "chamar-traca"} type="button" className={className} aria-label={children ? undefined : "Chamar a Traça de volta"} title="Chamar a Traça" onClick={() => tellTraca({ type: "recall", line: LINES.recall })}>
+      <TracaFigure state="sleep" style={{ width: 30 }} />
+      {children}
+    </button>
+  );
+}
 
 function Header() {
   const [open, setOpen] = useState(false);
-  const { pathname } = useLocation();
-  useEffect(() => setOpen(false), [pathname]);
+  const { pathname, search } = useLocation();
+  const { data } = useCatalog();
+  const categories = data?.categories ?? [];
+  const current = new URLSearchParams(search).get("categoria");
+  const menu = useRef<HTMLDivElement>(null);
+  const opener = useRef<HTMLButtonElement>(null);
+  useEffect(() => setOpen(false), [pathname, search]);
   useEffect(() => {
     if (!open) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const back = opener.current;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") return setOpen(false);
+      if (e.key !== "Tab" || !menu.current) return;
+      const items = menu.current.querySelectorAll<HTMLElement>("a,button");
+      const edge = e.shiftKey ? items[0] : items[items.length - 1];
+      if (document.activeElement === edge) {
+        e.preventDefault();
+        (e.shiftKey ? items[items.length - 1] : items[0]).focus();
+      }
+    };
     window.addEventListener("keydown", onKey);
     document.body.style.overflow = "hidden";
     return () => {
       window.removeEventListener("keydown", onKey);
       document.body.style.overflow = "";
+      back?.focus();
     };
   }, [open]);
 
+  const link = (active: boolean) => `flex min-h-11 items-center text-[16px] font-semibold underline-offset-[7px] decoration-[3px] ${active ? "underline" : "hover:underline"}`;
   return (
-    <header className="sticky top-0 z-40 border-b border-ink/10 bg-linen/90 backdrop-blur-[2px]">
-      <div className="container flex h-16 items-center justify-between gap-6">
-        <Link to="/" className="text-[26px] leading-none" aria-label="Garimpário, início">
-          <Wordmark />
-        </Link>
-        <nav aria-label="Principal" className="hidden items-center gap-8 md:flex">
-          {nav.map((n) => (
-            <NavLink
-              key={n.to}
-              to={n.to}
-              className={({ isActive }) => `text-[15px] font-semibold underline-offset-[7px] decoration-2 ${isActive ? "underline" : "hover:underline decoration-ink/30"}`}
-            >
-              {n.label}
-            </NavLink>
-          ))}
-        </nav>
-        <div className="flex items-center gap-1">
-          <Link to="/minha-conta" className="hidden h-11 w-11 items-center justify-center md:inline-flex" aria-label="Minha conta">
-            <IconUser />
+    <>
+      <header className="sticky top-0 z-40 border-b-[3px] border-ink bg-ground transition-colors duration-500">
+        <div className="container flex h-[61px] items-center justify-between gap-6">
+          <Link to="/" className="flex min-h-11 items-center text-[28px] md:text-[31px]" aria-label="Garimpário, início">
+            <Wordmark />
           </Link>
-          <CartLink />
-          <button className="inline-flex h-11 w-11 items-center justify-center md:hidden" onClick={() => setOpen(true)} aria-label="Abrir menu" aria-expanded={open}>
-            <IconMenu />
-          </button>
-        </div>
-      </div>
-
-      {open && (
-        <div className="fixed inset-0 z-50 flex min-h-dvh flex-col bg-bottle text-linen md:hidden" role="dialog" aria-modal="true" aria-label="Menu">
-          <div className="container flex h-16 items-center justify-between">
-            <Wordmark className="text-[26px]" />
-            <button className="inline-flex h-11 w-11 items-center justify-center" onClick={() => setOpen(false)} aria-label="Fechar menu" autoFocus>
-              <IconClose />
-            </button>
-          </div>
-          <nav aria-label="Menu" className="container mt-10 flex flex-col gap-2">
-            {[...nav, { to: "/sacola", label: "Sacola" }, { to: "/minha-conta", label: "Minha conta" }].map((n) => (
-              <Link key={n.to} to={n.to} className="display py-1 text-[17vw] leading-[0.95]">
-                {n.label}
+          <nav aria-label="Principal" className="hidden items-center gap-7 lg:flex">
+            <NavLink to="/arara" end className={link(pathname === "/arara" && !current)}>Arara</NavLink>
+            {categories.slice(0, 6).map((c) => (
+              <Link key={c.id} to={`/arara?categoria=${c.id}`} className={link(pathname === "/arara" && current === c.id)} aria-current={pathname === "/arara" && current === c.id ? "page" : undefined}>
+                {c.name}
               </Link>
             ))}
           </nav>
-          <p className="note container mt-auto pb-8 text-lg text-linen/70">Uma peça de cada. Quando sai, saiu.</p>
+          <div className="flex items-center gap-0.5">
+            <CallTraca className={iconLink} />
+            <Link to="/arara#buscar" className={`${iconLink} max-[359px]:hidden`} aria-label="Buscar peça"><IconSearch /></Link>
+            <FavoritesLink className="hidden md:inline-flex" />
+            <Link to="/minha-conta" className={`${iconLink} hidden md:inline-flex`} aria-label="Minha conta"><IconUser /></Link>
+            <BagLink />
+            <button ref={opener} className={`${iconLink} lg:hidden`} onClick={() => setOpen(true)} aria-label="Abrir menu" aria-expanded={open}>
+              <IconMenu />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {open && (
+        <div ref={menu} className="night fixed inset-0 z-50 flex min-h-dvh flex-col overflow-y-auto lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+          <div className="container flex h-16 shrink-0 items-center justify-between">
+            <Wordmark className="text-[28px]" />
+            <button className={iconLink} onClick={() => setOpen(false)} aria-label="Fechar menu" autoFocus><IconClose /></button>
+          </div>
+          <nav aria-label="Menu" className="container flex flex-1 flex-col pb-8 pt-4">
+            {[{ to: "/arara", label: "Arara" }, ...categories.map((c) => ({ to: `/arara?categoria=${c.id}`, label: c.name }))].map((n) => (
+              <Link key={n.to} to={n.to} className="display flex min-h-[3.4rem] items-center text-[clamp(2.4rem,12.5vw,4.5rem)] text-tangerine">{n.label}</Link>
+            ))}
+            <div className="mt-auto flex flex-wrap gap-x-6 pt-8">
+              <Link to="/favoritas" className="btn-quiet">Favoritas</Link>
+              <Link to="/sacola" className="btn-quiet">Sacola</Link>
+              <Link to="/minha-conta" className="btn-quiet">Minha conta</Link>
+            </div>
+          </nav>
         </div>
       )}
-    </header>
+    </>
   );
 }
 
-/** Clothesline over a giant wordmark. The garments sway; the bird hops now and then. */
-function Varal() {
-  const garments = [
-    { x: 90, w: 70, d: "M0 0h70l8 22-14 4v62H6V26L-8 22z", fill: "hsl(var(--kraft))" },
-    { x: 230, w: 54, d: "M0 0h54l10 96H-10z", fill: "hsl(var(--mustard))" },
-    { x: 360, w: 30, d: "M0 0h30v44l14 18-6 10-26-18z", fill: "hsl(var(--bottle))" },
-    { x: 470, w: 76, d: "M0 0h76v92H44L38 34 32 92H0z", fill: "hsl(var(--stamp))" },
-    { x: 640, w: 66, d: "M0 0h66v70H0z", fill: "hsl(var(--paper))" },
-    { x: 790, w: 70, d: "M0 0h70l8 22-14 4v62H6V26L-8 22z", fill: "hsl(var(--bottle))" },
-    { x: 940, w: 54, d: "M0 0h54l10 96H-10z", fill: "hsl(var(--kraft))" },
-    { x: 1070, w: 30, d: "M0 0h30v44l14 18-6 10-26-18z", fill: "hsl(var(--mustard))" },
-  ];
-  // point on the quadratic curve M0 40 Q600 110 1200 40 (x is linear in t)
-  const y = (x: number) => 40 + 140 * (x / 1200) * (1 - x / 1200);
+const EYES: [number, number, number][] = [[96, 78, 1], [262, 150, 0.8], [392, 58, 0.7], [540, 172, 1.1], [700, 96, 0.8], [905, 64, 0.9], [1040, 160, 1.2], [1128, 92, 0.7]];
+
+/** The floor of the wardrobe. Pull the cord and find out who else lives there. */
+function WardrobeFloor() {
+  const [lit, setLit] = useState(true);
+  const fade = "transition-opacity duration-300";
   return (
-    <svg viewBox="0 0 1200 200" className="block w-full" aria-hidden preserveAspectRatio="xMidYMin slice">
-      <path d="M0 40 Q600 110 1200 40" stroke="hsl(var(--ink) / .6)" strokeWidth="1.5" fill="none" />
-      {garments.map((g, i) => {
-        const top = y(g.x + g.w / 2);
-        return (
-          <g key={i} transform={`translate(${g.x} ${top})`}>
-            <g className="varal-sway" style={{ animationDelay: `${-i * 0.7}s`, transformOrigin: `${g.w / 2}px 0px` }}>
-              <path d={g.d} fill={g.fill} stroke="hsl(var(--ink) / .35)" strokeWidth="1" />
-              <rect x={4} y={-6} width={5} height={12} fill="hsl(var(--ink))" />
-              <rect x={g.w - 9} y={-6} width={5} height={12} fill="hsl(var(--ink))" />
-            </g>
+    <div className="relative">
+      <svg viewBox="0 0 1200 240" preserveAspectRatio="xMidYMax slice" className="block h-[220px] w-full md:h-[300px]" aria-hidden>
+        <rect width="1200" height="240" fill="rgb(var(--night))" />
+        <g className={`${fade} ${lit ? "opacity-100" : "opacity-0"}`}>
+          <path d="M600 62L930 222H270Z" fill="rgb(var(--tangerine))" />
+          <ellipse cx="600" cy="222" rx="372" ry="17" fill="rgb(var(--tangerine))" />
+          {/* boots, a box and an umbrella someone forgot */}
+          <g fill="rgb(var(--night))">
+            <path d="M392 118h44l4 62 46 20q9 4 9 14v5H386z" />
+            <path d="M444 126h38l3 54 42 20q8 4 8 13v6h-38q-4-14-18-19l-29-14z" opacity=".82" />
+            <path d="M712 218L764 78l10 4-8 24 18 20-40 92z" />
           </g>
-        );
-      })}
-      <g className="varal-bird" transform={`translate(560 ${y(572) - 14})`}>
-        <path d="M0 0c4-8 14-8 18-2l6-2-4 5c0 6-6 9-13 8L4 14l1-6C2 7 0 4 0 0z" fill="hsl(var(--ink))" />
-      </g>
-    </svg>
+          <rect x="562" y="164" width="116" height="55" fill="rgb(var(--blue))" />
+          <rect x="556" y="152" width="128" height="17" fill="rgb(var(--panel))" />
+          <text x="620" y="200" textAnchor="middle" fontFamily="Caprasimo" fontSize="20" fill="rgb(var(--night))">naftalina</text>
+          <path d="M558 218L684 148" stroke="#b3261a" strokeWidth="6" />
+        </g>
+        <g className={`${fade} ${lit ? "opacity-0" : "opacity-100"}`}>
+          {EYES.map(([x, y, k], i) => (
+            <g key={i} transform={`translate(${x} ${y}) scale(${k})`}>
+              <circle cx="-13" r="11" fill="rgb(var(--panel))" /><circle cx="13" r="11" fill="rgb(var(--panel))" />
+              <circle cx={-13 + ((600 - x) / 600) * 5} cy="1" r="4.6" fill="rgb(var(--night))" /><circle cx={13 + ((600 - x) / 600) * 5} cy="1" r="4.6" fill="rgb(var(--night))" />
+              <path d="M-25 -12H25V-4H-25Z" fill="rgb(var(--night))" />
+            </g>
+          ))}
+        </g>
+        <path d="M600 0V34" stroke="rgb(255 226 200)" strokeWidth="3" />
+        <path d="M588 34h24v12h-24z" fill="rgb(255 226 200)" />
+        <circle cx="600" cy="60" r="17" fill={lit ? "rgb(var(--panel))" : "#5b3048"} />
+      </svg>
+      <button
+        type="button"
+        onClick={() => setLit(!lit)}
+        aria-pressed={!lit}
+        className="group absolute left-1/2 top-0 ml-5 flex h-[104px] w-[110px] flex-col items-start md:ml-8 md:h-[130px]"
+      >
+        <span className="block w-[2px] flex-1 bg-ink transition-transform duration-200 ease-out group-active:translate-y-2" aria-hidden />
+        <span className="-ml-[5px] block h-5 w-3 rounded-b-[5px] bg-blue transition-transform duration-200 ease-out group-active:translate-y-2" aria-hidden />
+        <span className={`mt-1 text-[14px] font-semibold underline underline-offset-4 ${lit ? "bg-night px-1" : ""}`}>{lit ? "Apagar a luz" : "Acender a luz"}</span>
+      </button>
+      <p className="sr-only" aria-live="polite">{lit ? "" : "No escuro, oito pares de olhos de traça olham pra você."}</p>
+    </div>
   );
 }
 
 function Footer() {
-  const link = "underline-offset-4 hover:underline";
+  const link = "inline-flex min-h-11 items-center underline-offset-4 hover:underline";
   return (
-    <footer className="mt-28 overflow-hidden">
-      <Varal />
-      <div className="container grid gap-x-10 gap-y-6 pb-12 pt-2 text-[15px] md:grid-cols-[minmax(0,26rem)_1fr]">
-        <p className="text-ink/80">
-          <Wordmark className="text-xl" /> é uma loja de demonstração, feita como projeto de portfólio. As peças e os pedidos daqui são de teste e nenhum dinheiro de verdade passa por esta página.
+    <footer className="night mt-24">
+      <WardrobeFloor />
+      <div className="container grid gap-x-12 gap-y-6 pb-10 pt-8 text-[16px] md:grid-cols-[minmax(0,30rem)_1fr]">
+        <p>
+          O Garimpário é uma loja de demonstração, feita como projeto de portfólio por Gustavo Almeida. As peças e os pedidos são de teste. Nenhum dinheiro de verdade passa por aqui.
         </p>
-        <nav aria-label="Rodapé" className="typed flex flex-wrap content-start gap-x-6 gap-y-2 text-[14px] md:justify-end">
-          <Link className={link} to="/arara">arara</Link>
-          <Link className={link} to="/garimpo">garimpo guiado</Link>
-          <Link className={link} to="/minha-conta">minha conta</Link>
-          <Link className={link} to="/sacola">sacola</Link>
-          <Link className={link} to="/privacidade">privacidade</Link>
-          <Link className={link} to="/termos">termos de uso</Link>
-          <a className={link} href="https://github.com/gtzall/garimpario" rel="noopener noreferrer" target="_blank">código no GitHub</a>
+        <nav aria-label="Rodapé" className="flex flex-wrap content-start gap-x-6 md:justify-end">
+          <Link className={link} to="/arara">Arara</Link>
+          <Link className={link} to="/favoritas">Favoritas</Link>
+          <Link className={link} to="/minha-conta">Minha conta</Link>
+          <Link className={link} to="/privacidade">Privacidade</Link>
+          <Link className={link} to="/termos">Termos de uso</Link>
+          <a className={link} href="https://github.com/gtzall/garimpario" rel="noopener noreferrer" target="_blank">Código no GitHub</a>
+          <CallTraca className={`${link} gap-2 font-semibold`}>Chamar a Traça</CallTraca>
         </nav>
       </div>
     </footer>
@@ -157,17 +214,17 @@ function Footer() {
 }
 
 export default function Layout({ children }: { children: ReactNode }) {
+  const { pathname } = useLocation();
   return (
-    <div className="flex min-h-dvh flex-col">
+    <div className="relative flex min-h-dvh flex-col overflow-x-clip">
       <a href="#conteudo" className="skip-link">Pular para o conteúdo</a>
-      <p className="bg-ink py-1.5 text-center text-[13px] text-paper/85">
-        Loja de demonstração: as peças e os pedidos são de teste.
-      </p>
+      <p className="night py-1.5 text-center text-[14px] leading-tight">Loja de demonstração: peças e pedidos são de teste.</p>
       <Header />
-      <main id="conteudo" className="flex-1">
+      <main id="conteudo" tabIndex={-1} className="flex-1 outline-none">
         {children}
       </main>
       <Footer />
+      {pathname !== "/admin" && <Traca />}
     </div>
   );
 }

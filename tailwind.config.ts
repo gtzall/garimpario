@@ -10,19 +10,20 @@ export default {
     },
     extend: {
       fontFamily: {
-        display: ["Fraunces", "Georgia", "serif"],
+        display: ["Caprasimo", "\"Cooper Black\"", "Georgia", "serif"],
         body: ["Literata", "Georgia", "serif"],
-        note: ["Literata", "Georgia", "serif"],
         type: ["\"Courier Prime\"", "\"Courier New\"", "monospace"],
       },
       colors: {
-        linen: "hsl(var(--linen) / <alpha-value>)",
-        paper: "hsl(var(--paper) / <alpha-value>)",
-        ink: "hsl(var(--ink) / <alpha-value>)",
-        bottle: "hsl(var(--bottle) / <alpha-value>)",
-        kraft: "hsl(var(--kraft) / <alpha-value>)",
-        stamp: "hsl(var(--stamp) / <alpha-value>)",
-        mustard: "hsl(var(--mustard) / <alpha-value>)",
+        // ground and ink always travel as a pair; .panel, .night and the item tint swap both
+        ground: "rgb(var(--ground) / <alpha-value>)",
+        ink: "rgb(var(--ink) / <alpha-value>)",
+        alert: "rgb(var(--alert) / <alpha-value>)",
+        // fixed colours
+        tangerine: "rgb(var(--tangerine) / <alpha-value>)",
+        night: "rgb(var(--night) / <alpha-value>)",
+        blue: "rgb(var(--blue) / <alpha-value>)",
+        panel: "rgb(var(--panel) / <alpha-value>)",
       },
       transitionTimingFunction: {
         out: "cubic-bezier(0.22, 1, 0.36, 1)",

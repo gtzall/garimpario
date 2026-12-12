@@ -1,19 +1,38 @@
-import { useMemo } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useEffect, useMemo, useRef } from "react";
+import { useLocation, useSearchParams } from "react-router-dom";
+import { CONDITION_LABEL, type Condition } from "@shared/types";
 import { useCatalog } from "@/lib/api";
-import { sizeBucket } from "@/lib/garimpo";
+import { SIZES, filterProducts } from "@/lib/filter";
+import { noResultsLine } from "@/lib/traca";
+import { tellTraca, useTracaLine } from "@/lib/tracaStore";
 import { ProductCard, ProductCardSkeleton } from "@/components/ProductCard";
 import { Seo } from "@/components/Seo";
+import { IconClose } from "@/components/Icons";
 
-const SIZES = ["P", "M", "G", "GG"];
+const PRICES = [50, 100, 200, 500];
+
+/** Plastic size divider hooked on the rail, the kind shops slide between the clothes. */
+function SizeRing({ size, on, onClick }: { size: string; on: boolean; onClick: () => void }) {
+  return (
+    <button type="button" aria-pressed={on} aria-label={`Tamanho ${size}`} onClick={onClick} className="group relative -mt-[9px] h-[74px] w-[58px] shrink-0 md:w-[66px]">
+      <svg viewBox="0 0 66 78" className={`h-full w-full overflow-visible transition-transform duration-300 ease-out ${on ? "translate-y-1.5" : "group-hover:translate-y-1"}`} aria-hidden>
+        <path d="M33 12A33 33 0 1 0 33.1 12M33 12m-7 -4a8 8 0 0 1 16 0" fill={on ? "rgb(var(--night))" : "rgb(var(--panel))"} stroke="rgb(var(--night))" strokeWidth="3" />
+        <text x="33" y="54" textAnchor="middle" fontFamily="Caprasimo" fontSize="25" fill={on ? "rgb(var(--tangerine))" : "rgb(var(--night))"}>{size}</text>
+      </svg>
+    </button>
+  );
+}
 
 export default function Catalog() {
   const { data, isLoading, isError, refetch } = useCatalog();
   const [params, setParams] = useSearchParams();
-  const cat = params.get("categoria") ?? "";
+  const location = useLocation();
+  const search = useRef<HTMLInputElement>(null);
+  const category = params.get("categoria") ?? "";
   const size = params.get("tamanho") ?? "";
+  const condition = params.get("estado") ?? "";
   const max = Number(params.get("ate")) || 0;
-  const q = params.get("busca") ?? "";
+  const query = params.get("busca") ?? "";
   const sort = params.get("ordem") ?? "novas";
   const showSold = params.get("vendidas") === "1";
 
@@ -24,76 +43,96 @@ export default function Catalog() {
     setParams(next, { replace: true });
   };
 
-  const list = useMemo(() => {
-    const term = q.trim().toLowerCase();
-    const items = (data?.products ?? []).filter(
-      (p) =>
-        (!cat || p.categoryId === cat) &&
-        (!size || sizeBucket(p.size) === size) &&
-        (!max || p.price <= max * 100) &&
-        (showSold || p.status === "available") &&
-        (!term || `${p.title} ${p.brand} ${p.description}`.toLowerCase().includes(term)),
-    );
-    const by = {
-      novas: (a: typeof items[0], b: typeof items[0]) => b.createdAt.localeCompare(a.createdAt),
-      barato: (a: typeof items[0], b: typeof items[0]) => a.price - b.price,
-      caro: (a: typeof items[0], b: typeof items[0]) => b.price - a.price,
-    }[sort] ?? (() => 0);
-    // sold pieces always sink to the end
-    return items.sort((a, b) => Number(a.status === "sold") - Number(b.status === "sold") || by(a, b));
-  }, [data, cat, size, max, q, sort, showSold]);
+  useEffect(() => {
+    if (location.hash === "#buscar") search.current?.focus();
+  }, [location]);
 
-  const catName = data?.categories.find((c) => c.id === cat)?.name;
-  const filtered = Boolean(cat || size || max || q);
+  const list = useMemo(
+    () => filterProducts(data?.products ?? [], { category, size, condition, max, query, sort, showSold }),
+    [data, category, size, condition, max, query, sort, showSold],
+  );
+  const name = data?.categories.find((c) => c.id === category)?.name;
+
+  // what is narrowing the rail right now, so each one can be lifted alone
+  const active = [
+    query && { key: "busca", label: `"${query}"`, said: "a busca" },
+    size && { key: "tamanho", label: `Tamanho ${size}`, said: "o tamanho" },
+    condition && { key: "estado", label: CONDITION_LABEL[condition as Condition] ?? condition, said: "o estado" },
+    max > 0 && { key: "ate", label: `Até R$ ${max}`, said: "o limite de preço" },
+  ].filter((f): f is { key: string; label: string; said: string } => Boolean(f));
+  const empty = Boolean(data) && list.length === 0;
+  const clear = () => setParams(category ? { categoria: category } : {}, { replace: true });
+
+  useTracaLine(null, Boolean(data));
+  const sadLine = empty ? noResultsLine(active.map((a) => a.said)) : null;
+  useEffect(() => {
+    if (!sadLine) return tellTraca({ type: "results" });
+    // wait for the typing to pause
+    const t = setTimeout(() => tellTraca({ type: "noResults", line: sadLine }), 700);
+    return () => clearTimeout(t);
+  }, [sadLine]);
+
+  const items = list.map((p, i) => <li key={p.id}><ProductCard product={p} eager={i < 4} /></li>);
+  if (active.length === 0 && !category && items.length > 6)
+    items.splice(5, 0, (
+      <li key="nota" className="panel flex rotate-[-1.5deg] flex-col justify-center self-center px-5 py-6 outline-dashed outline-1 -outline-offset-8 outline-ink/50">
+        <p className="display text-[28px] md:text-[34px]">Coração guarda.</p>
+        <p className="mt-2 text-[16px] leading-snug">Favorita fica neste navegador, sem conta. Mas não reserva: a peça continua na arara pra todo mundo.</p>
+      </li>
+    ));
 
   return (
-    <div className="container pt-10">
+    <div>
       <Seo
-        title={catName ? `${catName} na arara` : "Arara completa"}
+        title={name ? `${name} na arara` : "Arara completa"}
         description="Todas as peças do brechó: roupa, acessório, livro e decoração de segunda mão, uma de cada, com estado e defeitos descritos."
-        path={cat ? `/arara?categoria=${cat}` : "/arara"}
+        path={category ? `/arara?categoria=${category}` : "/arara"}
       />
-      <div className="flex flex-wrap items-end justify-between gap-6">
-        <h1 className="display text-6xl md:text-8xl">{catName ?? "A arara inteira"}</h1>
-        <p className="text-[15px] text-ink/70" aria-live="polite">
-          {isLoading ? "Contando as peças..." : `${list.length} ${list.length === 1 ? "peça" : "peças"}`}
+      <div className="container flex flex-wrap items-end justify-between gap-x-8 pt-8 md:pt-12">
+        <h1 className="display pb-5 text-[clamp(3.6rem,17vw,11rem)] leading-[0.8]">{name ?? "Arara"}</h1>
+        <p className="pb-6 pr-24 text-[18px] font-semibold md:pr-40" aria-live="polite">
+          {isLoading ? "Contando as peças..." : isError ? "" : `${list.length} ${list.length === 1 ? "peça" : "peças"}`}
         </p>
       </div>
 
-      <div className="mt-8 flex flex-wrap gap-2" role="group" aria-label="Categorias">
-        {[{ id: "", name: "Tudo" }, ...(data?.categories ?? [])].map((c) => (
-          <button
-            key={c.id || "tudo"}
-            onClick={() => set("categoria", c.id)}
-            aria-pressed={cat === c.id}
-            className={`min-h-11 rounded-[3px] border px-4 text-[15px] font-semibold transition-colors ${cat === c.id ? "border-ink bg-ink text-paper" : "border-ink/25 hover:border-ink"}`}
-          >
-            {c.name}
-          </button>
-        ))}
+      {/* the rail carries the size dividers */}
+      <div data-perch="0.93" className="h-3 bg-night" aria-hidden />
+      <div className="container flex items-start gap-3 md:gap-5" role="group" aria-label="Tamanho da roupa">
+        {SIZES.map((s) => <SizeRing key={s} size={s} on={size === s} onClick={() => set("tamanho", size === s ? "" : s)} />)}
       </div>
 
-      <div className="mt-4 grid grid-cols-2 gap-3 border-y border-ink/15 py-4 md:grid-cols-[2fr_1fr_1fr_1fr_auto] md:items-end">
-        <label className="col-span-2 md:col-span-1">
+      <div className="container mt-5 md:flex md:items-end md:gap-8">
+        <label className="block md:w-[26rem]">
           <span className="label">Buscar</span>
-          <input className="field" type="search" value={q} onChange={(e) => set("busca", e.target.value)} placeholder="couro, linho, Levi's..." />
+          <input ref={search} id="buscar" className="field text-[18px]" type="search" value={query} onChange={(e) => set("busca", e.target.value)} placeholder="couro, linho, óculos" enterKeyHint="search" />
         </label>
+        <div className="-mx-5 mt-4 flex gap-x-5 overflow-x-auto px-5 [scrollbar-width:none] md:mx-0 md:mt-0 md:flex-wrap md:px-0 [&::-webkit-scrollbar]:hidden" role="group" aria-label="Categorias">
+          {[{ id: "", name: "Tudo" }, ...(data?.categories ?? [])].map((c) => (
+            <button
+              key={c.id || "tudo"}
+              onClick={() => set("categoria", c.id)}
+              aria-pressed={category === c.id}
+              className={`min-h-12 shrink-0 text-[18px] font-semibold underline-offset-[7px] decoration-[3px] ${category === c.id ? "underline" : "text-ink/85 hover:underline"}`}
+            >
+              {c.name}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="container mt-4 grid grid-cols-2 gap-3 md:flex md:items-end md:gap-4">
         <label>
-          <span className="label">Tamanho</span>
-          <select className="field" value={size} onChange={(e) => set("tamanho", e.target.value)}>
-            <option value="">Qualquer</option>
-            {SIZES.map((s) => (
-              <option key={s} value={s}>{s}</option>
-            ))}
+          <span className="label">Estado</span>
+          <select className="field" value={condition} onChange={(e) => set("estado", e.target.value)}>
+            <option value="">Qualquer um</option>
+            {Object.entries(CONDITION_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
           </select>
         </label>
         <label>
-          <span className="label">Até</span>
+          <span className="label">Preço</span>
           <select className="field" value={max ? String(max) : ""} onChange={(e) => set("ate", e.target.value)}>
             <option value="">Qualquer preço</option>
-            {[50, 100, 200, 500].map((v) => (
-              <option key={v} value={v}>R$ {v}</option>
-            ))}
+            {PRICES.map((v) => <option key={v} value={v}>Até R$ {v}</option>)}
           </select>
         </label>
         <label>
@@ -104,46 +143,51 @@ export default function Catalog() {
             <option value="caro">Maior preço</option>
           </select>
         </label>
-        <label className="col-span-2 flex min-h-11 items-center gap-2 text-[15px] md:col-span-1">
-          <input type="checkbox" className="h-5 w-5 accent-[hsl(var(--ink))]" checked={showSold} onChange={(e) => set("vendidas", e.target.checked ? "1" : "")} />
+        <label className="flex min-h-12 items-center gap-2.5 self-end text-[16px] font-semibold">
+          <input type="checkbox" className="h-6 w-6 accent-[rgb(var(--night))]" checked={showSold} onChange={(e) => set("vendidas", e.target.checked ? "1" : "")} />
           Mostrar vendidas
         </label>
       </div>
 
-      {isError ? (
-        <div className="mt-12 border border-stamp/40 bg-paper p-8">
-          <p className="display text-3xl">A arara não abriu.</p>
-          <p className="mt-2 text-ink/70">Pode ser a conexão. Tenta de novo em instantes.</p>
-          <button className="btn-line mt-5" onClick={() => refetch()}>Tentar de novo</button>
-        </div>
-      ) : (
-        <ul className="mt-10 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-6 lg:grid-cols-4">
-          {isLoading
-            ? Array.from({ length: 8 }, (_, i) => (
-                <li key={i}>
-                  <ProductCardSkeleton />
-                </li>
-              ))
-            : list.map((p, i) => (
-                <li key={p.id}>
-                  <ProductCard product={p} eager={i < 4} />
-                </li>
-              ))}
+      {active.length > 0 && !empty && (
+        <ul className="container mt-5 flex flex-wrap gap-2" aria-label="Filtros ligados">
+          {active.map((a) => <li key={a.key}><LiftFilter label={a.label} onClick={() => set(a.key, "")} /></li>)}
         </ul>
       )}
 
-      {!isLoading && !isError && list.length === 0 && (
-        <div className="mt-4 bg-paper px-6 py-14 text-center">
-          <p className="display text-4xl">Nada pendurado com esses filtros.</p>
-          <p className="mx-auto mt-3 max-w-md text-ink/70">Brechó muda todo dia. Solta um filtro ou deixa a gente garimpar por você.</p>
-          <div className="mt-6 flex flex-wrap justify-center gap-4">
-            {filtered && (
-              <button className="btn-line" onClick={() => setParams({}, { replace: true })}>Limpar filtros</button>
-            )}
-            <Link to="/garimpo" className="btn-ink">Garimpo guiado</Link>
+      <div className="container">
+        {isError ? (
+          <div className="panel mt-16 max-w-xl p-8">
+            <p className="display text-4xl">A arara não abriu.</p>
+            <p className="mt-3">Pode ser a conexão. Tente de novo em instantes.</p>
+            <button className="btn-ink mt-5" onClick={() => refetch()}>Tentar de novo</button>
           </div>
-        </div>
-      )}
+        ) : empty ? (
+          <div className="pt-28">
+            <div data-perch="0.16" className="panel max-w-2xl px-6 py-9 md:px-10 md:py-12">
+              <p className="display text-[2.6rem] md:text-6xl">Nada pendurado assim.</p>
+              <p className="mt-4 max-w-md text-[17px]">{active.length ? "Tire um filtro e veja o que aparece:" : "Essa gaveta está vazia agora."}</p>
+              <div className="mt-5 flex flex-wrap items-center gap-2">
+                {active.map((a) => <LiftFilter key={a.key} label={a.label} onClick={() => set(a.key, "")} />)}
+                <button className="btn-quiet ml-1" onClick={active.length ? clear : () => setParams({}, { replace: true })}>{active.length > 1 ? "Tirar todos" : "Ver a arara inteira"}</button>
+              </div>
+            </div>
+          </div>
+        ) : (
+          <ul className="mt-9 grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-3 md:gap-x-6 md:gap-y-12 xl:grid-cols-4">
+            {isLoading ? Array.from({ length: 8 }, (_, i) => <li key={i}><ProductCardSkeleton /></li>) : items}
+          </ul>
+        )}
+      </div>
     </div>
+  );
+}
+
+function LiftFilter({ label, onClick }: { label: string; onClick: () => void }) {
+  return (
+    <button type="button" onClick={onClick} aria-label={`Tirar filtro ${label}`} className="night inline-flex min-h-11 items-center gap-2 rounded-[6px] px-3.5 text-[16px] font-semibold">
+      {label}
+      <IconClose width={16} height={16} strokeWidth={2.4} />
+    </button>
   );
 }

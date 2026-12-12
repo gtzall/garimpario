@@ -1,62 +1,93 @@
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
-import { CONDITION_LABEL, VIBE_LABEL, formatBRL } from "@shared/types";
+import { CONDITION_LABEL, formatBRL, type Product } from "@shared/types";
 import { useCart, useCartMutations, useCatalog, useMe } from "@/lib/api";
-import { PriceTag, ProductCard } from "@/components/ProductCard";
+import { cutFor } from "@/lib/cutouts";
+import { LINES, productLine } from "@/lib/traca";
+import { tracaCarries, useTracaLine } from "@/lib/tracaStore";
+import { useItemTint } from "@/lib/useItemTint";
+import { Piece } from "@/components/Piece";
+import { FavoriteButton, PriceTag, ProductCard } from "@/components/ProductCard";
 import { Seo } from "@/components/Seo";
 import NotFound from "./NotFound";
 
 export default function ProductPage() {
   const { id = "" } = useParams();
-  const navigate = useNavigate();
   const { data, isLoading, isError, refetch } = useCatalog();
-  const me = useMe();
-  const cart = useCart(Boolean(me.data?.user));
-  const { add } = useCartMutations();
-  const [shown, setShown] = useState(0);
 
   if (isLoading)
     return (
-      <div className="container grid gap-10 pt-10 md:grid-cols-2" aria-busy="true">
-        <div className="skeleton aspect-[4/5]" />
-        <div>
-          <div className="skeleton h-16 w-4/5" />
-          <div className="skeleton mt-6 h-8 w-32" />
-          <div className="skeleton mt-8 h-24 w-full" />
+      <div className="container grid gap-10 pt-10 md:grid-cols-12" aria-busy="true">
+        <div className="skeleton aspect-[4/5] max-h-[70dvh] md:col-span-7" />
+        <div className="md:col-span-5">
+          <div className="skeleton h-28 w-4/5" />
+          <div className="skeleton mt-6 h-10 w-32" />
+          <div className="skeleton mt-8 h-64 w-full" />
         </div>
       </div>
     );
   if (isError)
     return (
       <div className="container pt-16">
-        <p className="display text-4xl">Não deu pra carregar essa peça.</p>
-        <button className="btn-line mt-5" onClick={() => refetch()}>Tentar de novo</button>
+        <div className="panel max-w-xl p-8">
+          <p className="display text-4xl">Essa peça não carregou.</p>
+          <button className="btn-ink mt-5" onClick={() => refetch()}>Tentar de novo</button>
+        </div>
       </div>
     );
-
   const product = data?.products.find((p) => p.id === id);
   if (!product) return <NotFound />;
+  // keyed, so the chosen photo and the tint never leak from one piece to the next
+  return <Details key={product.id} product={product} />;
+}
+
+function Details({ product }: { product: Product }) {
+  const navigate = useNavigate();
+  const { data } = useCatalog();
+  const me = useMe();
+  const cart = useCart(Boolean(me.data?.user));
+  const { add } = useCartMutations();
+  const cut = cutFor(product.images);
+  // with a cutout the first view is the cutout itself and every photo stays available
+  const views = cut ? [null, ...product.images] : product.images;
+  const [shown, setShown] = useState(0);
+  useItemTint(product.images[0]);
+  useTracaLine(productLine(product));
 
   const sold = product.status === "sold";
   const inCart = cart.data?.items.some((i) => i.product.id === product.id);
   const category = data?.categories.find((c) => c.id === product.categoryId);
   const related = (data?.products ?? []).filter((p) => p.id !== product.id && p.categoryId === product.categoryId && p.status === "available").slice(0, 4);
-  const image = product.images[shown] ?? product.images[0];
+  const view = views[shown] ?? null;
 
   const onAdd = () => {
-    if (!me.data?.user) {
-      navigate(`/entrar?volta=${encodeURIComponent(`/peca/${product.id}`)}`);
-      return;
-    }
+    if (!me.data?.user) return navigate(`/entrar?volta=${encodeURIComponent(`/peca/${product.id}`)}`);
     add.mutate(product.id, {
-      onSuccess: () => toast.success("Tá na sacola.", { description: "Peça única: ela segue disponível pra outras pessoas até você fechar o pedido.", action: { label: "Ver sacola", onClick: () => navigate("/sacola") } }),
+      onSuccess: () => {
+        tracaCarries(product.images, LINES.added);
+        toast.success("Tá na sacola.", { description: "A peça segue na arara até você fechar o pedido.", action: { label: "Ver sacola", onClick: () => navigate("/sacola") } });
+      },
       onError: (e) => toast.error(e.message),
     });
   };
 
+  const buy = sold ? (
+    <Link to={`/arara?categoria=${product.categoryId}`} className="btn-ink w-full">Ver o que ficou</Link>
+  ) : inCart ? (
+    <Link to="/sacola" className="btn-ink w-full">Já está na sacola, fechar pedido</Link>
+  ) : (
+    <button className="btn-ink w-full" onClick={onAdd} disabled={add.isPending}>{add.isPending ? "Colocando..." : "Pôr na sacola"}</button>
+  );
+
+  const facts: [string, string][] = [
+    ["Estado", CONDITION_LABEL[product.condition]],
+    ...(product.size ? [["Tamanho", product.size] as [string, string]] : []),
+    ...(product.brand ? [["Marca", product.brand] as [string, string]] : []),
+  ];
+
   return (
-    <article className="container pt-8">
+    <article className="pb-20 md:pb-0">
       <Seo
         title={product.title}
         description={`${product.title}. ${CONDITION_LABEL[product.condition]}${product.size && product.size !== "Único" ? `, tamanho ${product.size}` : ""}. ${formatBRL(product.price)} no Garimpário.`}
@@ -77,101 +108,80 @@ export default function ProductPage() {
           },
         }}
       />
-      <nav aria-label="Caminho" className="text-[14px] text-ink/70">
-        <Link to="/arara" className="hover:underline">Arara</Link>
-        {category && (
-          <>
-            {" / "}
-            <Link to={`/arara?categoria=${category.id}`} className="hover:underline">{category.name}</Link>
-          </>
-        )}
-      </nav>
+      <div className="container pt-4">
+        <nav aria-label="Caminho" className="text-[16px]">
+          <Link to="/arara" className="inline-flex min-h-11 items-center underline underline-offset-4">Arara</Link>
+          {category && <> / <Link to={`/arara?categoria=${category.id}`} className="inline-flex min-h-11 items-center underline underline-offset-4">{category.name}</Link></>}
+        </nav>
+        <h1 className="display mt-1 max-w-[15ch] text-[clamp(2.7rem,7.6vw,7.4rem)] leading-[0.88]">{product.title}</h1>
+      </div>
 
-      <div className="mt-6 grid gap-10 md:grid-cols-12">
-        <div className="md:col-span-7">
-          <div className="relative aspect-[4/5] overflow-hidden bg-paper">
-            {image ? <img src={image} alt={shown === 0 ? product.title : `${product.title}, foto ${shown + 1}`} className="h-full w-full object-cover" /> : <p className="note p-10 text-xl text-ink/50">Sem foto ainda</p>}
-            {sold && (
-              <div className="absolute inset-0 flex items-center justify-center bg-linen/30">
-                <span className="stamp text-5xl">vendida</span>
-              </div>
-            )}
+      <div className="container mt-2 grid gap-x-10 md:grid-cols-12">
+        <div className="md:col-span-7 md:-ml-[3vw]">
+          <div className={`relative flex items-center justify-center ${view ? "aspect-[4/3] md:aspect-auto md:h-[min(72dvh,46rem)]" : cut?.kind === "cloth" ? "h-[108vw] max-h-[70dvh] md:h-[min(80dvh,50rem)] md:max-h-none" : "h-[78vw] md:h-[min(72dvh,46rem)]"}`}>
+            <div className={`h-full w-full [view-transition-name:piece] ${view ? "py-4 md:pl-[3vw]" : "sticker"} ${sold ? "opacity-60 grayscale" : ""}`}>
+              {view ? (
+                <img src={view} alt={`${product.title}, foto ${product.images.indexOf(view) + 1}`} className="h-full w-full border-[8px] border-panel object-cover" />
+              ) : (
+                <Piece images={product.images} title={product.title} eager />
+              )}
+            </div>
+            {sold && <p className="display absolute bottom-6 left-4 bg-night px-4 py-2 text-5xl text-panel md:left-[3vw] md:text-7xl">Saiu</p>}
           </div>
-          {product.images.length > 1 && (
-            <ul className="mt-3 flex gap-3" aria-label="Fotos">
-              {product.images.map((src, i) => (
-                <li key={src + i}>
+          {views.length > 1 && (
+            <ul className="mt-3 flex gap-2.5 md:pl-[3vw]" aria-label="Fotos">
+              {views.map((src, i) => (
+                <li key={src ?? "recorte"}>
                   <button
                     onClick={() => setShown(i)}
-                    aria-label={`Ver foto ${i + 1}`}
+                    aria-label={src ? `Ver foto ${i + (cut ? 0 : 1)}` : "Ver recorte da peça"}
                     aria-current={shown === i}
-                    className={`block h-20 w-16 overflow-hidden border-2 ${shown === i ? "border-ink" : "border-transparent opacity-70 hover:opacity-100"}`}
+                    className={`panel block h-[76px] w-[66px] overflow-hidden rounded-[4px] p-1 ${shown === i ? "outline outline-[3px] outline-offset-2 outline-[rgb(var(--ring))]" : ""}`}
+                    style={{ "--ring": "var(--night)" } as React.CSSProperties}
                   >
-                    <img src={src} alt="" className="h-full w-full object-cover" />
+                    {src ? <img src={src} alt="" className="h-full w-full object-cover" /> : <Piece images={product.images} edge={false} />}
                   </button>
                 </li>
               ))}
             </ul>
           )}
+          {cut?.kind === "cloth" && <p className="mt-3 max-w-md text-[15px] md:pl-[3vw]">O recorte é um desenho feito com o tecido da foto. A foto mostra a peça dobrada, como ela está.</p>}
         </div>
 
-        <div className="md:col-span-5 md:pt-4">
-          {product.test && <p className="note mb-3 text-lg text-stamp">Peça de teste, da loja de demonstração.</p>}
-          <h1 className="display text-5xl md:text-6xl">{product.title}</h1>
-          <div className="mt-6">
-            <PriceTag price={product.price} original={product.originalPrice} className="text-xl" />
+        <div className="relative mt-16 md:col-span-5 md:mt-[min(16vw,9rem)]">
+          <div data-perch="0.86" className="panel relative px-5 pb-7 pt-8 md:px-8">
+            <FavoriteButton product={product} className="absolute right-3 top-6 md:right-5" />
+            <PriceTag price={product.price} className="!bg-night !text-panel !py-3 !pl-9 !pr-5 text-[30px] before:!bg-panel" />
+            {product.originalPrice ? <p className="mt-3 text-[15px]">Nova, uma parecida custa cerca de {formatBRL(product.originalPrice)}. É estimativa nossa.</p> : null}
+            {product.test && <p className="mt-3 font-type text-[15px] font-bold">Peça de teste, não está à venda de verdade.</p>}
+
+            {product.description && <p className="mt-5 whitespace-pre-line text-[18px] leading-relaxed">{product.description}</p>}
+            <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-[17px]">
+              {facts.map(([k, v]) => (
+                <div key={k} className="contents">
+                  <dt>{k}</dt>
+                  <dd className="font-bold">{v}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="mt-7 hidden md:block">{buy}</div>
+            <p className="mt-5 text-[15px] md:mt-4">Pagamento por PIX. Envio combinado depois da confirmação.</p>
           </div>
-          {product.originalPrice ? <p className="mt-2 text-[14px] text-ink/65">O valor riscado é quanto uma peça parecida custa nova, uma estimativa nossa.</p> : null}
-
-          <dl className="mt-8 grid grid-cols-2 gap-y-4 border-y border-ink/15 py-5 text-[15px]">
-            <dt className="text-ink/65">Estado</dt>
-            <dd className="font-semibold">{CONDITION_LABEL[product.condition]}</dd>
-            {product.size && (
-              <>
-                <dt className="text-ink/65">Tamanho</dt>
-                <dd className="font-semibold">{product.size}</dd>
-              </>
-            )}
-            {product.brand && (
-              <>
-                <dt className="text-ink/65">Marca</dt>
-                <dd className="font-semibold">{product.brand}</dd>
-              </>
-            )}
-            {product.vibe && (
-              <>
-                <dt className="text-ink/65">Vibe</dt>
-                <dd className="font-semibold">{VIBE_LABEL[product.vibe]}</dd>
-              </>
-            )}
-          </dl>
-
-          {product.description && <p className="mt-6 whitespace-pre-line text-[16px] leading-relaxed text-ink/85">{product.description}</p>}
-
-          <div className="mt-8 flex flex-wrap items-center gap-4">
-            {sold ? (
-              <p className="text-[15px] font-semibold">Essa já foi. Mas a arara tem outras.</p>
-            ) : inCart ? (
-              <Link to="/sacola" className="btn-ink">Já tá na sacola, fechar pedido</Link>
-            ) : (
-              <button className="btn-ink" onClick={onAdd} disabled={add.isPending}>
-                {add.isPending ? "Colocando..." : "Pôr na sacola"}
-              </button>
-            )}
-          </div>
-          <p className="mt-4 text-[14px] text-ink/65">Pagamento por PIX. Envio combinado depois da confirmação.</p>
         </div>
       </div>
 
+      {/* thumb-reach bar on phones: price and action never scroll away */}
+      <div className="panel fixed inset-x-0 bottom-0 z-40 flex items-center gap-4 border-t-[3px] border-night px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 md:hidden" data-solid>
+        <span className="shrink-0 font-type text-[21px] font-bold">{formatBRL(product.price).replace(",00", "")}</span>
+        <div className="flex-1">{buy}</div>
+      </div>
+
       {related.length > 0 && (
-        <section className="mt-24" aria-labelledby="mais">
-          <h2 id="mais" className="display text-4xl md:text-5xl">Na mesma gaveta</h2>
-          <ul className="mt-8 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-4 md:gap-x-6">
-            {related.map((p) => (
-              <li key={p.id}>
-                <ProductCard product={p} />
-              </li>
-            ))}
+        <section className="container mt-28 md:mt-36" aria-labelledby="mais">
+          <h2 id="mais" className="display text-[clamp(2.4rem,6vw,5.4rem)]">Da mesma gaveta</h2>
+          <div data-perch="0.92" className="mt-6 h-3 bg-ink" aria-hidden />
+          <ul className="mt-8 grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-4 md:gap-x-6">
+            {related.map((p) => <li key={p.id}><ProductCard product={p} /></li>)}
           </ul>
         </section>
       )}

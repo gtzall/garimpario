@@ -27,32 +27,32 @@ export default function AccountPage() {
         <h1 className="display text-6xl md:text-8xl">Oi, {me.data.user.name.split(" ")[0]}.</h1>
         <button className="btn-line" onClick={logout}>Sair</button>
       </div>
-      <p className="mt-3 text-ink/70">{me.data.user.email}</p>
+      <p className="mt-3 text-ink/80">{me.data.user.email}</p>
 
       <section className="mt-14" aria-labelledby="pedidos">
         <h2 id="pedidos" className="display text-4xl">Pedidos</h2>
         {orders.isLoading ? (
           <div className="mt-6 space-y-3" aria-busy="true">{[0, 1].map((i) => <div key={i} className="skeleton h-20" />)}</div>
         ) : orders.isError ? (
-          <div className="mt-6 bg-paper p-6">
+          <div className="mt-6 panel p-6">
             <p className="font-semibold">Não deu pra carregar seus pedidos.</p>
             <button className="btn-line mt-4" onClick={() => orders.refetch()}>Tentar de novo</button>
           </div>
         ) : !orders.data?.length ? (
-          <div className="mt-6 bg-paper px-6 py-12">
+          <div className="mt-6 panel px-6 py-12">
             <p className="display text-3xl">Nenhum pedido ainda.</p>
-            <p className="mt-2 text-ink/70">Quando você fechar uma sacola, o pedido e o PIX ficam aqui.</p>
+            <p className="mt-2 text-ink/80">Quando você fechar uma sacola, o pedido e o PIX ficam aqui.</p>
             <Link to="/arara" className="btn-ink mt-6">Ver a arara</Link>
           </div>
         ) : (
           <ul className="mt-6 divide-y divide-ink/15 border-y border-ink/15">
             {orders.data.map((o) => (
               <li key={o.id}>
-                <Link to={`/pedido/${o.id}`} className="flex flex-wrap items-center gap-x-6 gap-y-1 py-4 hover:bg-paper">
+                <Link to={`/pedido/${o.id}`} className="flex flex-wrap items-center gap-x-6 gap-y-1 py-4 hover:panel">
                   <span className="font-semibold">{o.code}</span>
                   <StatusPill status={o.status} />
-                  <span className="text-[14px] text-ink/65">{new Date(o.createdAt).toLocaleDateString("pt-BR")}</span>
-                  <span className="text-[14px] text-ink/65">{o.items.length} {o.items.length === 1 ? "peça" : "peças"}</span>
+                  <span className="text-[14px] text-ink/80">{new Date(o.createdAt).toLocaleDateString("pt-BR")}</span>
+                  <span className="text-[14px] text-ink/80">{o.items.length} {o.items.length === 1 ? "peça" : "peças"}</span>
                   <span className="ml-auto font-bold">{formatBRL(o.total)}</span>
                 </Link>
               </li>

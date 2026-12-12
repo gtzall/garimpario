@@ -1,0 +1,96 @@
+import { describe, expect, it } from "vitest";
+import type { Product } from "@shared/types";
+import { LINES, freeSpot, initialTraca, noResultsLine, productLine, rememberDismissed, tracaReducer, wasDismissed, type TracaEvent, type TracaState } from "./traca";
+
+const run = (from: TracaState, ...events: TracaEvent[]) => events.reduce(tracaReducer, from);
+const perch: TracaState = { name: "perch", line: null };
+
+const memory = () => {
+  const m = new Map<string, string>();
+  return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
+};
+
+describe("Traça state machine", () => {
+  it("arrives, greets with the page line, then perches", () => {
+    const landed = run(initialTraca(memory()), { type: "page", line: LINES.home }, { type: "landed" });
+    expect(landed).toEqual({ name: "greet", line: LINES.home });
+    expect(tracaReducer(landed, { type: "settled" })).toEqual(perch);
+  });
+
+  it("lands quietly when the page has nothing to say", () => {
+    expect(run(perch, { type: "page", line: null }, { type: "landed" })).toEqual(perch);
+  });
+
+  it("looks at a close pointer, sleeps when idle and is startled awake", () => {
+    expect(tracaReducer(perch, { type: "near" }).name).toBe("look");
+    const asleep = run(perch, { type: "near" }, { type: "idle" });
+    expect(asleep.name).toBe("sleep");
+    expect(tracaReducer(asleep, { type: "wake" }).name).toBe("perch");
+    const startled = tracaReducer(asleep, { type: "near" });
+    expect(startled.name).toBe("startled");
+    expect(tracaReducer(startled, { type: "settled" }).name).toBe("perch");
+  });
+
+  it("carries an added piece from any state and points only when awake", () => {
+    expect(tracaReducer({ name: "sleep", line: null }, { type: "added", line: LINES.added })).toEqual({ name: "carry", line: LINES.added });
+    expect(tracaReducer(perch, { type: "point", line: "x" }).name).toBe("point");
+    expect(tracaReducer({ name: "sleep", line: null }, { type: "point", line: "x" }).name).toBe("sleep");
+  });
+
+  it("stays sad until the search finds something", () => {
+    const sad = tracaReducer(perch, { type: "noResults", line: LINES.noResults });
+    expect(run(sad, { type: "settled" }, { type: "near" }, { type: "idle" }).name).toBe("sad");
+    expect(tracaReducer(sad, { type: "results" }).name).toBe("perch");
+  });
+
+  it("ignores everything while dismissed, except being called back", () => {
+    const gone = tracaReducer(perch, { type: "dismiss" });
+    const noise: TracaEvent[] = [{ type: "page", line: "x" }, { type: "near" }, { type: "added", line: "x" }, { type: "noResults", line: "x" }, { type: "landed" }];
+    expect(run(gone, ...noise)).toEqual({ name: "dismissed", line: null });
+    expect(tracaReducer(gone, { type: "recall", line: LINES.recall })).toEqual({ name: "arrive", line: LINES.recall });
+  });
+});
+
+describe("remembered dismissal", () => {
+  it("survives a reload and can be undone", () => {
+    const store = memory();
+    expect(initialTraca(store).name).toBe("arrive");
+    rememberDismissed(store, true);
+    expect(wasDismissed(store)).toBe(true);
+    expect(initialTraca(store).name).toBe("dismissed");
+    rememberDismissed(store, false);
+    expect(initialTraca(store).name).toBe("arrive");
+  });
+
+  it("does not break when storage is blocked", () => {
+    const blocked = { getItem: () => { throw new Error("no"); }, setItem: () => { throw new Error("no"); }, removeItem: () => { throw new Error("no"); } };
+    expect(() => rememberDismissed(blocked, true)).not.toThrow();
+    expect(wasDismissed(blocked)).toBe(false);
+  });
+});
+
+describe("lines", () => {
+  it("never pass 12 words", () => {
+    const conditions: Product["condition"][] = ["nova", "otima", "boa", "marcas"];
+    const base = { status: "available", categoryId: "roupas" } as Product;
+    const all = [
+      ...Object.values(LINES),
+      ...conditions.map((condition) => productLine({ ...base, condition })),
+      productLine({ ...base, status: "sold" }), productLine({ ...base, categoryId: "livros" }), productLine({ ...base, categoryId: "decoracao" }),
+      noResultsLine(["o limite de preço"]), noResultsLine(["o tamanho", "a busca"]),
+    ];
+    for (const line of all) expect(line.split(/\s+/).length, line).toBeLessThanOrEqual(12);
+  });
+});
+
+describe("landing", () => {
+  const frame = { left: 0, top: 0, right: 100, bottom: 100 };
+  const at = (left: number) => ({ left, top: 10, right: left + 20, bottom: 30 });
+  it("skips spots over an obstacle or outside the frame", () => {
+    const price = { left: 70, top: 0, right: 100, bottom: 40 };
+    expect(freeSpot([at(90), at(75), at(40)], [price], frame)).toEqual(at(40));
+  });
+  it("gives up instead of covering something", () => {
+    expect(freeSpot([at(10)], [{ left: 0, top: 0, right: 100, bottom: 100 }], frame)).toBeNull();
+  });
+});

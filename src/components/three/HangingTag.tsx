@@ -31,21 +31,21 @@ function tagShape(withHole: boolean) {
   return s;
 }
 
-function kraftCanvas(draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void) {
+function cardCanvas(draw: (ctx: CanvasRenderingContext2D, w: number, h: number) => void) {
   const w = 600;
   const h = Math.round((w * H) / W);
   const canvas = document.createElement("canvas");
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext("2d")!;
-  ctx.fillStyle = "#c9a06f";
+  ctx.fillStyle = "#f6fafc";
   ctx.fillRect(0, 0, w, h);
   // paper fibres
   for (let i = 0; i < 2600; i++) {
-    ctx.fillStyle = `rgba(${Math.random() > 0.5 ? "70,45,20" : "255,240,215"},${Math.random() * 0.08})`;
+    ctx.fillStyle = `rgba(${Math.random() > 0.5 ? "38,10,28" : "189,228,244"},${Math.random() * 0.08})`;
     ctx.fillRect(Math.random() * w, Math.random() * h, Math.random() * 14 + 2, 1);
   }
-  ctx.fillStyle = "#1d1814";
+  ctx.fillStyle = "#260a1c";
   ctx.textAlign = "center";
   draw(ctx, w, h);
   const tex = new THREE.CanvasTexture(canvas);
@@ -79,21 +79,21 @@ function Tag({ text, pointer, flip }: { text: TagText; pointer: React.MutableRef
     const body = new THREE.ExtrudeGeometry(tagShape(true), { depth: DEPTH, bevelEnabled: false });
     body.translate(0, 0, -DEPTH / 2);
     const face = new THREE.ShapeGeometry(tagShape(true));
-    const front = kraftCanvas((ctx, w) => {
-      ctx.font = 'italic 600 58px "Fraunces"';
+    const front = cardCanvas((ctx, w) => {
+      ctx.font = '62px "Caprasimo"';
       ctx.fillText("garimpário", w / 2, 210);
       ctx.fillRect(70, 250, w - 140, 3);
       ctx.font = '700 128px "Courier Prime"';
       ctx.fillText(text.price, w / 2, 450);
-      ctx.font = 'italic 46px "Fraunces"';
+      ctx.font = '500 44px "Literata"';
       wrap(ctx, text.title, w / 2, 560, w - 110, 54);
       ctx.font = '400 34px "Courier Prime"';
       ctx.fillText(text.detail, w / 2, 800);
     });
-    const back = kraftCanvas((ctx, w) => {
-      ctx.font = 'italic 64px "Fraunces"';
+    const back = cardCanvas((ctx, w) => {
+      ctx.font = '84px "Caprasimo"';
       ctx.fillText("Quando sai,", w / 2, 430);
-      ctx.fillText("saiu.", w / 2, 510);
+      ctx.fillText("saiu.", w / 2, 520);
       ctx.font = '400 32px "Courier Prime"';
       ctx.fillText("uma peça de cada", w / 2, 760);
     });
@@ -126,11 +126,11 @@ function Tag({ text, pointer, flip }: { text: TagText; pointer: React.MutableRef
     <group ref={group} position={[0, 2.05, 0]}>
       <mesh position={[0, -STRING / 2, 0]}>
         <cylinderGeometry args={[0.007, 0.007, STRING, 6]} />
-        <meshStandardMaterial color="#3a2a1c" roughness={1} />
+        <meshStandardMaterial color="#260a1c" roughness={1} />
       </mesh>
       <group ref={tag} position={[0, -STRING + 0.24, 0]}>
         <mesh geometry={body}>
-          <meshStandardMaterial color="#b88d5c" roughness={0.95} />
+          <meshStandardMaterial color="#bde4f4" roughness={0.95} />
         </mesh>
         <mesh geometry={face} position={[0, 0, DEPTH / 2 + 0.001]}>
           <meshStandardMaterial map={front} roughness={0.92} />
@@ -140,7 +140,7 @@ function Tag({ text, pointer, flip }: { text: TagText; pointer: React.MutableRef
         </mesh>
         <mesh position={[0, -0.24, 0]}>
           <torusGeometry args={[0.095, 0.022, 10, 32]} />
-          <meshStandardMaterial color="#a8824a" metalness={0.7} roughness={0.35} />
+          <meshStandardMaterial color="#f4701f" metalness={0.2} roughness={0.35} />
         </mesh>
       </group>
     </group>
@@ -155,7 +155,7 @@ export default function HangingTag({ text, onReady }: { text: TagText; onReady?:
   const wrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    Promise.all([document.fonts.load('700 128px "Courier Prime"'), document.fonts.load('italic 46px "Fraunces"'), document.fonts.load('italic 600 58px "Fraunces"')])
+    Promise.all([document.fonts.load('700 128px "Courier Prime"'), document.fonts.load('500 44px "Literata"'), document.fonts.load('62px "Caprasimo"')])
       .catch(() => undefined)
       .then(() => setFontsReady(true));
   }, []);
@@ -191,8 +191,8 @@ export default function HangingTag({ text, onReady }: { text: TagText; onReady?:
           style={{ cursor: "pointer", touchAction: "pan-y" }}
         >
           <ambientLight intensity={1.4} />
-          <directionalLight position={[-3, 4, 5]} intensity={2.2} color="#fff1dc" />
-          <directionalLight position={[3, -2, -4]} intensity={0.6} color="#d9c4a3" />
+          <directionalLight position={[-3, 4, 5]} intensity={2.2} color="#ffffff" />
+          <directionalLight position={[3, -2, -4]} intensity={0.6} color="#bde4f4" />
           <Tag text={text} pointer={pointer} flip={flip} />
         </Canvas>
       )}
