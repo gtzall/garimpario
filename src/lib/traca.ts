@@ -100,7 +100,7 @@ const BY_CONDITION: Record<Product["condition"], string> = {
 };
 
 export const LINES = {
-  home: "Sou a Traça. Conheço cada peça daqui e não comi nenhuma.",
+  home: "Sou a Traça. Conheço cada peça e não comi nenhuma.",
   drawers: "Cada gaveta é uma categoria. A etiqueta diz quanto tem dentro.",
   recall: "Voltei. Estava no bolso do casaco.",
   added: "Levei pra sacola. Inteirinha, pode conferir.",

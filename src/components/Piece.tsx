@@ -25,13 +25,13 @@ function ObjectSticker({ cut, title, edge }: { cut: ObjectCut; title?: string; e
           {cut.wires?.map(([d, sw]) => <path key={d} d={d} fill="none" strokeWidth={sw + 16} />)}
         </g>
       )}
+      <g mask={`url(#${id})`}><image href={PHOTO} width="1600" height="900" /></g>
       {cut.mirrorTop && (
         <>
           <clipPath id={`${id}m`}><path d={cut.mirrorTop} /></clipPath>
-          <g clipPath={`url(#${id}m)`}><image href={PHOTO} width="1600" height="900" transform="scale(1 -1)" /></g>
+          <g clipPath={`url(#${id}m)`}><image href={PHOTO} width="1600" height="900" transform="translate(0 4) scale(1 -1)" /></g>
         </>
       )}
-      <g mask={`url(#${id})`}><image href={PHOTO} width="1600" height="900" /></g>
     </svg>
   );
 }

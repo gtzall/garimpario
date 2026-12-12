@@ -80,6 +80,14 @@ function obstacles(own: Element | null): Box[] {
   document.querySelectorAll(`${BLOCKERS.split(",").map((s) => `#conteudo ${s}`).join(",")},header`).forEach((el) => {
     // list items are layout here, only their content blocks
     if (el.tagName === "LI" || own?.contains(el)) return;
+    if (el.matches("[data-hook]")) {
+      // a garment: the cloth blocks, and above it only the hook, so she fits between two hangers
+      const r = el.getBoundingClientRect();
+      const mid = r.left + r.width / 2;
+      const hook = { left: mid - 9, right: mid + 9, top: r.top, bottom: r.top + 24 };
+      if (r.bottom > 0 && r.top < innerHeight) out.push({ left: r.left, right: r.right, top: r.top + 24, bottom: r.bottom }, hook);
+      return;
+    }
     push(el.getClientRects());
   });
   const range = document.createRange();
@@ -271,10 +279,10 @@ export function Traca() {
     const beside = [x - w - 6, x + size + 6];
     if (at.side === 1) beside.reverse();
     const spots = [
-      ...beside.flatMap((left) => [box(left, y + size * 0.3), box(left, y + size * 0.75 - h), box(left, y - 4), box(left, y - h * 0.7)]),
+      ...beside.flatMap((left) => [box(left, y + size * 0.3), box(left, y + size * 0.75 - h), box(left, y - 4), box(left, headerBottom() + 4), box(left, y - h * 0.7)]),
       ...[x + size - w, x, x + size / 2 - w / 2].flatMap((left) => [box(left, y - h - 4), box(left, y + size + 4)]),
     ];
-    const free = freeSpot(spots, obstacles(root.current), { left: 8, top: s.name === "carry" ? 0 : headerBottom() + 2, right: document.documentElement.clientWidth - 8, bottom: innerHeight - 4 });
+    const free = freeSpot(spots, obstacles(root.current), { left: 4, top: s.name === "carry" ? 0 : headerBottom() + 2, right: document.documentElement.clientWidth - 4, bottom: innerHeight - 4 });
     setTag(free && { x: free.left - o.left, y: free.top - o.top });
   }, [line, at, shown, size, s.name]);
 
@@ -317,7 +325,7 @@ export function Traca() {
               <div
                 ref={label}
                 aria-hidden
-                className={`panel absolute left-0 top-0 w-max max-w-[210px] px-3 py-2 text-[15px] font-medium leading-snug outline-dashed outline-1 -outline-offset-4 outline-ink/45 transition-opacity duration-300 md:max-w-[250px] ${tag ? "opacity-100" : "opacity-0"}`}
+                className={`panel absolute left-0 top-0 w-max max-w-[205px] px-3 py-2 text-[14px] font-medium leading-[1.25] outline-dashed outline-1 -outline-offset-[3px] md:text-[16px] outline-ink/45 transition-opacity duration-300 md:max-w-[250px] ${tag ? "opacity-100" : "opacity-0"}`}
                 style={{ transform: `translate(${tag?.x ?? 0}px, ${tag?.y ?? 0}px)` }}
               >
                 {line}

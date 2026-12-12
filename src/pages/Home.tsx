@@ -20,7 +20,7 @@ const label = (p: Product) => `${p.title}, ${formatBRL(p.price)}`;
 function OnHanger({ p, eager }: { p: Product; eager: boolean }) {
   const open = useOpenPiece();
   return (
-    <Link to={`/peca/${p.id}`} onClick={open} aria-label={label(p)} className="group block" draggable={false}>
+    <Link data-hook to={`/peca/${p.id}`} onClick={open} aria-label={label(p)} className="group block" draggable={false}>
       <span data-sway className="block origin-[50%_3%] will-change-transform">
         <span data-art className="sticker block aspect-[264/348] transition-transform duration-300 ease-out group-hover:translate-y-1.5 group-focus-visible:translate-y-1.5">
           <Piece images={p.images} eager={eager} />
@@ -80,10 +80,10 @@ function Wardrobe({ products, loading }: { products: Product[]; loading: boolean
       {doors && <><span className="door door-l" aria-hidden /><span className="door door-r" aria-hidden /></>}
 
       {/* the rail, with room above it for whoever wants to sit there */}
-      <div data-perch="0.9" className="relative z-10 mt-[62px] h-2.5 bg-night md:mt-[84px] md:h-3" aria-hidden />
+      <div data-perch="0.9" className="relative z-10 mt-[68px] h-2.5 bg-night md:mt-[84px] md:h-3" aria-hidden />
 
-      <h1 data-behind className="display absolute inset-x-0 top-[35%] z-0 whitespace-nowrap px-[3vw] text-[21.3vw] leading-[0.84] tracking-[-0.035em] md:top-[26%] md:text-[min(21.6vw,43dvh)] md:leading-[0.86]">
-        Uma peça<br />de cada.
+      <h1 data-behind className="display absolute inset-x-0 top-[37%] z-0 whitespace-nowrap px-[4vw] text-[19.4vw] leading-[0.86] tracking-[-0.035em] md:top-[27%] md:px-[3vw] md:text-[min(18.4vw,37dvh)]">
+        Uma peça <span className="block md:text-right">de cada.</span>
       </h1>
 
       <ul ref={rail} className="relative z-10 -mt-[18px] flex snap-x items-start gap-1 overflow-x-auto overflow-y-hidden px-3 pb-4 [scrollbar-width:none] md:-mt-[22px] md:justify-end md:gap-0 md:overflow-visible md:px-[3vw] [&::-webkit-scrollbar]:hidden">
@@ -109,7 +109,7 @@ function Wardrobe({ products, loading }: { products: Product[]; loading: boolean
         </ul>
         <div className="night relative -mt-7 pt-10 md:-mt-9 md:pt-11">
           <div className="container flex flex-wrap items-baseline justify-between gap-x-10 gap-y-1 pb-5">
-            <p className="max-w-[46rem] text-[16px] md:text-[18px]">Brechó de roupa, acessório, livro e coisa de casa. Defeito vem anotado, pagamento é por PIX.</p>
+            <p className="max-w-[52rem] text-[16px] md:text-[18px]">Brechó de roupa, acessório, livro e coisa de casa. Defeito vem anotado, pagamento é por PIX.</p>
             <Link to="/arara" className="inline-flex min-h-11 items-center text-[17px] font-semibold text-tangerine underline decoration-2 underline-offset-[6px] hover:text-panel md:text-[19px]">
               Ver a arara inteira{available.length ? `, ${available.length} peças` : ""}
             </Link>
@@ -124,7 +124,7 @@ function Wardrobe({ products, loading }: { products: Product[]; loading: boolean
 
 // Where each phrase of the description can be seen on the bag (percent of the cutout).
 const MARKS = [
-  { text: "Arranhões no flap", x: 47, y: 24, nx: 39, ny: -13 },
+  { text: "Arranhões no flap", x: 48, y: 25, nx: 70, ny: 4 },
   { text: "fivelas de latão funcionando", x: 37, y: 25, nx: 2, ny: 1 },
   { text: "pátina de verdade", x: 30, y: 76, nx: 10, ny: 104 },
 ];
@@ -135,14 +135,14 @@ function Mirror({ product }: { product: Product }) {
   const cut = cutFor(product.images);
   return (
     <section aria-labelledby="espelho" className="relative pt-24 md:pt-40">
-      <div className="blue relative ml-[7vw] min-h-[38rem] border-y-[10px] border-l-[10px] border-night md:ml-[24vw] md:min-h-[44rem]">
+      <div className="blue relative ml-[7vw] min-h-[38rem] border-y-[10px] border-l-[10px] border-night md:ml-[24vw] md:min-h-[max(44rem,54vw)]">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" aria-hidden>
           <path d="M58 0L74 0L34 100L18 100ZM79 0L83 0L43 100L39 100Z" fill="rgb(var(--panel))" opacity=".55" />
         </svg>
         <div data-perch="0.72" className="absolute inset-x-0 -top-[10px]" aria-hidden />
-        <h2 id="espelho" className="display relative px-6 pt-8 text-[13.5vw] md:max-w-[9ch] md:pl-[16vw] md:pt-12 md:text-[min(8.4vw,8.4rem)]">O defeito vem escrito.</h2>
-        <div className="absolute right-[2%] top-[34%] hidden h-[26rem] w-[17rem] lg:block"><HangingTag price={shortBRL(product.price)} title={product.title} /></div>
-        <div className="relative -ml-[9vw] mt-10 w-[98vw] md:absolute md:bottom-[7%] md:left-[-21vw] md:ml-0 md:mt-0 md:w-[min(66vw,62rem)]">
+        <h2 id="espelho" className="display relative px-6 pt-8 text-[13.5vw] md:pl-[3vw] md:pt-9 md:text-[min(7.4vw,7.6rem)]">O defeito vem escrito.</h2>
+        <div className="absolute right-[2%] top-[31%] hidden h-[27rem] w-[17rem] lg:block"><HangingTag price={shortBRL(product.price)} title={product.title} /></div>
+        <div className="relative -ml-[9vw] mt-10 w-[98vw] md:absolute md:bottom-[3%] md:left-[-21vw] md:ml-0 md:mt-0 md:w-[min(55vw,52rem)]">
           <Link to={`/peca/${product.id}`} onClick={open} aria-label={label(product)} className="group block">
             <span data-art className="sticker block transition-transform duration-500 ease-out group-hover:-rotate-1" style={{ aspectRatio: cut?.kind === "object" ? `${cut.box[2]} / ${cut.box[3]}` : "4 / 5" }}>
               <Piece images={product.images} />
@@ -156,16 +156,16 @@ function Mirror({ product }: { product: Product }) {
                     <path d={`M${m.nx + 6} ${m.ny + 3}Q${(m.nx + 6 + m.x) / 2 + 4} ${(m.ny + m.y) / 2} ${m.x} ${m.y}`} fill="none" stroke="rgb(var(--panel))" strokeWidth="6" vectorEffect="non-scaling-stroke" />
                     <path d={`M${m.nx + 6} ${m.ny + 3}Q${(m.nx + 6 + m.x) / 2 + 4} ${(m.ny + m.y) / 2} ${m.x} ${m.y}`} fill="none" stroke="rgb(var(--night))" strokeWidth="2" vectorEffect="non-scaling-stroke" />
                   </svg>
-                  <span className="panel absolute whitespace-nowrap px-3 py-1.5 font-type text-[17px] font-bold" style={{ left: `${m.nx}%`, top: `${m.ny}%` }}>{m.text}</span>
+                  <span className="panel absolute block whitespace-nowrap px-3 py-1.5 font-type first-letter:uppercase text-[17px] font-bold" style={{ left: `${m.nx}%`, top: `${m.ny}%` }}>{m.text}</span>
                 </li>
               ))}
             </ul>
           )}
         </div>
-        <div className="relative px-6 pb-8 pt-4 md:absolute md:bottom-0 md:right-0 md:max-w-[22rem] md:pb-10 lg:max-w-[19rem]">
+        <div className="relative px-6 pb-8 pt-4 md:absolute md:bottom-0 md:right-[1%] md:max-w-[15rem] md:pb-8 lg:right-[21rem]">
           {marks.length > 0 && (
             <ul className="mb-4 space-y-1 font-type text-[16px] font-bold md:hidden">
-              {marks.map((m) => <li key={m.text}>{m.text}</li>)}
+              {marks.map((m) => <li key={m.text} className="first-letter:uppercase">{m.text}</li>)}
             </ul>
           )}
           <p className="text-[17px]">Fio puxado, lasca, dedicatória a lápis: a gente conta antes de você pagar.</p>
@@ -181,17 +181,17 @@ function Mirror({ product }: { product: Product }) {
 function Drawer({ category, pieces, wide }: { category: Category; pieces: Product[]; wide: boolean }) {
   const shown = pieces.slice(0, wide ? 6 : 3);
   return (
-    <li className={wide ? "md:col-span-2" : ""}>
+    <li className={`min-w-0 ${wide ? "md:col-span-2" : ""}`}>
       <Link to={`/arara?categoria=${category.id}`} className="group relative block overflow-hidden pt-[30vw] md:pt-[min(15vw,13rem)]">
-        <span className="absolute inset-x-[5%] top-3 flex h-full items-start justify-around gap-2" aria-hidden>
+        <span className="absolute inset-x-[5%] bottom-[6.6rem] flex items-end justify-around gap-2 md:bottom-[8.4rem]" aria-hidden>
           {shown.map((p, i) => {
             const cut = cutFor(p.images);
             const cloth = cut?.kind === "cloth";
             return (
               <span
                 key={p.id}
-                className={`sticker block translate-y-5 transition-transform duration-500 ease-out group-hover:translate-y-0 group-focus-visible:translate-y-0 ${wide ? (i > 2 ? "hidden w-[15%] md:block" : "w-[31%] md:w-[15%]") : "w-[31%]"}`}
-                style={{ transitionDelay: `${i * 35}ms`, rotate: `${[-4, 3, -2, 5, -3, 2][i]}deg`, aspectRatio: cloth ? "264 / 348" : cut?.kind === "object" ? `${cut.box[2]} / ${cut.box[3]}` : "4 / 5", marginTop: cloth ? 0 : "2.5rem" }}
+                className={`sticker block translate-y-[16%] transition-transform duration-500 ease-out group-hover:-translate-y-[6%] group-focus-visible:-translate-y-[6%] ${wide ? (i > 2 ? "hidden w-[15%] md:block" : "w-[31%] md:w-[15%]") : "w-[31%]"}`}
+                style={{ transitionDelay: `${i * 35}ms`, rotate: `${[-4, 3, -2, 5, -3, 2][i]}deg`, aspectRatio: cloth ? "264 / 348" : cut?.kind === "object" ? `${cut.box[2]} / ${cut.box[3]}` : "4 / 5" }}
               >
                 <Piece images={p.images} />
               </span>
@@ -199,9 +199,9 @@ function Drawer({ category, pieces, wide }: { category: Category; pieces: Produc
           })}
         </span>
         <span className="night relative flex min-h-[7.5rem] items-center justify-between gap-4 rounded-[4px] px-5 py-4 transition-transform duration-500 ease-out group-hover:translate-y-1 md:min-h-[9.5rem] md:px-8">
-          <span className="display text-[11vw] text-tangerine md:text-[min(5.6vw,5.4rem)]">{category.name}</span>
+          <span className="display text-[9.4vw] text-tangerine md:text-[min(5.6vw,5.4rem)]">{category.name}</span>
           <span className="absolute left-1/2 top-4 h-3 w-24 -translate-x-1/2 rounded-full bg-blue md:w-32" aria-hidden />
-          <span className="tag shrink-0 text-[16px] md:text-[19px]">{pieces.length} {pieces.length === 1 ? "peça" : "peças"}</span>
+          <span className="tag shrink-0 text-[15px] md:text-[19px]">{pieces.length} {pieces.length === 1 ? "peça" : "peças"}</span>
         </span>
       </Link>
     </li>
@@ -246,14 +246,14 @@ const CARE = [
 function CareLabel({ garment }: { garment?: Product }) {
   const open = useOpenPiece();
   return (
-    <section aria-labelledby="cuidado" className="relative mt-24 overflow-hidden pb-4 md:mt-40">
-      <div className="md:grid md:grid-cols-12 md:items-end">
+    <section aria-labelledby="cuidado" className="relative -mb-24 mt-24 overflow-hidden md:mt-36 md:h-[min(64vw,58rem)]">
+      <div className="md:grid md:h-full md:grid-cols-12 md:items-start">
         {garment && (
-          <Link to={`/peca/${garment.id}`} onClick={open} aria-label={label(garment)} className="group -ml-[16vw] block w-[120vw] md:col-span-7 md:ml-[-6vw] md:w-[60vw]">
-            <span data-art className="sticker block aspect-[264/300] transition-transform duration-500 ease-out group-hover:rotate-1"><Piece images={garment.images} /></span>
+          <Link to={`/peca/${garment.id}`} onClick={open} aria-label={label(garment)} className="group -ml-[16vw] block w-[120vw] md:col-span-7 md:ml-[-9vw] md:w-[68vw]">
+            <span data-art className="sticker block aspect-[264/348] transition-transform duration-500 ease-out group-hover:rotate-1"><Piece images={garment.images} /></span>
           </Link>
         )}
-        <div className={`relative z-10 mx-auto w-[min(88vw,25rem)] md:col-span-4 md:mb-16 ${garment ? "-mt-[34vw] md:-ml-[9vw] md:mt-0" : ""}`}>
+        <div className={`relative z-10 mx-auto w-[min(88vw,25rem)] pb-14 md:col-span-4 md:self-center ${garment ? "-mt-[46vw] md:-ml-[3vw] md:mt-0" : ""}`}>
           <div data-perch="0.85" aria-hidden />
           <div className="panel relative px-6 pb-10 pt-9 shadow-[0_18px_24px_-12px_rgb(var(--night)/.55)] md:px-8">
             <span className="seam absolute inset-x-3 top-3" aria-hidden />
@@ -281,7 +281,8 @@ export default function Home() {
   const products = data?.products ?? [];
   const available = products.filter((p) => p.status === "available");
   const mirror = available.find((p) => photoName(p) === "bolsa-carteiro") ?? available.find((p) => p.featured && !isCloth(p)) ?? available.find((p) => !isCloth(p));
-  const garment = available.find(isCloth);
+  // not the first one on the rail, which is already on screen at the top
+  const garment = available.filter(isCloth).slice(0, 5).pop();
 
   return (
     <>
