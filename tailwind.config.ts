@@ -11,7 +11,7 @@ export default {
     extend: {
       fontFamily: {
         display: ["Caprasimo", "\"Cooper Black\"", "Georgia", "serif"],
-        body: ["Literata", "Georgia", "serif"],
+        body: ["\"Literata Variable\"", "Georgia", "serif"],
         type: ["\"Courier Prime\"", "\"Courier New\"", "monospace"],
       },
       colors: {

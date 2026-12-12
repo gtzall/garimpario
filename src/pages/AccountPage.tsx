@@ -24,7 +24,7 @@ export default function AccountPage() {
     <div className="container pt-10">
       <Seo title="Minha conta" description="Seus pedidos no Garimpário." path="/minha-conta" noindex />
       <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="display text-6xl md:text-8xl">Oi, {me.data.user.name.split(" ")[0]}.</h1>
+        <h1 className="display text-[clamp(3.2rem,13vw,9rem)]">Oi, {me.data.user.name.split(" ")[0]}.</h1>
         <button className="btn-line" onClick={logout}>Sair</button>
       </div>
       <p className="mt-3 text-ink/80">{me.data.user.email}</p>
@@ -45,14 +45,14 @@ export default function AccountPage() {
             <Link to="/arara" className="btn-ink mt-6">Ver a arara</Link>
           </div>
         ) : (
-          <ul className="mt-6 divide-y divide-ink/15 border-y border-ink/15">
+          <ul className="mt-6 divide-y divide-ink/30 border-y border-ink/40">
             {orders.data.map((o) => (
               <li key={o.id}>
                 <Link to={`/pedido/${o.id}`} className="flex flex-wrap items-center gap-x-6 gap-y-1 py-4 hover:panel">
                   <span className="font-semibold">{o.code}</span>
                   <StatusPill status={o.status} />
-                  <span className="text-[14px] text-ink/80">{new Date(o.createdAt).toLocaleDateString("pt-BR")}</span>
-                  <span className="text-[14px] text-ink/80">{o.items.length} {o.items.length === 1 ? "peça" : "peças"}</span>
+                  <span className="text-[15px] text-ink/80">{new Date(o.createdAt).toLocaleDateString("pt-BR")}</span>
+                  <span className="text-[15px] text-ink/80">{o.items.length} {o.items.length === 1 ? "peça" : "peças"}</span>
                   <span className="ml-auto font-bold">{formatBRL(o.total)}</span>
                 </Link>
               </li>

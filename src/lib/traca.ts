@@ -116,6 +116,7 @@ export const LINES = {
 
 export function productLine(p: Product): string {
   if (p.status === "sold") return "Essa já foi. Chegaram antes de nós dois.";
+  if (p.status === "reserved") return "Alguém reservou. Se o PIX não cair, ela volta.";
   if (p.categoryId === "livros") return "Livro não é comigo. Isso é com o cupim.";
   if (p.categoryId === "decoracao") return "Louça eu respeito. Não dá pra mastigar.";
   return BY_CONDITION[p.condition];

@@ -2,7 +2,7 @@
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CartView, Order, Product } from "../shared/types";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- test responses are checked by assertions
@@ -13,7 +13,6 @@ let handle: (req: Request) => Promise<Response>;
 beforeEach(async () => {
   process.env.DATA_DIR = mkdtempSync(path.join(tmpdir(), "gp-app-"));
   delete process.env.BLOB_READ_WRITE_TOKEN;
-  const { vi } = await import("vitest");
   vi.resetModules();
   ({ handle } = await import("./app"));
 });
@@ -35,7 +34,7 @@ async function customer(email = "ana@example.com") {
 describe("seed", () => {
   it("seeds a test catalog on the first request and only once", async () => {
     const first = await (await call("GET", "/catalog")).json() as Json;
-    expect(first.products.length).toBeGreaterThanOrEqual(15);
+    expect(first.products.length).toBeGreaterThanOrEqual(14);
     expect(first.products.every((p: Product) => p.test)).toBe(true);
     expect(first.categories.map((c: { name: string }) => c.name)).toEqual(["Roupas", "Acessórios", "Livros", "Decoração"]);
     const second = await (await call("GET", "/catalog")).json() as Json;
@@ -80,7 +79,7 @@ describe("cart and checkout", () => {
     expect(order.total).toBe(a.price + b.price);
     expect(order.status).toBe("aguardando");
     const after = await (await call("GET", "/catalog")).json() as Json;
-    expect(after.products.find((p: Product) => p.id === a.id).status).toBe("sold");
+    expect(after.products.find((p: Product) => p.id === a.id).status).toBe("reserved");
     expect(((await (await call("GET", "/cart", undefined, c)).json() as Json) as CartView).items).toHaveLength(0);
   });
 
@@ -94,13 +93,135 @@ describe("cart and checkout", () => {
     expect((await call("GET", `/orders/${order.id}`, undefined, bia)).status).toBe(404);
   });
 
-  it("blocks adding a sold piece", async () => {
+  it("blocks adding a reserved piece", async () => {
     const ana = await customer("ana@example.com");
     const bia = await customer("bia@example.com");
     const { products } = await (await call("GET", "/catalog")).json() as Json;
     await call("POST", "/cart", { productId: products[0].id }, ana);
     await call("POST", "/orders", { name: "Ana", phone: "11 99999-0000", address: "Rua A, 1, São Paulo, 01000-000" }, ana);
     expect((await call("POST", "/cart", { productId: products[0].id }, bia)).status).toBe(409);
+  });
+});
+
+const SHIP = { name: "Ana", phone: "11 99999-0000", address: "Rua A, 1, São Paulo, 01000-000" };
+const catalog = async () => ((await (await call("GET", "/catalog")).json()) as Json).products as Product[];
+const free = async () => (await catalog()).filter((p) => p.status === "available");
+async function order(cookie: string, ids: string[]) {
+  for (const productId of ids) await call("POST", "/cart", { productId }, cookie);
+  return call("POST", "/orders", SHIP, cookie);
+}
+const owner = async () => cookieOf(await call("POST", "/admin/setup", { email: "dono@example.com", password: "senha-do-dono-1" }));
+const move = (id: string, status: string, admin: string) => call("PATCH", `/admin/orders/${id}`, { status }, admin);
+
+describe("reservations", () => {
+  afterEach(() => void vi.useRealTimers());
+  const later = (hours: number) => vi.useFakeTimers({ now: Date.now() + hours * 3600_000, toFake: ["Date"] });
+
+  it("one account cannot empty the shop", async () => {
+    const c = await customer();
+    const all = (await free()).map((p) => p.id);
+    expect((await order(c, all)).status).toBe(409);
+    expect(await free()).toHaveLength(all.length);
+    for (const id of all) await call("DELETE", `/cart/${id}`, undefined, c);
+    expect((await order(c, all.slice(0, 2))).status).toBe(201);
+    expect((await order(c, all.slice(2, 4))).status).toBe(201);
+    expect((await order(c, [all[4]])).status).toBe(409); // third open order
+    expect(await free()).toHaveLength(all.length - 4);
+  });
+
+  it("holds the limits under parallel requests", async () => {
+    const c = await customer();
+    const all = (await free()).map((p) => p.id);
+    for (const productId of all.slice(0, 3)) await call("POST", "/cart", { productId }, c);
+    const codes = (await Promise.all([1, 2, 3, 4].map(() => call("POST", "/orders", SHIP, c)))).map((r) => r.status);
+    expect(codes.filter((s) => s === 201)).toHaveLength(1);
+    expect(await free()).toHaveLength(all.length - 3);
+  });
+
+  it("sells a piece once when two people order it together", async () => {
+    const [ana, bia] = [await customer("ana@example.com"), await customer("bia@example.com")];
+    const [p] = await free();
+    for (const c of [ana, bia]) await call("POST", "/cart", { productId: p.id }, c);
+    const codes = (await Promise.all([ana, bia].map((c) => call("POST", "/orders", SHIP, c)))).map((r) => r.status).sort();
+    expect(codes).toEqual([201, 409]);
+  });
+
+  it("returns the pieces when the PIX never comes, and shows the order as expired", async () => {
+    const c = await customer();
+    const before = await free();
+    const o = (await (await order(c, [before[0].id])).json()) as Json;
+    expect(await free()).toHaveLength(before.length - 1);
+    later(2.1);
+    expect(await free()).toHaveLength(before.length);
+    expect(((await (await call("GET", `/orders/${o.id}`, undefined, c)).json()) as Json).status).toBe("expirado");
+  });
+
+  it("accepts a late PIX only while nobody else took the piece", async () => {
+    const admin = await owner();
+    const [ana, bia] = [await customer("ana@example.com"), await customer("bia@example.com")];
+    const [p, q] = await free();
+    const late = (await (await order(ana, [p.id])).json()) as Json;
+    const lost = (await (await order(ana, [q.id])).json()) as Json;
+    later(3);
+    expect((await move(late.id, "pago", admin)).status).toBe(200);
+    expect((await order(bia, [q.id])).status).toBe(201);
+    expect((await move(lost.id, "pago", admin)).status).toBe(409);
+    // cancelling the lost order must not free the piece Bia now holds
+    expect((await move(lost.id, "cancelado", admin)).status).toBe(200);
+    expect((await catalog()).find((x) => x.id === q.id)!.status).toBe("reserved");
+    later(3);
+    expect((await catalog()).find((x) => x.id === p.id)!.status).toBe("sold");
+  });
+
+  it("lets the buyer give up, and nobody else", async () => {
+    const [ana, bia] = [await customer("ana@example.com"), await customer("bia@example.com")];
+    const before = await free();
+    const o = (await (await order(ana, [before[0].id])).json()) as Json;
+    expect((await call("POST", `/orders/${o.id}/cancel`, undefined, bia)).status).toBe(404);
+    expect((await call("POST", `/orders/${o.id}/cancel`, undefined, ana)).status).toBe(200);
+    expect(await free()).toHaveLength(before.length);
+  });
+
+  it("never shows who holds a piece", async () => {
+    const c = await customer();
+    await order(c, [(await free())[0].id]);
+    expect(await (await call("GET", "/catalog")).text()).not.toContain("claim");
+  });
+});
+
+describe("hardening", () => {
+  it("limits new accounts per address, whatever forwarded header is sent", async () => {
+    for (const n of [1, 2, 3]) await customer(`c${n}@example.com`);
+    const res = await handle(new Request(BASE + "/auth/signup", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": "9.9.9.9" }, body: JSON.stringify({ name: "Ana", email: "c4@example.com", password: "senha-boa-123" }) }));
+    expect(res.status).toBe(429);
+  });
+
+  it("does not let a rotating forwarded header reset the login limit", async () => {
+    await customer();
+    const codes: number[] = [];
+    for (let i = 0; i < 7; i++)
+      codes.push((await handle(new Request(BASE + "/auth/login", { method: "POST", headers: { "content-type": "application/json", "x-forwarded-for": `10.0.0.${i}` }, body: JSON.stringify({ email: "ana@example.com", password: "errada-123" }) }))).status);
+    expect(codes.slice(-2)).toEqual([429, 429]);
+  });
+
+  it("kills the session on logout, for customers and for the admin", async () => {
+    const c = await customer();
+    expect((await call("POST", "/auth/logout", undefined, c)).status).toBe(200);
+    expect((await call("GET", "/cart", undefined, c)).status).toBe(401);
+    const again = cookieOf(await call("POST", "/auth/login", { email: "ana@example.com", password: "senha-boa-123" }));
+    expect((await call("GET", "/cart", undefined, again)).status).toBe(200);
+    const admin = await owner();
+    await call("POST", "/admin/logout", undefined, admin);
+    expect((await call("GET", "/admin/orders", undefined, admin)).status).toBe(401);
+  });
+
+  it("asks the admin for 10 characters on the server too", async () => {
+    expect((await call("POST", "/admin/setup", { email: "dono@example.com", password: "123456789" })).status).toBe(400);
+  });
+
+  it("answers broken cookies and paths without a 500", async () => {
+    expect((await call("GET", "/me", undefined, "gp_s=%E0%A4%A; x=%")).status).toBe(200);
+    expect((await call("GET", "/orders/%E0%A4%A", undefined, await customer())).status).toBe(400);
   });
 });
 

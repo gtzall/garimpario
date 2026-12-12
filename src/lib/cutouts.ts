@@ -40,7 +40,7 @@ const soft = (pts: string) => {
 };
 
 const DARK_BOOK = poly("1203,62 1212,28 1228,4 1240,-4 1612,-4 1612,184 1500,160 1330,116 1207,84");
-const LIGHT_BOOK = poly("1199,146 1210,106 1215,92 1330,118 1500,166 1612,190 1612,306 1560,293 1400,254 1262,211 1203,180");
+const LIGHT_BOOK = poly("1198,152 1203,120 1212,109 1330,136 1450,167 1612,208 1612,306 1560,293 1400,254 1262,211 1203,180");
 
 export const CUTS: Record<string, Cut> = {
   "bolsa-carteiro": {
@@ -92,7 +92,6 @@ export const CUTS: Record<string, Cut> = {
     box: [194, 700, 392, 200],
     shapes: [soft("238,905 222,862 214,818 224,782 250,752 290,731 340,719 390,716 440,719 492,731 532,752 558,782 566,818 558,862 544,905")],
   },
-  "livros-pilha": { kind: "object", box: [1184, -14, 416, 334], shapes: [DARK_BOOK, LIGHT_BOOK] },
   "livro-capa-escura": { kind: "object", box: [1190, -14, 410, 214], shapes: [DARK_BOOK] },
   "livro-capa-clara": { kind: "object", box: [1184, 78, 416, 242], shapes: [LIGHT_BOOK] },
 

@@ -39,9 +39,9 @@ const Fallback = () => <div className="min-h-[60dvh]" aria-busy="true" />;
 export default function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
+      <BrowserRouter useTransitions={false}>
         <ScrollToTop />
-        <Toaster position="bottom-center" toastOptions={{ style: { borderRadius: 6, background: "rgb(246 250 252)", color: "rgb(38 10 28)", border: "2px solid rgb(38 10 28)", fontFamily: "Literata, Georgia, serif", fontSize: 16 } }} />
+        <Toaster position="bottom-center" toastOptions={{ style: { borderRadius: 6, background: "rgb(246 250 252)", color: "rgb(38 10 28)", border: "2px solid rgb(38 10 28)", fontFamily: "\"Literata Variable\", Georgia, serif", fontSize: 16 } }} />
         <Layout>
           <Suspense fallback={<Fallback />}>
             <Routes>

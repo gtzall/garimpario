@@ -67,6 +67,7 @@ export function verifyPassword(password: string, stored: string): boolean {
 export interface SessionPayload {
   sub: string;
   role: "customer" | "admin";
+  iat: number; // ms epoch
   exp: number; // ms epoch
 }
 
@@ -85,7 +86,7 @@ export function verifySession(token: string | undefined | null): SessionPayload 
   if (given.length !== expected.length || !timingSafeEqual(given, expected)) return null;
   try {
     const payload = JSON.parse(Buffer.from(body, "base64url").toString("utf8")) as SessionPayload;
-    if (typeof payload.exp !== "number" || payload.exp < Date.now()) return null;
+    if (typeof payload.iat !== "number" || typeof payload.exp !== "number" || payload.exp < Date.now()) return null;
     if (payload.role !== "customer" && payload.role !== "admin") return null;
     return payload;
   } catch {

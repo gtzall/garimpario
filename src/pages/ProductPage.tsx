@@ -49,13 +49,14 @@ function Details({ product }: { product: Product }) {
   const cart = useCart(Boolean(me.data?.user));
   const { add } = useCartMutations();
   const cut = cutFor(product.images);
-  // with a cutout the first view is the cutout itself and every photo stays available
-  const views = cut ? [null, ...product.images] : product.images;
+  // the cutout is the same art as the first picture, only larger and loose on the page
+  const views = cut ? [null, ...product.images.slice(1)] : product.images;
   const [shown, setShown] = useState(0);
   useItemTint(product.images[0]);
   useTracaLine(productLine(product));
 
   const sold = product.status === "sold";
+  const reserved = product.status === "reserved";
   const inCart = cart.data?.items.some((i) => i.product.id === product.id);
   const category = data?.categories.find((c) => c.id === product.categoryId);
   const related = (data?.products ?? []).filter((p) => p.id !== product.id && p.categoryId === product.categoryId && p.status === "available").slice(0, 4);
@@ -72,7 +73,7 @@ function Details({ product }: { product: Product }) {
     });
   };
 
-  const buy = sold ? (
+  const buy = sold || reserved ? (
     <Link to={`/arara?categoria=${product.categoryId}`} className="btn-ink w-full">Ver o que ficou</Link>
   ) : inCart ? (
     <Link to="/sacola" className="btn-ink w-full">Já está na sacola, fechar pedido</Link>
@@ -104,7 +105,7 @@ function Details({ product }: { product: Product }) {
             "@type": "Offer",
             priceCurrency: "BRL",
             price: (product.price / 100).toFixed(2),
-            availability: sold ? "https://schema.org/SoldOut" : "https://schema.org/InStock",
+            availability: sold || reserved ? "https://schema.org/SoldOut" : "https://schema.org/InStock",
           },
         }}
       />
@@ -126,7 +127,7 @@ function Details({ product }: { product: Product }) {
                 <Piece images={product.images} title={product.title} eager />
               )}
             </div>
-            {sold && <p className="display absolute bottom-6 left-4 bg-night px-4 py-2 text-5xl text-panel md:left-[3vw] md:text-7xl">Saiu</p>}
+            {(sold || reserved) && <p className="display absolute bottom-6 left-4 bg-night px-4 py-2 text-5xl text-panel md:left-[3vw] md:text-7xl">{sold ? "Saiu" : "Reservada"}</p>}
           </div>
           {views.length > 1 && (
             <ul className="mt-3 flex gap-2.5 md:pl-[3vw]" aria-label="Fotos">
@@ -145,13 +146,13 @@ function Details({ product }: { product: Product }) {
               ))}
             </ul>
           )}
-          {cut?.kind === "cloth" && <p className="mt-3 max-w-md text-[15px] md:pl-[3vw]">O recorte é um desenho feito com o tecido da foto. A foto mostra a peça dobrada, como ela está.</p>}
+          {cut?.kind === "cloth" && <p className="mt-3 max-w-md text-[15px] md:pl-[3vw]">Recorte montado com o tecido fotografado. Na foto da mesa dá pra ver o pano de perto.</p>}
         </div>
 
         <div className="relative mt-16 md:col-span-5 md:mt-[min(16vw,9rem)]">
           <div data-perch="0.86" className="panel relative px-5 pb-7 pt-8 md:px-8">
             <FavoriteButton product={product} className="absolute right-3 top-6 md:right-5" />
-            <PriceTag price={product.price} className="!bg-night !text-panel !py-3 !pl-9 !pr-5 text-[30px] before:!bg-panel" />
+            <PriceTag price={product.price} className="tag-night text-[30px]" />
             {product.originalPrice ? <p className="mt-3 text-[15px]">Nova, uma parecida custa cerca de {formatBRL(product.originalPrice)}. É estimativa nossa.</p> : null}
             {product.test && <p className="mt-3 font-type text-[15px] font-bold">Peça de teste, não está à venda de verdade.</p>}
 
@@ -164,6 +165,7 @@ function Details({ product }: { product: Product }) {
                 </div>
               ))}
             </dl>
+            {reserved && <p className="mt-6 text-[17px] font-semibold">Está num pedido esperando o PIX. Se não for pago, volta pra arara em até 2 horas.</p>}
             <div className="mt-7 hidden md:block">{buy}</div>
             <p className="mt-5 text-[15px] md:mt-4">Pagamento por PIX. Envio combinado depois da confirmação.</p>
           </div>

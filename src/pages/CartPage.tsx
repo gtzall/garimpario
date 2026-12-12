@@ -50,7 +50,7 @@ export default function CartPage() {
   return (
     <div className="container pt-10">
       <Seo title="Sacola" description="Sua sacola no Garimpário." path="/sacola" noindex />
-      <h1 className="display text-6xl md:text-8xl">Sacola</h1>
+      <h1 className="display text-[clamp(3.2rem,13vw,9rem)]">Sacola</h1>
 
       {cart.isLoading ? (
         <div className="mt-10 space-y-4" aria-busy="true">
@@ -70,7 +70,7 @@ export default function CartPage() {
       ) : (
         <div className="mt-10 grid gap-12 md:grid-cols-12">
           <section className="md:col-span-7" aria-label="Peças na sacola">
-            <ul className="divide-y divide-ink/15 border-y border-ink/15">
+            <ul className="divide-y divide-ink/30 border-y border-ink/40">
               {items.map(({ product, available }) => (
                 <li key={product.id} className="flex gap-4 py-4">
                   <Link to={`/peca/${product.id}`} className="block h-28 w-22 shrink-0 overflow-hidden panel" style={{ width: 88 }}>
@@ -78,8 +78,8 @@ export default function CartPage() {
                   </Link>
                   <div className="flex flex-1 flex-col">
                     <Link to={`/peca/${product.id}`} className="font-semibold hover:underline">{product.title}</Link>
-                    <span className="text-[14px] text-ink/80">{product.size}</span>
-                    {!available && <span className="mt-1 text-[14px] font-semibold text-alert">Alguém levou antes. Ela sai do pedido.</span>}
+                    <span className="text-[15px] text-ink/80">{product.size}</span>
+                    {!available && <span className="mt-1 text-[15px] font-semibold text-alert">Alguém levou antes. Ela sai do pedido.</span>}
                     <span className="mt-auto font-bold">{formatBRL(product.price)}</span>
                   </div>
                   <button
@@ -93,7 +93,7 @@ export default function CartPage() {
                 </li>
               ))}
             </ul>
-            <p className="mt-4 text-[14px] text-ink/80">
+            <p className="mt-4 text-[15px] text-ink/80">
               Peças na sacola não ficam reservadas. Elas saem da arara quando o pedido é fechado.
             </p>
           </section>
@@ -101,12 +101,12 @@ export default function CartPage() {
           <section className="md:col-span-5" aria-labelledby="fechar">
             <div className="panel p-6 md:p-8">
               <h2 id="fechar" className="display text-4xl">Fechar pedido</h2>
-              <p className="mt-4 flex items-baseline justify-between border-b border-ink/15 pb-4 text-lg">
+              <p className="mt-4 flex items-baseline justify-between border-b border-ink/40 pb-4 text-lg">
                 <span>Total</span>
                 <span className="font-bold">{formatBRL(cart.data?.total ?? 0)}</span>
               </p>
-              {unavailable.length > 0 && <p className="mt-3 text-[14px] text-alert">O total já não conta as peças que foram vendidas.</p>}
-              <p className="mt-3 text-[14px] text-ink/80">Frete combinado por mensagem depois do pagamento. Preço calculado no servidor, não dá pra mudar daqui.</p>
+              {unavailable.length > 0 && <p className="mt-3 text-[15px] text-alert">O total já não conta as peças que foram vendidas.</p>}
+              <p className="mt-3 text-[15px] text-ink/80">Frete combinado por mensagem depois do pagamento. Preço calculado no servidor, não dá pra mudar daqui.</p>
               <form onSubmit={checkout} className="mt-6 space-y-4">
                 <label className="block">
                   <span className="label">Quem recebe</span>

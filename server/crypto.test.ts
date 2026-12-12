@@ -33,12 +33,12 @@ describe("store crypto", async () => {
   });
 
   it("signs sessions and refuses forged or expired ones", () => {
-    const token = c.signSession({ sub: "u1", role: "customer", exp: Date.now() + 1000 });
+    const token = c.signSession({ sub: "u1", role: "customer", iat: Date.now(), exp: Date.now() + 1000 });
     expect(c.verifySession(token)?.sub).toBe("u1");
     const [body] = token.split(".");
     const forged = Buffer.from(JSON.stringify({ sub: "u1", role: "admin", exp: Date.now() + 1000 })).toString("base64url");
     expect(c.verifySession(`${forged}.${token.split(".")[1]}`)).toBeNull();
     expect(c.verifySession(`${body}.abc`)).toBeNull();
-    expect(c.verifySession(c.signSession({ sub: "u1", role: "customer", exp: Date.now() - 1 }))).toBeNull();
+    expect(c.verifySession(c.signSession({ sub: "u1", role: "customer", iat: Date.now(), exp: Date.now() - 1 }))).toBeNull();
   });
 });

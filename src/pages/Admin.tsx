@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { CONDITION_LABEL, ORDER_STATUS_LABEL, VIBE_LABEL, formatBRL, type Category, type Condition, type Order, type OrderStatus, type Product, type Vibe } from "@shared/types";
+import { CONDITION_LABEL, ORDER_STATUS_LABEL, ORDER_MOVES, formatBRL, type Category, type Condition, type Order, type OrderStatus, type Product } from "@shared/types";
 import { parseReais } from "@/lib/parse";
 import { api, useAdminOrders, useAdminSettings, useCatalog, useMe } from "@/lib/api";
 import { ProductCard } from "@/components/ProductCard";
@@ -44,7 +44,7 @@ function Credentials({ title, intro, endpoint, cta }: { title: string; intro: st
   return (
     <div className="container grid min-h-[70dvh] items-center gap-10 py-14 md:grid-cols-2">
       <div>
-        <h1 className="display text-6xl md:text-8xl">{title}</h1>
+        <h1 className="display text-[clamp(3.2rem,13vw,9rem)]">{title}</h1>
         <p className="mt-5 max-w-md text-[17px] text-ink/80">{intro}</p>
       </div>
       <form onSubmit={submit} className="space-y-5 panel p-6 md:p-10">
@@ -55,7 +55,7 @@ function Credentials({ title, intro, endpoint, cta }: { title: string; intro: st
         <label className="block">
           <span className="label">Senha</span>
           <input className="field" name="password" type="password" required minLength={setup ? 10 : 1} autoComplete={setup ? "new-password" : "current-password"} />
-          {setup && <span className="mt-1.5 block text-[13px] text-ink/80">Pelo menos 10 caracteres. Você escolhe; ninguém mais sabe.</span>}
+          {setup && <span className="mt-1.5 block text-[15px] text-ink/80">Pelo menos 10 caracteres. Você escolhe; ninguém mais sabe.</span>}
         </label>
         {setup && (
           <label className="block">
@@ -121,7 +121,7 @@ function Dashboard() {
         <h1 className="display text-5xl md:text-7xl">Bastidor</h1>
         <button className="btn-quiet" onClick={logout}>Sair do admin</button>
       </div>
-      <div role="tablist" aria-label="Seções" className="mt-6 flex gap-6 overflow-x-auto border-b border-ink/15">
+      <div role="tablist" aria-label="Seções" className="mt-6 flex gap-6 overflow-x-auto border-b border-ink/40">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -179,7 +179,7 @@ function InlineText({ value, label, onSave, className = "" }: { value: string; l
         if (e.key === "Enter") e.currentTarget.blur();
         if (e.key === "Escape") setV(value);
       }}
-      className={`w-full rounded-[2px] border border-transparent bg-transparent px-2 py-1.5 hover:border-ink/20 focus:border-ink focus:panel focus:outline-none ${className}`}
+      className={`w-full rounded-[4px] border border-transparent bg-transparent px-2 py-1.5 hover:border-ink/40 focus:border-ink focus:panel focus:outline-none ${className}`}
     />
   );
 }
@@ -213,9 +213,9 @@ function ProductsPanel() {
       <div className="flex flex-wrap items-center gap-3">
         <button className="btn-ink" onClick={() => setEditing("new")}><IconPlus width={18} height={18} /> Nova peça</button>
         <input className="field max-w-xs" type="search" placeholder="Achar peça pelo nome" aria-label="Achar peça pelo nome" value={q} onChange={(e) => setQ(e.target.value)} />
-        <span className="text-[14px] text-ink/80">{data.products.length} peças, {data.products.filter((p) => p.status === "available").length} disponíveis</span>
+        <span className="text-[15px] text-ink/80">{data.products.length} peças, {data.products.filter((p) => p.status === "available").length} disponíveis</span>
       </div>
-      <p className="mt-3 text-[14px] text-ink/80">Clique no nome ou no preço pra mudar ali mesmo. Enter salva, Esc desfaz.</p>
+      <p className="mt-3 text-[15px] text-ink/80">Clique no nome ou no preço pra mudar ali mesmo. Enter salva, Esc desfaz.</p>
 
       {data.products.length === 0 ? (
         <div className="mt-6 panel px-6 py-14 text-center">
@@ -226,18 +226,18 @@ function ProductsPanel() {
       ) : list.length === 0 ? (
         <p className="mt-6 panel p-6">Nenhuma peça com esse nome.</p>
       ) : (
-        <ul className="mt-6 divide-y divide-ink/10 border-y border-ink/15">
+        <ul className="mt-6 divide-y divide-ink/30 border-y border-ink/40">
           {list.map((p) => (
             <li key={p.id} className="grid grid-cols-[56px_1fr_auto] items-center gap-x-3 gap-y-2 py-3 md:grid-cols-[56px_1fr_140px_150px_110px_auto]">
               <button onClick={() => setEditing(p)} className="h-[70px] w-14 overflow-hidden panel" aria-label={`Editar ${p.title}`}>
-                {p.images[0] ? <img src={p.images[0]} alt="" className="h-full w-full object-cover" /> : <span className="text-[11px] text-ink/80">sem foto</span>}
+                {p.images[0] ? <img src={p.images[0]} alt="" className="h-full w-full object-cover" /> : <span className="text-[15px] text-ink/80">sem foto</span>}
               </button>
               <div className="min-w-0">
                 <InlineText value={p.title} label={`Nome de ${p.title}`} className="font-semibold" onSave={(v) => patch(p, { title: v })} />
-                <span className="px-2 text-[13px] text-ink/80">{data.categories.find((c) => c.id === p.categoryId)?.name}{p.size ? `, ${p.size}` : ""}{p.test ? ", teste" : ""}</span>
+                <span className="px-2 text-[15px] text-ink/80">{data.categories.find((c) => c.id === p.categoryId)?.name}{p.size ? `, ${p.size}` : ""}{p.test ? ", teste" : ""}</span>
               </div>
               <div className="col-start-2 flex items-center md:col-start-auto">
-                <span className="text-[14px] text-ink/80">R$</span>
+                <span className="text-[15px] text-ink/80">R$</span>
                 <InlineText
                   value={reais(p.price)}
                   label={`Preço de ${p.title}`}
@@ -251,25 +251,27 @@ function ProductsPanel() {
               </div>
               <button
                 onClick={() => patch(p, { status: p.status === "available" ? "sold" : "available" }).catch((e) => toast.error(e.message))}
-                className={`col-start-2 min-h-10 w-fit rounded-[2px] px-3 text-[14px] font-semibold md:col-start-auto ${p.status === "available" ? "bg-bottle text-linen" : "bg-stamp/15 text-alert"}`}
-                aria-label={`${p.title}: ${p.status === "available" ? "disponível" : "vendida"}. Clique pra trocar.`}
+                className={`col-start-2 min-h-10 w-fit rounded-[4px] px-3 text-[15px] font-semibold md:col-start-auto ${p.status === "available" ? "bg-[#1c6b45] text-panel" : p.status === "reserved" ? "bg-blue text-night" : "bg-night text-panel"}`}
+                disabled={p.status === "reserved"}
+                title={p.status === "reserved" ? "Num pedido esperando o PIX. Mude pelo pedido." : undefined}
+                aria-label={p.status === "reserved" ? `${p.title}: reservada num pedido` : `${p.title}: ${p.status === "available" ? "disponível" : "vendida"}. Clique pra trocar.`}
               >
-                {p.status === "available" ? "Disponível" : "Vendida"}
+                {p.status === "available" ? "Disponível" : p.status === "reserved" ? "Reservada" : "Vendida"}
               </button>
-              <label className="col-start-2 flex min-h-10 items-center gap-2 text-[14px] md:col-start-auto">
-                <input type="checkbox" className="h-5 w-5 accent-[hsl(var(--ink))]" checked={p.featured} onChange={(e) => patch(p, { featured: e.target.checked }).catch((er) => toast.error(er.message))} />
+              <label className="col-start-2 flex min-h-10 items-center gap-2 text-[15px] md:col-start-auto">
+                <input type="checkbox" className="h-5 w-5 accent-[rgb(var(--night))]" checked={p.featured} onChange={(e) => patch(p, { featured: e.target.checked }).catch((er) => toast.error(er.message))} />
                 Destaque
               </label>
               <div className="col-start-3 row-start-1 flex items-center gap-1 md:col-start-auto md:row-start-auto">
                 {confirmDelete === p.id ? (
-                  <span className="flex items-center gap-2 text-[14px]">
+                  <span className="flex items-center gap-2 text-[15px]">
                     Apagar?
                     <button className="min-h-10 px-2 font-semibold text-alert underline" onClick={() => remove(p)}>Sim</button>
                     <button className="min-h-10 px-2 underline" onClick={() => setConfirmDelete(null)}>Não</button>
                   </span>
                 ) : (
                   <>
-                    <button className="btn-line min-h-10 px-3 py-1 text-[14px]" onClick={() => setEditing(p)}>Editar</button>
+                    <button className="btn-line min-h-10 px-3 py-1 text-[15px]" onClick={() => setEditing(p)}>Editar</button>
                     <button className="inline-flex h-10 w-10 items-center justify-center text-ink/80 hover:text-alert" aria-label={`Apagar ${p.title}`} onClick={() => setConfirmDelete(p.id)}>
                       <IconTrash width={18} height={18} />
                     </button>
@@ -359,7 +361,7 @@ function Photos({ images, onChange }: { images: string[]; onChange: (next: strin
             className={`group relative w-24 cursor-grab panel active:cursor-grabbing ${drag === i ? "opacity-40" : ""}`}
           >
             <img src={src} alt={`Foto ${i + 1}`} className="aspect-[4/5] w-full object-cover" draggable={false} />
-            {i === 0 && <span className="absolute left-0 top-0 bg-ink px-1.5 text-[11px] font-semibold text-paper">capa</span>}
+            {i === 0 && <span className="absolute left-0 top-0 bg-ink px-1.5 text-[12px] font-semibold text-ground">capa</span>}
             <span className="absolute right-0 top-0 panel/90 p-0.5" aria-hidden><IconGrip width={16} height={16} /></span>
             <div className="flex justify-between text-[12px]">
               <button type="button" className="min-h-8 px-1 disabled:opacity-30" disabled={i === 0} onClick={() => move(i, i - 1)} aria-label={`Mover foto ${i + 1} pra antes`}>antes</button>
@@ -378,7 +380,7 @@ function Photos({ images, onChange }: { images: string[]; onChange: (next: strin
               e.preventDefault();
               upload(e.dataTransfer.files);
             }}
-            className="flex aspect-[4/5] w-24 flex-col items-center justify-center gap-1 border-2 border-dashed border-ink/30 text-[13px] hover:border-ink"
+            className="flex aspect-[4/5] w-24 flex-col items-center justify-center gap-1 border-2 border-dashed border-ink/40 text-[15px] hover:border-ink"
           >
             <IconUpload />
             Subir fotos
@@ -386,7 +388,7 @@ function Photos({ images, onChange }: { images: string[]; onChange: (next: strin
         </li>
       </ul>
       <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" multiple hidden onChange={(e) => { upload(e.target.files); e.target.value = ""; }} />
-      <p className="mt-2 text-[13px] text-ink/80">Arraste pra reordenar. A primeira é a capa. JPG, PNG ou WebP; a gente reduz antes de enviar.</p>
+      <p className="mt-2 text-[15px] text-ink/80">Arraste pra reordenar. A primeira é a capa. JPG, PNG ou WebP; a gente reduz antes de enviar.</p>
     </div>
   );
 }
@@ -433,9 +435,9 @@ function Editor({ product, categories, onClose, onSave }: { product: Product | n
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex justify-end bg-ink/40" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-labelledby="editor-titulo" className="flex h-dvh w-full max-w-5xl flex-col overflow-y-auto bg-linen" onClick={(e) => e.stopPropagation()}>
-        <div className="sticky top-0 z-10 flex items-center justify-between border-b border-ink/15 bg-linen px-5 py-3 md:px-8">
+    <div className="fixed inset-0 z-50 flex justify-end bg-night/70" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-labelledby="editor-titulo" className="panel flex h-dvh w-full max-w-5xl flex-col overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+        <div className="sticky top-0 z-10 flex items-center justify-between border-b-2 border-ink bg-ground px-5 py-3 md:px-8">
           <h2 id="editor-titulo" className="display text-3xl">{product ? "Editar peça" : "Nova peça"}</h2>
           <button className="inline-flex h-11 w-11 items-center justify-center" onClick={onClose} aria-label="Fechar" autoFocus><IconClose /></button>
         </div>
@@ -479,22 +481,16 @@ function Editor({ product, categories, onClose, onSave }: { product: Product | n
                 <input className="field" maxLength={60} value={f.brand} onChange={(e) => set("brand", e.target.value)} placeholder="Sem etiqueta" />
               </label>
               <label className="block">
-                <span className="label">Vibe (usada no garimpo guiado)</span>
-                <select className="field" value={f.vibe ?? ""} onChange={(e) => set("vibe", (e.target.value || null) as Vibe | null)}>
-                  <option value="">Nenhuma</option>
-                  {Object.entries(VIBE_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-                </select>
-              </label>
-              <label className="block">
                 <span className="label">Situação</span>
                 <select className="field" value={f.status} onChange={(e) => set("status", e.target.value as Product["status"])}>
+                  {f.status === "reserved" && <option value="reserved">Reservada num pedido</option>}
                   <option value="available">Disponível</option>
                   <option value="sold">Vendida</option>
                 </select>
               </label>
             </div>
             <label className="flex min-h-11 items-center gap-2 text-[15px]">
-              <input type="checkbox" className="h-5 w-5 accent-[hsl(var(--ink))]" checked={f.featured} onChange={(e) => set("featured", e.target.checked)} />
+              <input type="checkbox" className="h-5 w-5 accent-[rgb(var(--night))]" checked={f.featured} onChange={(e) => set("featured", e.target.checked)} />
               Destaque na página inicial
             </label>
             <Photos images={f.images} onChange={(images) => set("images", images)} />
@@ -515,6 +511,14 @@ function Editor({ product, categories, onClose, onSave }: { product: Product | n
 }
 
 // ---------- orders ----------
+
+const MOVE_LABEL: Record<OrderStatus, string> = {
+  pago: "PIX caiu, marcar pago",
+  enviado: "Marcar enviado",
+  cancelado: "Cancelar e devolver peças",
+  aguardando: "Reabrir por 2 horas",
+  expirado: "",
+};
 
 function OrdersPanel() {
   const orders = useAdminOrders();
@@ -551,20 +555,17 @@ function OrdersPanel() {
           <div className="flex flex-wrap items-center gap-3">
             <span className="text-lg font-bold">{o.code}</span>
             <StatusPill status={o.status} />
-            <span className="text-[14px] text-ink/80">{new Date(o.createdAt).toLocaleString("pt-BR")}</span>
+            <span className="text-[15px] text-ink/80">{new Date(o.createdAt).toLocaleString("pt-BR")}</span>
             <span className="ml-auto text-lg font-bold">{formatBRL(o.total)}</span>
           </div>
           <p className="mt-2 text-[15px]">{o.items.map((i) => i.title).join(", ")}</p>
-          <p className="mt-1 text-[14px] text-ink/80">{o.shipping.name}, {o.shipping.phone}. {o.shipping.address}</p>
+          {o.status === "aguardando" && <p className="mt-1 text-[15px] font-semibold">Peças reservadas até {new Date(o.expiresAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}.</p>}
+          {o.status === "expirado" && <p className="mt-1 text-[15px]">O prazo acabou e as peças voltaram. Se o PIX caiu mesmo assim, marque como pago.</p>}
+          <p className="mt-1 text-[15px]">{o.shipping.name}, {o.shipping.phone}. {o.shipping.address}</p>
           <div className="mt-4 flex flex-wrap gap-3">
-            {o.status === "aguardando" && (
-              <>
-                <button className="btn-ink min-h-10 py-2" disabled={busy === o.id} onClick={() => setStatus(o, "pago")}>PIX caiu, marcar pago</button>
-                <button className="btn-line min-h-10 py-2" disabled={busy === o.id} onClick={() => setStatus(o, "cancelado")}>Cancelar e devolver peças</button>
-              </>
-            )}
-            {o.status === "pago" && <button className="btn-ink min-h-10 py-2" disabled={busy === o.id} onClick={() => setStatus(o, "enviado")}>Marcar enviado</button>}
-            {o.status === "cancelado" && <button className="btn-line min-h-10 py-2" disabled={busy === o.id} onClick={() => setStatus(o, "aguardando")}>Reabrir</button>}
+            {ORDER_MOVES[o.status].map((to, i) => (
+              <button key={to} className={`${i === 0 ? "btn-ink" : "btn-line"} min-h-11 py-2`} disabled={busy === o.id} onClick={() => setStatus(o, to)}>{MOVE_LABEL[to]}</button>
+            ))}
           </div>
         </li>
       ))}
@@ -601,11 +602,11 @@ function CategoriesPanel() {
 
   return (
     <div className="max-w-xl">
-      <ul className="divide-y divide-ink/10 border-y border-ink/15">
+      <ul className="divide-y divide-ink/30 border-y border-ink/40">
         {cats.map((c, i) => (
           <li key={c.id} className="flex items-center gap-3 py-2">
             <input className="field" aria-label={`Nome da categoria ${c.name}`} value={c.name} onChange={(e) => setList(cats.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
-            <span className="w-14 text-right text-[13px] text-ink/80">{data?.products.filter((p) => p.categoryId === c.id).length ?? 0} peças</span>
+            <span className="w-14 text-right text-[15px] text-ink/80">{data?.products.filter((p) => p.categoryId === c.id).length ?? 0} peças</span>
             <button className="inline-flex h-11 w-11 items-center justify-center text-ink/80 hover:text-alert" aria-label={`Apagar categoria ${c.name}`} onClick={() => setList(cats.filter((_, j) => j !== i))}>
               <IconTrash width={18} height={18} />
             </button>
@@ -626,7 +627,7 @@ function CategoriesPanel() {
         <input className="field" placeholder="Nova categoria" aria-label="Nova categoria" value={name} onChange={(e) => setName(e.target.value)} maxLength={40} />
         <button className="btn-line">Adicionar</button>
       </form>
-      <p className="mt-3 text-[13px] text-ink/80">Categoria com peça dentro não pode ser apagada; mude as peças de gaveta antes.</p>
+      <p className="mt-3 text-[15px] text-ink/80">Categoria com peça dentro não pode ser apagada; mude as peças de gaveta antes.</p>
       {dirty && (
         <div className="mt-6 flex gap-3">
           <button className="btn-ink" onClick={persist} disabled={busy}>{busy ? "Salvando..." : "Salvar categorias"}</button>
@@ -664,7 +665,7 @@ function PixPanel() {
       <label className="block">
         <span className="label">Chave PIX</span>
         <input className="field" name="pixKey" defaultValue={settings.data.pixKey} maxLength={77} placeholder="e-mail, CPF, CNPJ, +55 celular ou chave aleatória" />
-        <span className="mt-1.5 block text-[13px] text-ink/80">Celular: escreva com +55 na frente, pra não confundir com CPF.</span>
+        <span className="mt-1.5 block text-[15px] text-ink/80">Celular: escreva com +55 na frente, pra não confundir com CPF.</span>
       </label>
       <div className="grid grid-cols-2 gap-4">
         <label className="block">
@@ -677,7 +678,7 @@ function PixPanel() {
         </label>
       </div>
       <button className="btn-ink" disabled={busy}>{busy ? "Salvando..." : "Salvar PIX"}</button>
-      <p className="text-[13px] text-ink/80">
+      <p className="text-[15px] text-ink/80">
         A chave vai dentro do código PIX que o cliente vê no pedido. Pedidos antigos continuam com a chave de quando foram feitos. <Link to="/termos" className="underline">Termos</Link>
       </p>
     </form>

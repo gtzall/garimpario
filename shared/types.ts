@@ -1,6 +1,7 @@
 export type Condition = "nova" | "otima" | "boa" | "marcas";
 export type Vibe = "setentinha" | "classico" | "rua" | "delicado";
-export type ProductStatus = "available" | "sold";
+/** reserved: inside an order still waiting for its PIX; it comes back by itself when the order expires */
+export type ProductStatus = "available" | "reserved" | "sold";
 
 export interface Category {
   id: string;
@@ -25,7 +26,7 @@ export interface Product {
   test?: boolean;
 }
 
-export type OrderStatus = "aguardando" | "pago" | "enviado" | "cancelado";
+export type OrderStatus = "aguardando" | "pago" | "enviado" | "cancelado" | "expirado";
 
 export interface OrderItem {
   productId: string;
@@ -44,6 +45,8 @@ export interface Order {
   shipping: { name: string; phone: string; address: string };
   pix: { payload: string; key: string } | null;
   createdAt: string;
+  /** the pieces are held until this moment, unless the PIX is confirmed first */
+  expiresAt: string;
 }
 
 export interface CartView {
@@ -81,6 +84,21 @@ export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   pago: "Pago",
   enviado: "Enviado",
   cancelado: "Cancelado",
+  expirado: "Expirado",
+};
+
+/** How long an unpaid order holds its pieces. */
+export const HOLD_HOURS = 2;
+export const MAX_OPEN_ORDERS = 2;
+export const MAX_HELD_PIECES = 4;
+
+/** Admin moves that make sense from each order status. */
+export const ORDER_MOVES: Record<OrderStatus, OrderStatus[]> = {
+  aguardando: ["pago", "cancelado"],
+  pago: ["enviado", "cancelado"],
+  enviado: [],
+  cancelado: ["aguardando"],
+  expirado: ["pago", "aguardando", "cancelado"],
 };
 
 /** Sum of available items only. Prices always come from the catalog passed in. */

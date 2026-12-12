@@ -1,3 +1,7 @@
+import "@fontsource/caprasimo/latin-400.css";
+import "@fontsource-variable/literata/opsz.css";
+import "@fontsource/courier-prime/latin-400.css";
+import "@fontsource/courier-prime/latin-700.css";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import "./index.css";

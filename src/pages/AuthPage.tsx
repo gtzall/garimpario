@@ -40,7 +40,7 @@ export default function AuthPage() {
     <div className="container grid min-h-[70dvh] items-center gap-12 py-14 md:grid-cols-2">
       <Seo title={mode === "criar" ? "Criar conta" : "Entrar"} description="Entre ou crie sua conta no Garimpário pra usar a sacola e acompanhar pedidos." path="/entrar" noindex />
       <div>
-        <h1 className="display text-6xl md:text-8xl">{mode === "criar" ? "Cria tua conta." : "Oi de novo."}</h1>
+        <h1 className="display text-[clamp(3.2rem,13vw,9rem)]">{mode === "criar" ? "Cria tua conta." : "Oi de novo."}</h1>
         <p className="mt-5 max-w-md text-[17px] text-ink/80">
           A conta guarda sua sacola e seus pedidos. A gente pede só nome, e-mail e senha. Endereço só na hora de fechar o pedido.
         </p>
@@ -76,7 +76,7 @@ export default function AuthPage() {
           <label className="block">
             <span className="label">Senha</span>
             <input className="field" name="password" type="password" autoComplete={mode === "criar" ? "new-password" : "current-password"} required minLength={mode === "criar" ? 8 : 1} />
-            {mode === "criar" && <span className="mt-1.5 block text-[13px] text-ink/80">Pelo menos 8 caracteres.</span>}
+            {mode === "criar" && <span className="mt-1.5 block text-[15px] text-ink/80">Pelo menos 8 caracteres.</span>}
           </label>
           {error && (
             <p role="alert" className="error-note">
@@ -87,7 +87,7 @@ export default function AuthPage() {
             {busy ? "Um segundo..." : mode === "criar" ? "Criar conta" : "Entrar"}
           </button>
         </form>
-        <p className="mt-6 text-[13px] text-ink/80">
+        <p className="mt-6 text-[15px] text-ink/80">
           Ao criar conta você concorda com os <Link to="/termos" className="underline">termos</Link> e a <Link to="/privacidade" className="underline">política de privacidade</Link>.
         </p>
       </div>

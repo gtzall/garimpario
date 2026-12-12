@@ -8,8 +8,8 @@ import { Seo } from "@/components/Seo";
 import { IconCopy } from "@/components/Icons";
 
 export function StatusPill({ status }: { status: keyof typeof ORDER_STATUS_LABEL }) {
-  const tone = { aguardando: "bg-mustard/70", pago: "bg-bottle text-linen", enviado: "bg-ink text-paper", cancelado: "bg-stamp/15 text-alert" }[status];
-  return <span className={`inline-block rounded-[2px] px-2 py-0.5 text-[13px] font-semibold ${tone}`}>{ORDER_STATUS_LABEL[status]}</span>;
+  const tone = { aguardando: "bg-blue text-night", pago: "bg-[#1c6b45] text-panel", enviado: "bg-night text-panel", cancelado: "bg-[#8e1c10] text-panel", expirado: "bg-[#5b4a55] text-panel" }[status];
+  return <span className={`inline-block rounded-[4px] px-2 py-0.5 text-[15px] font-semibold ${tone}`}>{ORDER_STATUS_LABEL[status]}</span>;
 }
 
 function Pix({ payload }: { payload: string }) {
@@ -61,13 +61,13 @@ export default function OrderPage() {
         </div>
       ) : order.data ? (
         <>
-          <p className="note text-xl text-ink/80">Pedido {order.data.code}</p>
+          <p className="text-xl text-ink/80">Pedido {order.data.code}</p>
           <h1 className="display mt-2 text-5xl md:text-7xl">
             {order.data.status === "aguardando" ? "Falta só o PIX." : order.data.status === "cancelado" ? "Pedido cancelado." : "Tudo certo por aqui."}
           </h1>
           <div className="mt-4 flex items-center gap-3">
             <StatusPill status={order.data.status} />
-            <span className="text-[14px] text-ink/80">{new Date(order.data.createdAt).toLocaleString("pt-BR")}</span>
+            <span className="text-[15px] text-ink/80">{new Date(order.data.createdAt).toLocaleString("pt-BR")}</span>
           </div>
 
           {order.data.status === "aguardando" && (
@@ -79,7 +79,7 @@ export default function OrderPage() {
                     Abra o app do banco, escaneie o QR ou cole o código. Depois a gente confere o depósito no banco e marca o pedido como pago aqui. Pode levar algumas horas.
                   </p>
                   <Pix payload={order.data.pix.payload} />
-                  <p className="mt-6 text-[13px] text-ink/80">Loja de demonstração: não pague esse código. Ele é gerado com a chave de teste cadastrada pelo administrador.</p>
+                  <p className="mt-6 text-[15px] text-ink/80">Loja de demonstração: não pague esse código. Ele é gerado com a chave de teste cadastrada pelo administrador.</p>
                 </>
               ) : (
                 <p className="mt-3 text-[15px] text-ink/80">A loja ainda não cadastrou a chave PIX. O pedido tá guardado e as peças separadas; assim que a chave entrar, o código aparece aqui.</p>
@@ -89,7 +89,7 @@ export default function OrderPage() {
 
           <section className="mt-10" aria-labelledby="itens">
             <h2 id="itens" className="display text-3xl">O que vai</h2>
-            <ul className="mt-4 divide-y divide-ink/15 border-y border-ink/15">
+            <ul className="mt-4 divide-y divide-ink/30 border-y border-ink/40">
               {order.data.items.map((i) => (
                 <li key={i.productId} className="flex items-center gap-4 py-3">
                   {i.image && <img src={i.image} alt="" className="h-16 w-13 object-cover" style={{ width: 52 }} />}

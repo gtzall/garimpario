@@ -5,7 +5,7 @@ export function parseReais(text: string): number {
   return Math.round(Number(clean) * 100);
 }
 
-/** Only same-site paths are allowed as the return target. */
+/** Only plain same-site paths are allowed as the return target: no //host, no backslash, no control characters. */
 export function safeReturn(raw: string | null): string {
-  return raw && raw.startsWith("/") && !raw.startsWith("//") && !raw.startsWith("/\\") ? raw : "/minha-conta";
+  return raw && /^\/(?!\/)[\w\-./?=&%]*$/.test(raw) ? raw : "/minha-conta";
 }

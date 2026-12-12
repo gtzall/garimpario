@@ -1,17 +1,15 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { useReducedMotion } from "framer-motion";
 import { formatBRL, type Category, type Product } from "@shared/types";
 import { useCatalog } from "@/lib/api";
 import { cutFor } from "@/lib/cutouts";
 import { LINES } from "@/lib/traca";
 import { tellTraca, useTracaLine } from "@/lib/tracaStore";
 import { useSway } from "@/lib/useSway";
+import { HangingTag } from "@/components/HangingTag";
 import { Hanger, Piece } from "@/components/Piece";
 import { PriceTag, shortBRL, useOpenPiece } from "@/components/ProductCard";
 import { Seo } from "@/components/Seo";
-
-const HangingTag = lazy(() => import("@/components/three/HangingTag"));
 
 const photoName = (p: Product) => p.images[0]?.match(/^\/seed\/([a-z-]+)\.jpg$/)?.[1] ?? "";
 const isCloth = (p: Product) => cutFor(p.images)?.kind === "cloth" || (!cutFor(p.images) && p.categoryId === "roupas");
@@ -40,16 +38,16 @@ const SHELF_WIDTH: Record<string, [string, string]> = {
   "xicara-azul": ["w-[25vw]", "md:w-[10%]"],
   "oculos-aviador": ["w-[36vw]", "md:w-[15%]"],
   "tigela-creme": ["w-[31vw]", "md:w-[13%]"],
-  "livros-pilha": ["w-[45vw]", "md:w-[18%]"],
+  "livro-capa-escura": ["w-[45vw]", "md:w-[18%]"],
 };
-const SHELF_ORDER = ["bolsa-carteiro", "xicara-azul", "oculos-aviador", "tigela-creme", "relogio", "livros-pilha"];
+const SHELF_ORDER = ["bolsa-carteiro", "xicara-azul", "oculos-aviador", "tigela-creme", "relogio", "livro-capa-escura"];
 
 function OnShelf({ p }: { p: Product }) {
   const open = useOpenPiece();
   const [small, large] = SHELF_WIDTH[photoName(p)] ?? ["w-[28vw]", "md:w-[11%]"];
   const cut = cutFor(p.images);
   return (
-    <li className={`relative shrink-0 ${small} ${large} ${photoName(p) === "livros-pilha" ? "-mr-5 md:-mr-[3vw]" : ""}`}>
+    <li className={`relative shrink-0 ${small} ${large} ${photoName(p) === "livro-capa-escura" ? "-mr-5 md:-mr-[3vw]" : ""}`}>
       <Link to={`/peca/${p.id}`} onClick={open} aria-label={label(p)} className="group relative block">
         <span data-art className="sticker block origin-bottom transition-transform duration-300 ease-out group-hover:-translate-y-2 group-hover:rotate-[-1.5deg]" style={{ aspectRatio: cut?.kind === "object" ? `${cut.box[2]} / ${cut.box[3]}` : "4 / 5" }}>
           <Piece images={p.images} eager />
@@ -131,48 +129,6 @@ const MARKS = [
   { text: "pátina de verdade", x: 30, y: 76, nx: 10, ny: 104 },
 ];
 
-function hasWebGL() {
-  try {
-    const c = document.createElement("canvas");
-    return Boolean(c.getContext("webgl2") || c.getContext("webgl"));
-  } catch {
-    return false;
-  }
-}
-
-/** Same tag without three.js: reduced motion, no WebGL, or still loading. */
-function FlatTag({ price, title }: { price: string; title: string }) {
-  return (
-    <div className="flex h-full flex-col items-center" aria-hidden>
-      <div className="h-[16%] w-[2px] bg-night" />
-      <div className="panel relative -mt-1 flex w-[170px] rotate-[4deg] flex-col items-center px-5 pb-8 pt-12 text-center" style={{ clipPath: "polygon(22% 0, 78% 0, 100% 14%, 100% 100%, 0 100%, 0 14%)" }}>
-        <span className="absolute top-4 h-4 w-4 rounded-full bg-night" />
-        <span className="typed text-4xl font-bold">{price}</span>
-        <span className="mt-3 text-[16px] leading-tight">{title}</span>
-      </div>
-    </div>
-  );
-}
-
-function LiveTag({ product }: { product: Product }) {
-  const box = useRef<HTMLDivElement>(null);
-  const reduce = useReducedMotion();
-  const [near, setNear] = useState(false);
-  useEffect(() => {
-    // three.js only loads when the mirror is about to show
-    const io = new IntersectionObserver(([e]) => e.isIntersecting && (setNear(hasWebGL()), io.disconnect()), { rootMargin: "300px" });
-    if (box.current) io.observe(box.current);
-    return () => io.disconnect();
-  }, []);
-  const price = shortBRL(product.price);
-  const text = useMemo(() => ({ price, title: product.title, detail: "peça única" }), [price, product.title]);
-  return (
-    <div ref={box} className="h-full w-full">
-      {near && !reduce ? <Suspense fallback={<FlatTag price={price} title={product.title} />}><HangingTag text={text} /></Suspense> : <FlatTag price={price} title={product.title} />}
-    </div>
-  );
-}
-
 function Mirror({ product }: { product: Product }) {
   const open = useOpenPiece();
   const marks = MARKS.filter((m) => photoName(product) === "bolsa-carteiro" && product.description.toLowerCase().includes(m.text.toLowerCase()));
@@ -185,7 +141,7 @@ function Mirror({ product }: { product: Product }) {
         </svg>
         <div data-perch="0.72" className="absolute inset-x-0 -top-[10px]" aria-hidden />
         <h2 id="espelho" className="display relative px-6 pt-8 text-[13.5vw] md:max-w-[9ch] md:pl-[16vw] md:pt-12 md:text-[min(8.4vw,8.4rem)]">O defeito vem escrito.</h2>
-        <div className="absolute right-[2%] top-[34%] hidden h-[26rem] w-[17rem] lg:block"><LiveTag product={product} /></div>
+        <div className="absolute right-[2%] top-[34%] hidden h-[26rem] w-[17rem] lg:block"><HangingTag price={shortBRL(product.price)} title={product.title} /></div>
         <div className="relative -ml-[9vw] mt-10 w-[98vw] md:absolute md:bottom-[7%] md:left-[-21vw] md:ml-0 md:mt-0 md:w-[min(66vw,62rem)]">
           <Link to={`/peca/${product.id}`} onClick={open} aria-label={label(product)} className="group block">
             <span data-art className="sticker block transition-transform duration-500 ease-out group-hover:-rotate-1" style={{ aspectRatio: cut?.kind === "object" ? `${cut.box[2]} / ${cut.box[3]}` : "4 / 5" }}>

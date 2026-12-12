@@ -3,9 +3,7 @@ import { flushSync } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { CONDITION_LABEL, formatBRL, type Product } from "@shared/types";
 import { toggleFavorite, useFavorites } from "@/lib/favorites";
-import { cutFor } from "@/lib/cutouts";
 import { IconHeart } from "./Icons";
-import { Piece } from "./Piece";
 
 export const shortBRL = (cents: number) => formatBRL(cents).replace(",00", "");
 
@@ -61,15 +59,18 @@ export const pieceFacts = (p: Product) => [p.size && p.size !== "Único" ? `Tam.
 export function ProductCard({ product, asLink = true, eager = false }: { product: Product; asLink?: boolean; eager?: boolean }) {
   const open = useOpenPiece();
   const sold = product.status === "sold";
-  const cut = cutFor(product.images);
   const body = (
     <>
       <span className="panel relative block aspect-[4/5] overflow-hidden rounded-[4px]">
-        <span data-art className={`absolute block transition-transform duration-500 ease-out group-hover:-rotate-2 group-hover:scale-[1.05] ${cut ? "inset-x-[9%] bottom-[17%] top-[8%]" : "inset-0"} ${sold ? "opacity-45 grayscale" : ""}`}>
-          <Piece images={product.images} eager={eager} edge={false} />
+        <span data-art className={`absolute inset-0 block transition-transform duration-500 ease-out group-hover:-rotate-1 group-hover:scale-[1.06] ${sold ? "opacity-45 grayscale" : ""}`}>
+          {product.images[0] ? (
+            <img src={product.images[0]} alt="" loading={eager ? "eager" : "lazy"} className="h-full w-full object-cover" />
+          ) : (
+            <span className="flex h-full items-center justify-center p-6 text-center">Sem foto ainda</span>
+          )}
         </span>
-        <span className="absolute bottom-3 left-3"><PriceTag price={product.price} original={sold ? null : product.originalPrice} className="bg-ground !bg-night !text-panel text-[17px] before:!bg-panel" /></span>
-        {sold && <span className="display absolute left-3 top-3 bg-night px-2.5 py-1 text-[22px] text-panel">Saiu</span>}
+        <span className="absolute bottom-3 left-3"><PriceTag price={product.price} original={sold ? null : product.originalPrice} className="tag-night text-[17px]" /></span>
+        {product.status !== "available" && <span className="display absolute left-3 top-3 bg-night px-2.5 py-1 text-[22px] text-panel">{sold ? "Saiu" : "Reservada"}</span>}
       </span>
       <span className="mt-3 block text-[17px] font-semibold leading-snug underline-offset-4 group-hover:underline">{product.title}</span>
       <span className="mt-0.5 block text-[15px] text-ink/80">{pieceFacts(product)}</span>

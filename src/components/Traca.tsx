@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
-import { useReducedMotion } from "framer-motion";
 import { TIMED, freeSpot, type Box, type TracaName } from "@/lib/traca";
+import { useReducedMotion } from "@/lib/useReducedMotion";
 import { tellTraca, tracaCargo, useTracaState } from "@/lib/tracaStore";
 import { Piece } from "./Piece";
 
@@ -119,7 +119,7 @@ const FLIGHT = 900;
 
 export function Traca() {
   const s = useTracaState();
-  const reduce = useReducedMotion() ?? false;
+  const reduce = useReducedMotion();
   const root = useRef<HTMLDivElement>(null);
   const figure = useRef<HTMLDivElement>(null);
   const label = useRef<HTMLDivElement>(null);
