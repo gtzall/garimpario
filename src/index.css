@@ -21,8 +21,7 @@
 
   body {
     @apply bg-linen font-body text-ink antialiased;
-    font-variation-settings: "wdth" 100;
-    font-feature-settings: "ss01";
+    font-optical-sizing: auto;
   }
 
   /* raw linen weave, drawn once and tiled */
@@ -71,10 +70,15 @@
     @apply sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[90] focus:bg-ink focus:px-4 focus:py-2 focus:text-paper;
   }
 
-  /* condensed display cut of Anybody */
+  /* soft, slightly wonky old-style cut of Fraunces */
   .display {
-    @apply font-display font-extrabold leading-[0.86] tracking-[-0.02em];
-    font-variation-settings: "wdth" 62;
+    @apply font-display font-semibold leading-[0.92] tracking-[-0.015em];
+    font-variation-settings: "SOFT" 100, "WONK" 1;
+  }
+
+  /* typewriter: only price tags and typed notes */
+  .typed {
+    @apply font-type;
   }
 
   .note {
@@ -103,7 +107,7 @@
 
   /* kraft price tag with a punched hole */
   .tag {
-    @apply relative inline-flex items-center bg-kraft py-1 pl-6 pr-3 font-bold text-ink;
+    @apply relative inline-flex items-center bg-kraft py-1 pl-6 pr-3 font-type font-bold text-ink;
     clip-path: polygon(10px 0, 100% 0, 100% 100%, 10px 100%, 0 50%);
   }
   .tag::before {
@@ -120,7 +124,7 @@
 
   .stamp {
     @apply inline-block -rotate-6 border-[3px] border-stamp px-2 py-0.5 font-display text-lg font-black text-stamp;
-    font-variation-settings: "wdth" 80;
+    font-variation-settings: "SOFT" 0, "WONK" 0;
     mask-image: radial-gradient(circle at 30% 40%, #000 60%, rgba(0, 0, 0, 0.75) 100%);
   }
 
@@ -130,6 +134,12 @@
 }
 
 @layer utilities {
+  .hang {
+    animation: hang 6s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
+  }
+  .group:hover .hang {
+    animation-duration: 1.4s;
+  }
   .varal-sway {
     animation: sway 5.5s cubic-bezier(0.45, 0, 0.55, 1) infinite alternate;
     transform-box: view-box;
@@ -147,4 +157,9 @@
 @keyframes hop {
   0%, 82% { transform: translate(560px, 61px); }
   83%, 100% { transform: translate(612px, 60px); }
+}
+
+@keyframes hang {
+  from { transform: rotate(-1.2deg); }
+  to { transform: rotate(1.4deg); }
 }

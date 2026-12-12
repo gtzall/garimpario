@@ -80,21 +80,21 @@ function Tag({ text, pointer, flip }: { text: TagText; pointer: React.MutableRef
     body.translate(0, 0, -DEPTH / 2);
     const face = new THREE.ShapeGeometry(tagShape(true));
     const front = kraftCanvas((ctx, w) => {
-      ctx.font = '800 54px "Anybody"';
+      ctx.font = 'italic 600 58px "Fraunces"';
       ctx.fillText("garimpário", w / 2, 210);
       ctx.fillRect(70, 250, w - 140, 3);
-      ctx.font = '900 150px "Anybody"';
+      ctx.font = '700 128px "Courier Prime"';
       ctx.fillText(text.price, w / 2, 450);
-      ctx.font = 'italic 46px "Newsreader"';
+      ctx.font = 'italic 46px "Fraunces"';
       wrap(ctx, text.title, w / 2, 560, w - 110, 54);
-      ctx.font = '600 34px "Anybody"';
+      ctx.font = '400 34px "Courier Prime"';
       ctx.fillText(text.detail, w / 2, 800);
     });
     const back = kraftCanvas((ctx, w) => {
-      ctx.font = 'italic 64px "Newsreader"';
+      ctx.font = 'italic 64px "Fraunces"';
       ctx.fillText("Quando sai,", w / 2, 430);
       ctx.fillText("saiu.", w / 2, 510);
-      ctx.font = '600 32px "Anybody"';
+      ctx.font = '400 32px "Courier Prime"';
       ctx.fillText("uma peça de cada", w / 2, 760);
     });
     return { body, face, front, back };
@@ -155,7 +155,7 @@ export default function HangingTag({ text, onReady }: { text: TagText; onReady?:
   const wrapRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    Promise.all([document.fonts.load('900 150px "Anybody"'), document.fonts.load('italic 46px "Newsreader"')])
+    Promise.all([document.fonts.load('700 128px "Courier Prime"'), document.fonts.load('italic 46px "Fraunces"'), document.fonts.load('italic 600 58px "Fraunces"')])
       .catch(() => undefined)
       .then(() => setFontsReady(true));
   }, []);

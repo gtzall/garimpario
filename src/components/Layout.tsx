@@ -5,7 +5,7 @@ import { IconBag, IconClose, IconMenu, IconUser } from "./Icons";
 
 export function Wordmark({ className = "" }: { className?: string }) {
   return (
-    <span className={`font-display font-black lowercase tracking-[-0.03em] ${className}`} style={{ fontVariationSettings: '"wdth" 118' }}>
+    <span className={`font-display font-semibold italic lowercase tracking-[-0.01em] ${className}`} style={{ fontVariationSettings: '"SOFT" 100, "WONK" 1' }}>
       garimpário
     </span>
   );
@@ -102,10 +102,10 @@ function Varal() {
   const garments = [
     { x: 90, w: 70, d: "M0 0h70l8 22-14 4v62H6V26L-8 22z", fill: "hsl(var(--kraft))" },
     { x: 230, w: 54, d: "M0 0h54l10 96H-10z", fill: "hsl(var(--mustard))" },
-    { x: 360, w: 30, d: "M0 0h30v44l14 18-6 10-26-18z", fill: "hsl(var(--linen))" },
+    { x: 360, w: 30, d: "M0 0h30v44l14 18-6 10-26-18z", fill: "hsl(var(--bottle))" },
     { x: 470, w: 76, d: "M0 0h76v92H44L38 34 32 92H0z", fill: "hsl(var(--stamp))" },
     { x: 640, w: 66, d: "M0 0h66v70H0z", fill: "hsl(var(--paper))" },
-    { x: 790, w: 70, d: "M0 0h70l8 22-14 4v62H6V26L-8 22z", fill: "hsl(var(--linen))" },
+    { x: 790, w: 70, d: "M0 0h70l8 22-14 4v62H6V26L-8 22z", fill: "hsl(var(--bottle))" },
     { x: 940, w: 54, d: "M0 0h54l10 96H-10z", fill: "hsl(var(--kraft))" },
     { x: 1070, w: 30, d: "M0 0h30v44l14 18-6 10-26-18z", fill: "hsl(var(--mustard))" },
   ];
@@ -113,13 +113,13 @@ function Varal() {
   const y = (x: number) => 40 + 140 * (x / 1200) * (1 - x / 1200);
   return (
     <svg viewBox="0 0 1200 200" className="block w-full" aria-hidden preserveAspectRatio="xMidYMin slice">
-      <path d="M0 40 Q600 110 1200 40" stroke="hsl(var(--linen) / .6)" strokeWidth="1.5" fill="none" />
+      <path d="M0 40 Q600 110 1200 40" stroke="hsl(var(--ink) / .6)" strokeWidth="1.5" fill="none" />
       {garments.map((g, i) => {
         const top = y(g.x + g.w / 2);
         return (
           <g key={i} transform={`translate(${g.x} ${top})`}>
             <g className="varal-sway" style={{ animationDelay: `${-i * 0.7}s`, transformOrigin: `${g.w / 2}px 0px` }}>
-              <path d={g.d} fill={g.fill} opacity={0.92} />
+              <path d={g.d} fill={g.fill} stroke="hsl(var(--ink) / .35)" strokeWidth="1" />
               <rect x={4} y={-6} width={5} height={12} fill="hsl(var(--ink))" />
               <rect x={g.w - 9} y={-6} width={5} height={12} fill="hsl(var(--ink))" />
             </g>
@@ -134,32 +134,23 @@ function Varal() {
 }
 
 function Footer() {
+  const link = "underline-offset-4 hover:underline";
   return (
-    <footer className="mt-24 overflow-hidden bg-bottle text-linen">
-      <div className="container grid gap-10 pb-10 pt-16 md:grid-cols-[1.4fr_1fr_1fr]">
-        <div>
-          <p className="display text-4xl md:text-5xl">Uma peça de cada.<br />Quando sai, saiu.</p>
-          <p className="mt-4 max-w-sm text-[15px] text-linen/75">
-            Loja de demonstração, feita como projeto de portfólio. As peças e os pedidos daqui são de teste e nenhum dinheiro de verdade passa por esta página.
-          </p>
-        </div>
-        <nav aria-label="Loja" className="flex flex-col gap-2 text-[15px]">
-          <Link className="hover:underline" to="/arara">Arara completa</Link>
-          <Link className="hover:underline" to="/garimpo">Garimpo guiado</Link>
-          <Link className="hover:underline" to="/minha-conta">Minha conta</Link>
-          <Link className="hover:underline" to="/sacola">Sacola</Link>
-        </nav>
-        <nav aria-label="Informações" className="flex flex-col gap-2 text-[15px]">
-          <Link className="hover:underline" to="/privacidade">Privacidade</Link>
-          <Link className="hover:underline" to="/termos">Termos de uso</Link>
-          <a className="hover:underline" href="https://github.com/gtzall/garimpario" rel="noopener noreferrer" target="_blank">Código no GitHub</a>
-        </nav>
-      </div>
-      <div className="relative">
-        <Varal />
-        <p className="pointer-events-none -mt-[3vw] select-none whitespace-nowrap pb-[1vw] text-center leading-[0.8]" aria-hidden>
-          <Wordmark className="text-[12.4vw] text-linen" />
+    <footer className="mt-28 overflow-hidden">
+      <Varal />
+      <div className="container grid gap-x-10 gap-y-6 pb-12 pt-2 text-[15px] md:grid-cols-[minmax(0,26rem)_1fr]">
+        <p className="text-ink/80">
+          <Wordmark className="text-xl" /> é uma loja de demonstração, feita como projeto de portfólio. As peças e os pedidos daqui são de teste e nenhum dinheiro de verdade passa por esta página.
         </p>
+        <nav aria-label="Rodapé" className="typed flex flex-wrap content-start gap-x-6 gap-y-2 text-[14px] md:justify-end">
+          <Link className={link} to="/arara">arara</Link>
+          <Link className={link} to="/garimpo">garimpo guiado</Link>
+          <Link className={link} to="/minha-conta">minha conta</Link>
+          <Link className={link} to="/sacola">sacola</Link>
+          <Link className={link} to="/privacidade">privacidade</Link>
+          <Link className={link} to="/termos">termos de uso</Link>
+          <a className={link} href="https://github.com/gtzall/garimpario" rel="noopener noreferrer" target="_blank">código no GitHub</a>
+        </nav>
       </div>
     </footer>
   );

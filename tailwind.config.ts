@@ -10,9 +10,10 @@ export default {
     },
     extend: {
       fontFamily: {
-        display: ["Anybody", "system-ui", "sans-serif"],
-        body: ["Anybody", "system-ui", "sans-serif"],
-        note: ["Newsreader", "Georgia", "serif"],
+        display: ["Fraunces", "Georgia", "serif"],
+        body: ["Literata", "Georgia", "serif"],
+        note: ["Literata", "Georgia", "serif"],
+        type: ["\"Courier Prime\"", "\"Courier New\"", "monospace"],
       },
       colors: {
         linen: "hsl(var(--linen) / <alpha-value>)",

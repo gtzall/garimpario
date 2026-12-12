@@ -1,15 +1,12 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
-import { motion, useReducedMotion, useScroll, useTransform } from "framer-motion";
-import { formatBRL, type Product } from "@shared/types";
+import { useReducedMotion } from "framer-motion";
+import { CONDITION_LABEL, formatBRL, type Category, type Product } from "@shared/types";
 import { useCatalog } from "@/lib/api";
-import { ProductCard, ProductCardSkeleton } from "@/components/ProductCard";
 import { Seo } from "@/components/Seo";
-import { IconPlay } from "@/components/Icons";
+import { HangingPiece, Note, Thread } from "@/components/Rack";
 
 const HangingTag = lazy(() => import("@/components/three/HangingTag"));
-
-const EASE = [0.22, 1, 0.36, 1] as const;
 
 function hasWebGL() {
   try {
@@ -24,86 +21,108 @@ function hasWebGL() {
 function FlatTag({ price, title }: { price: string; title: string }) {
   return (
     <div className="flex h-full flex-col items-center" aria-hidden>
-      <div className="h-[22%] w-px bg-ink/70" />
+      <div className="h-[18%] w-px bg-ink/60" />
       <div
-        className="relative -mt-1 flex w-[min(62%,260px)] rotate-[4deg] flex-col items-center bg-kraft px-5 pb-8 pt-14 text-center shadow-[0_18px_30px_-18px_rgba(40,25,10,.5)]"
+        className="relative -mt-1 flex w-[78%] max-w-[230px] rotate-[4deg] flex-col items-center bg-kraft px-5 pb-8 pt-12 text-center shadow-[0_18px_30px_-18px_rgba(40,25,10,.5)]"
         style={{ clipPath: "polygon(22% 0, 78% 0, 100% 14%, 100% 100%, 0 100%, 0 14%)" }}
       >
-        <span className="absolute top-5 h-4 w-4 rounded-full bg-linen ring-[3px] ring-[#a8824a]" />
-        <span className="font-display text-lg font-extrabold">garimpário</span>
+        <span className="absolute top-4 h-4 w-4 rounded-full bg-linen ring-[3px] ring-[#a8824a]" />
+        <span className="display text-lg italic">garimpário</span>
         <span className="mt-2 h-[2px] w-full bg-ink" />
-        <span className="display mt-4 text-6xl">{price}</span>
-        <span className="note mt-3 text-lg leading-tight">{title}</span>
+        <span className="typed mt-4 text-5xl font-bold">{price}</span>
+        <span className="mt-3 font-display text-lg italic leading-tight">{title}</span>
       </div>
     </div>
   );
 }
 
-function Hero({ tagProduct }: { tagProduct?: Product }) {
+function TagOnTheLine({ product }: { product?: Product }) {
   const reduce = useReducedMotion();
   const [webgl, setWebgl] = useState(false);
   useEffect(() => setWebgl(hasWebGL()), []);
-  const price = tagProduct ? formatBRL(tagProduct.price).replace(",00", "") : "R$ 69";
-  const title = tagProduct?.title ?? "Camisa de sarja vermelha";
-  const tagText = useMemo(
-    () => ({ price, title, detail: tagProduct ? [tagProduct.size !== "Único" ? `tam. ${tagProduct.size}` : "", "peça única"].filter(Boolean).join(", ") : "peça única" }),
-    [price, title, tagProduct],
+  const price = product ? formatBRL(product.price).replace(",00", "") : "R$ 69";
+  const title = product?.title ?? "Camisa de sarja vermelha";
+  const text = useMemo(
+    () => ({ price, title, detail: product ? [product.size !== "Único" ? `tam. ${product.size}` : "", "peça única"].filter(Boolean).join(", ") : "peça única" }),
+    [price, title, product],
   );
-  const words = ["Uma", "peça", "de", "cada."];
-
   return (
-    <section className="container grid min-h-[calc(100dvh-6rem)] items-center gap-6 pb-10 pt-8 md:grid-cols-12 md:pt-0">
-      <div className="md:col-span-7">
-        <h1 className="display text-[clamp(4.2rem,13vw,11.5rem)]">
-          {words.map((w, i) => (
-            <span key={w} className="inline-block overflow-hidden pb-[0.06em] align-bottom">
-              <motion.span
-                className="inline-block pr-[0.18em]"
-                initial={reduce ? false : { y: "105%" }}
-                animate={{ y: 0 }}
-                transition={{ duration: 0.9, ease: EASE, delay: 0.08 * i }}
-              >
-                {w}
-              </motion.span>
-            </span>
-          ))}
-          <motion.span
-            className="note mt-2 block text-[0.42em] font-normal leading-none tracking-normal"
-            style={{ fontVariationSettings: "normal" }}
-            initial={reduce ? false : { opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.5 }}
-          >
-            Quando sai, saiu.
-          </motion.span>
-        </h1>
-        <p className="mt-8 max-w-[34rem] text-[17px] leading-relaxed text-ink/80">
-          Brechó online de roupa, acessório, livro e coisa de casa. Cada peça é fotografada do jeito que está, com o defeito anotado na descrição, e vai embora quando alguém leva.
-        </p>
-        <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
-          <Link to="/arara" className="btn-ink">Ver a arara</Link>
-          <Link to="/garimpo" className="btn-quiet">
-            <IconPlay width={14} height={14} /> Garimpo guiado, em um minuto
+    <figure className="relative h-[400px] md:h-[470px]">
+      {webgl && !reduce ? (
+        <Suspense fallback={<FlatTag price={price} title={title} />}>
+          <HangingTag text={text} />
+        </Suspense>
+      ) : (
+        <FlatTag price={price} title={title} />
+      )}
+      {product && (
+        <figcaption className="absolute bottom-0 left-0 right-0 text-center text-[13px] leading-snug text-ink/70">
+          Etiqueta de verdade:{" "}
+          <Link to={`/peca/${product.id}`} className="underline underline-offset-4">
+            {product.title}
           </Link>
-        </div>
+        </figcaption>
+      )}
+    </figure>
+  );
+}
+
+/** The sign hung among the pieces. It carries the page's only H1. */
+function Sign({ count }: { count: number | null }) {
+  return (
+    <div className="relative">
+      <span className="absolute left-[14%] top-0 h-7 w-px bg-ink/50" aria-hidden />
+      <span className="absolute right-[14%] top-0 h-7 w-px bg-ink/50" aria-hidden />
+      <div
+        className="relative mt-7 -rotate-[1.5deg] bg-kraft px-6 pb-7 pt-6 shadow-[0_22px_30px_-22px_rgba(40,25,10,.7)] md:px-8"
+        style={{ clipPath: "polygon(0 2%, 3% 0, 47% 1.5%, 98% 0, 100% 4%, 99% 97%, 96% 100%, 52% 98.5%, 2% 100%, 0.5% 95%)" }}
+      >
+        <h1 className="display text-[clamp(2.7rem,4.9vw,5rem)]">
+          Uma peça de cada.
+          <span className="mt-1 block font-normal italic">Quando sai, saiu.</span>
+        </h1>
+        <p className="mt-5 max-w-[30rem] text-[16px] leading-relaxed text-ink/85">
+          Brechó online de roupa, acessório, livro e coisa de casa. Cada peça é fotografada do jeito que está, com o defeito anotado, e sai da arara quando alguém leva.
+        </p>
+        <p className="mt-5 flex flex-wrap items-baseline gap-x-5 gap-y-2 text-[16px]">
+          <Link to="/arara" className="font-semibold underline decoration-2 underline-offset-[5px] hover:decoration-stamp">
+            Ver a arara inteira{count ? `, ${count} peças` : ""}
+          </Link>
+          <Link to="/garimpo" className="typed text-[15px] underline decoration-ink/40 underline-offset-[5px] hover:decoration-ink">
+            ou dá o play no garimpo guiado
+          </Link>
+        </p>
       </div>
-      <div className="relative h-[420px] md:col-span-5 md:h-[min(78dvh,720px)]">
-        {webgl && !reduce ? (
-          <Suspense fallback={<FlatTag price={price} title={title} />}>
-            <HangingTag text={tagText} />
-          </Suspense>
-        ) : (
-          <FlatTag price={price} title={title} />
-        )}
-        {tagProduct && (
-          <p className="absolute bottom-0 left-0 right-0 text-center text-[14px] text-ink/70">
-            A etiqueta é de uma peça de verdade:{" "}
-            <Link to={`/peca/${tagProduct.id}`} className="font-semibold text-ink underline underline-offset-4">
-              {tagProduct.title}
-            </Link>
-          </p>
-        )}
-      </div>
+    </div>
+  );
+}
+
+function RackHero({ pieces, tagProduct, count, loading }: { pieces: Product[]; tagProduct?: Product; count: number | null; loading: boolean }) {
+  const [a, b, c, d] = pieces;
+  const slot = (p: Product | undefined, drop: number, aspect: string, sway: number, w: string) => (
+    <li className={`shrink-0 ${w}`}>
+      {p ? <HangingPiece product={p} drop={drop} aspect={aspect} sway={sway} eager /> : loading ? <div className="skeleton mx-auto mt-10" style={{ aspectRatio: aspect }} /> : null}
+    </li>
+  );
+  return (
+    <section aria-label="A arara" className="relative pt-4">
+      {/* the clothesline everything hangs from */}
+      <svg viewBox="0 0 100 10" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 top-4 h-6 w-full" aria-hidden>
+        <path d="M-1 1 Q50 7 101 1" fill="none" stroke="hsl(var(--ink) / .6)" strokeWidth="1.4" vectorEffect="non-scaling-stroke" />
+      </svg>
+      <ul className="relative flex snap-x snap-mandatory items-start gap-5 overflow-x-auto px-5 pb-6 pt-5 md:snap-none md:justify-between md:gap-6 md:overflow-visible md:px-8 xl:px-12">
+        {slot(a, 34, "3/4", 0, "w-[46vw] snap-center md:w-[14%] md:order-1")}
+        <li className="order-first w-[86vw] shrink-0 snap-center md:order-2 md:w-[33%]">
+          <Sign count={count} />
+        </li>
+        {slot(b, 120, "4/5", -1.5, "w-[50vw] snap-center md:w-[16%] md:order-3")}
+        <li className="w-[62vw] shrink-0 snap-center md:order-4 md:w-[19%]">
+          <TagOnTheLine product={tagProduct} />
+        </li>
+        {slot(c, 56, "1/1", -3, "w-[44vw] snap-center md:w-[12%] md:order-5")}
+        {slot(d, 180, "4/5", -2, "hidden xl:block xl:w-[11%] xl:order-6")}
+      </ul>
+      <p className="typed px-5 text-[13px] text-ink/60 md:hidden">arraste a arara pro lado</p>
     </section>
   );
 }
@@ -133,14 +152,15 @@ function Table({ products }: { products: Product[] }) {
       return name && SPOTS[name] ? { p, pos: SPOTS[name] } : null;
     })
     .filter((s): s is { p: Product; pos: [number, number] } => Boolean(s));
+  if (!spots.length) return null;
 
   return (
-    <section className="mt-10" aria-labelledby="mesa-titulo">
-      <div className="container mb-6 flex flex-wrap items-end justify-between gap-4">
-        <h2 id="mesa-titulo" className="display max-w-[14ch] text-5xl md:text-7xl">Tudo nessa mesa tá à venda.</h2>
-        <p className="max-w-sm text-[15px] text-ink/75">Passe o mouse ou toque nos pontos. Cada um leva pra peça, com preço e o estado dela.</p>
-      </div>
-      <div className="relative mx-auto max-w-[1600px]">
+    <section className="relative mx-auto max-w-[1500px] md:pl-[8%]" aria-labelledby="mesa-titulo">
+      <Note rotate={-2.5} className="relative z-10 mx-5 mb-[-2.5rem] w-fit max-w-[19rem] md:absolute md:left-[2%] md:top-[-3rem] md:mx-0 md:mb-0">
+        <h2 id="mesa-titulo" className="display text-3xl md:text-4xl">Tudo nessa mesa tá à venda.</h2>
+        <p className="typed mt-3 text-[14px]">toque num ponto pra ver a peça</p>
+      </Note>
+      <div className="relative">
         <img src="/seed/mesa.jpg" alt="Mesa forrada de linho com bolsa de couro, óculos, relógio, livros antigos, tigelas de cerâmica e uma pilha de camisas coloridas" className="aspect-[16/9] w-full object-cover" loading="lazy" />
         <ul>
           {spots.map(({ p, pos }) => (
@@ -152,9 +172,9 @@ function Table({ products }: { products: Product[] }) {
               >
                 <span className={`h-3.5 w-3.5 rounded-full ring-[5px] transition-transform duration-300 ease-out group-hover/spot:scale-125 ${p.status === "sold" ? "bg-stamp ring-stamp/30" : "bg-paper ring-ink/35"}`} />
                 <span className="pointer-events-none absolute left-9 top-1/2 hidden -translate-y-1/2 whitespace-nowrap opacity-0 transition-opacity duration-200 group-hover/spot:opacity-100 group-focus-visible/spot:opacity-100 md:block">
-                  <span className="tag text-[14px]">
+                  <span className="tag text-[13px]">
                     {formatBRL(p.price)}
-                    <span className="ml-2 font-medium">{p.title}</span>
+                    <span className="ml-2 font-body font-medium">{p.title}</span>
                   </span>
                 </span>
               </Link>
@@ -166,137 +186,110 @@ function Table({ products }: { products: Product[] }) {
   );
 }
 
-function Strip({ products, loading }: { products: Product[]; loading: boolean }) {
-  const ref = useRef<HTMLElement>(null);
-  const reduce = useReducedMotion();
-  const { scrollYProgress } = useScroll({ target: ref, offset: ["start end", "end start"] });
-  const x = useTransform(scrollYProgress, [0, 1], reduce ? ["0%", "0%"] : ["6%", "-38%"]);
+// Collage rhythm: big, small, offset, narrow... spans and nudges repeat every six pieces.
+const LAYOUT = [
+  { span: "col-span-2 md:col-span-5", nudge: "", aspect: "4/5", rot: -1 },
+  { span: "col-span-1 md:col-span-3", nudge: "md:mt-28", aspect: "1/1", rot: 1.5 },
+  { span: "col-span-1 md:col-span-3 md:col-start-10", nudge: "md:-mt-4", aspect: "3/4", rot: -0.5 },
+  { span: "col-span-1 md:col-span-3 md:col-start-2", nudge: "md:-mt-10", aspect: "1/1", rot: 2 },
+  { span: "col-span-1 md:col-span-4", nudge: "md:mt-16", aspect: "4/5", rot: -1.5 },
+  { span: "col-span-2 md:col-span-4", nudge: "md:mt-4", aspect: "3/2", rot: 0.5 },
+];
+
+function CollagePiece({ p, i }: { p: Product; i: number }) {
+  const l = LAYOUT[i % LAYOUT.length];
+  const sold = p.status === "sold";
   return (
-    <section ref={ref} className="relative mt-28 overflow-hidden py-10" aria-labelledby="arara-titulo">
-      <h2 id="arara-titulo" className="pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 select-none text-center">
-        <span className="display block text-[34vw] leading-none text-transparent [-webkit-text-stroke:2px_hsl(var(--ink)/0.45)]">arara</span>
-        <span className="sr-only">Destaques da arara</span>
-      </h2>
-      <motion.ul style={{ x }} className="relative flex w-max gap-5 px-5 md:gap-8 md:px-12">
-        {loading
-          ? Array.from({ length: 6 }, (_, i) => (
-              <li key={i} className="w-[62vw] max-w-[300px] sm:w-[260px]">
-                <ProductCardSkeleton />
-              </li>
-            ))
-          : products.map((p, i) => (
-              <li key={p.id} className={`w-[62vw] max-w-[300px] sm:w-[260px] ${i % 2 ? "md:mt-16" : ""}`}>
-                <ProductCard product={p} />
-              </li>
-            ))}
-      </motion.ul>
-      <div className="container relative mt-10 flex justify-end">
-        <Link to="/arara" className="btn-line">Ver a arara inteira</Link>
-      </div>
-    </section>
+    <li className={`${l.span} ${l.nudge}`}>
+      <Link to={`/peca/${p.id}`} className="group block" style={{ transform: `rotate(${l.rot}deg)` }}>
+        <span className="relative block overflow-hidden bg-paper shadow-[0_16px_24px_-18px_rgba(40,25,10,.6)]" style={{ aspectRatio: l.aspect }}>
+          {p.images[0] && <img src={p.images[0]} alt="" loading="lazy" className={`h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04] ${sold ? "grayscale-[60%]" : ""}`} />}
+          <span className="absolute left-0 top-3">
+            <span className="tag text-[13px]">{formatBRL(p.price).replace(",00", "")}</span>
+          </span>
+          {sold && (
+            <span className="absolute inset-0 flex items-center justify-center bg-linen/30">
+              <span className="stamp text-xl">vendida</span>
+            </span>
+          )}
+        </span>
+        <span className={`mt-2 block leading-snug ${i % LAYOUT.length === 0 ? "display text-2xl" : "text-[15px]"} group-hover:underline`}>{p.title}</span>
+        <span className="block text-[13px] text-ink/65">
+          {[p.size && p.size !== "Único" ? `tam. ${p.size}` : null, CONDITION_LABEL[p.condition].toLowerCase()].filter(Boolean).join(", ")}
+        </span>
+      </Link>
+    </li>
   );
 }
 
-function Drawers({ products, categories }: { products: Product[]; categories: { id: string; name: string }[] }) {
-  const tints = ["bg-kraft", "bg-mustard", "bg-paper", "bg-[hsl(14_40%_62%)]"];
+function Drawers({ products, categories }: { products: Product[]; categories: Category[] }) {
   return (
-    <section className="container mt-28" aria-labelledby="gavetas-titulo">
-      <h2 id="gavetas-titulo" className="display text-5xl md:text-7xl">Abra uma gaveta.</h2>
-      <ul className="mt-10 grid grid-cols-2 gap-x-4 gap-y-14 md:grid-cols-4 md:gap-x-6">
-        {categories.map((c, i) => {
-          const items = products.filter((p) => p.categoryId === c.id);
-          const available = items.filter((p) => p.status === "available").length;
+    <Note tone="paper" rotate={1.2} className="max-w-[17rem]">
+      <h2 className="display text-2xl">As gavetas</h2>
+      <ul className="typed mt-3 text-[15px]">
+        {categories.map((c) => {
+          const n = products.filter((p) => p.categoryId === c.id && p.status === "available").length;
           return (
-            <li key={c.id}>
-              <Link to={`/arara?categoria=${c.id}`} className="group relative block aspect-[4/5] overflow-hidden">
-                {/* papers peeking out of the folder */}
-                {items.slice(0, 3).map((p, j) => (
-                  <span key={p.id} className="absolute left-[12%] top-6 w-[62%]" style={{ transform: `rotate(${(j - 1) * 6}deg) translateX(${j * 14}%)` }}>
-                    <img
-                      src={p.images[0]}
-                      alt=""
-                      loading="lazy"
-                      className="aspect-[4/5] w-full object-cover shadow-md transition-transform duration-500 ease-out group-hover:-translate-y-6"
-                      style={{ transitionDelay: `${j * 40}ms` }}
-                    />
-                  </span>
-                ))}
-                <div className={`absolute inset-x-0 bottom-0 h-[52%] ${tints[i % tints.length]} px-4 pb-5 pt-6 shadow-[0_-6px_14px_-8px_rgba(40,25,10,.35)]`}>
-                  <span className={`absolute -top-6 left-0 h-6 w-[55%] ${tints[i % tints.length]}`} style={{ clipPath: "polygon(0 0, 85% 0, 100% 100%, 0 100%)" }} />
-                  <span className="display block text-3xl md:text-4xl">{c.name}</span>
-                  <span className="mt-1 block text-[14px] text-ink/75">
-                    {available === 0 ? "Vazia por enquanto" : `${available} ${available === 1 ? "peça disponível" : "peças disponíveis"}`}
-                  </span>
-                </div>
+            <li key={c.id} className="border-b border-dashed border-ink/25 last:border-0">
+              <Link to={`/arara?categoria=${c.id}`} className="flex min-h-11 items-center justify-between gap-4 hover:underline">
+                <span>{c.name}</span>
+                <span className="text-ink/60">{n}</span>
               </Link>
             </li>
           );
         })}
       </ul>
-    </section>
+    </Note>
   );
 }
 
-function GarimpoTeaser() {
-  const reduce = useReducedMotion();
-  const lines = ["Roupa.", "Tamanho M.", "Até R$ 100.", "Anos 70."];
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    if (reduce) return;
-    const t = setInterval(() => setI((n) => (n + 1) % lines.length), 1600);
-    return () => clearInterval(t);
-  }, [reduce, lines.length]);
+function GarimpoTicket() {
   return (
-    <section className="mt-28 bg-bottle text-linen" aria-labelledby="garimpo-titulo">
-      <div className="container grid items-center gap-10 py-20 md:grid-cols-2 md:py-28">
-        <div>
-          <h2 id="garimpo-titulo" className="display text-5xl md:text-7xl">Não sabe o que procura? A gente garimpa junto.</h2>
-          <p className="mt-6 max-w-md text-[17px] text-linen/80">
-            Quatro perguntas, menos de um minuto. No fim abre uma arara montada só com o que serve em você e cabe no bolso.
-          </p>
-          <Link to="/garimpo" className="btn mt-8 bg-linen text-ink hover:bg-mustard">
-            <IconPlay width={16} height={16} /> Dar o play
-          </Link>
-        </div>
-        <div className="relative aspect-video overflow-hidden bg-ink" aria-hidden>
-          <div className="absolute inset-0 flex items-center justify-center">
-            <motion.span
-              key={i}
-              className="display text-[clamp(2.5rem,6vw,5rem)] text-mustard"
-              initial={reduce ? false : { y: 30, opacity: 0, fontVariationSettings: '"wdth" 150' }}
-              animate={{ y: 0, opacity: 1, fontVariationSettings: '"wdth" 62' }}
-              transition={{ duration: 0.7, ease: EASE }}
-            >
-              {lines[i]}
-            </motion.span>
-          </div>
-          <div className="absolute inset-x-5 bottom-5 flex items-center gap-3 text-[13px] text-linen/70">
-            <span>0:{String(8 + i * 9).padStart(2, "0")}</span>
-            <span className="relative h-[3px] flex-1 bg-linen/20">
-              <span className="absolute inset-y-0 left-0 bg-mustard transition-[width] duration-700 ease-out" style={{ width: `${((i + 1) / lines.length) * 100}%` }} />
-            </span>
-            <span>0:45</span>
-          </div>
-        </div>
-      </div>
-    </section>
+    <Link to="/garimpo" className="group block">
+      <Note tone="mustard" rotate={-2} className="max-w-[18rem] transition-transform duration-300 ease-out group-hover:-translate-y-1">
+        <p className="display text-3xl leading-tight">Não sabe o que procura?</p>
+        <p className="mt-2 text-[15px]">Quatro perguntas e a gente monta uma arara só sua, com o que serve e cabe no bolso.</p>
+        <p className="typed mt-4 text-[15px] font-bold underline underline-offset-4">dar o play, menos de 1 min</p>
+      </Note>
+    </Link>
   );
 }
 
-function Honest() {
-  const items = [
-    { t: "Uma de cada", d: "Não tem estoque nem grade de tamanho. Se a peça tá na arara, é porque ainda ninguém levou." },
-    { t: "Defeito anotado", d: "Fio puxado, lasca na borda, dedicatória a lápis: vai escrito na descrição, antes de você pagar." },
-    { t: "PIX direto", d: "Você fecha o pedido, paga pelo QR code e a gente confere no banco. Sem cartão guardado, sem intermediário." },
-  ];
+const TYPED_NOTES = [
+  { t: "uma de cada", d: "Não tem estoque nem grade. Se tá pendurada, ninguém levou ainda." },
+  { t: "defeito anotado", d: "Fio puxado, lasca, dedicatória a lápis: vai escrito antes de você pagar." },
+  { t: "pix direto", d: "Fecha o pedido, paga pelo QR e a gente confere no banco. Sem cartão guardado." },
+];
+
+function TypedNote({ i }: { i: number }) {
+  const n = TYPED_NOTES[i];
   return (
-    <section className="container mt-28 grid gap-10 border-t border-ink/15 pt-12 md:grid-cols-3" aria-label="Como a loja funciona">
-      {items.map((it) => (
-        <div key={it.t}>
-          <h3 className="display text-3xl">{it.t}</h3>
-          <p className="mt-3 max-w-sm text-[15px] leading-relaxed text-ink/75">{it.d}</p>
-        </div>
-      ))}
+    <Note tone="paper" rotate={[1.5, -1, 2][i]} className="max-w-[15rem]">
+      <p className="typed text-[15px] font-bold">{n.t}</p>
+      <p className="typed mt-2 text-[14px] leading-relaxed text-ink/80">{n.d}</p>
+    </Note>
+  );
+}
+
+function Collage({ products, categories }: { products: Product[]; categories: Category[] }) {
+  // notes are slotted between pieces so the collage never reads as a grid of equal cards
+  const items: JSX.Element[] = [];
+  products.forEach((p, i) => {
+    items.push(<CollagePiece key={p.id} p={p} i={i} />);
+    if (i === 1) items.push(<li key="garimpo" className="col-span-2 flex justify-center md:col-span-3 md:mt-40"><GarimpoTicket /></li>);
+    if (i === 3) items.push(<li key="n0" className="col-span-1 md:col-span-2 md:mt-24"><TypedNote i={0} /></li>);
+    if (i === 4) items.push(<li key="gavetas" className="col-span-2 flex justify-center md:col-span-3 md:mt-6"><Drawers products={products} categories={categories} /></li>);
+    if (i === 6) items.push(<li key="n1" className="col-span-1 md:col-span-2 md:col-start-11 md:-mt-20"><TypedNote i={1} /></li>);
+    if (i === 8) items.push(<li key="n2" className="col-span-2 md:col-span-3 md:mt-12"><TypedNote i={2} /></li>);
+  });
+  return (
+    <section aria-label="Mais peças da arara" className="container">
+      <ul className="grid grid-cols-2 items-start gap-x-5 gap-y-12 md:grid-cols-12 md:gap-x-8">{items}</ul>
+      <p className="mt-16 text-center md:ml-[58%] md:text-left">
+        <Link to="/arara" className="display text-3xl underline decoration-2 underline-offset-8 hover:decoration-stamp md:text-4xl">
+          A arara inteira, com filtro
+        </Link>
+      </p>
     </section>
   );
 }
@@ -304,27 +297,35 @@ function Honest() {
 export default function Home() {
   const { data, isLoading, isError, refetch } = useCatalog();
   const products = data?.products ?? [];
-  const featured = products.filter((p) => p.featured && p.status === "available");
-  const strip = (featured.length >= 4 ? featured : products.filter((p) => p.status === "available")).slice(0, 8);
+  const available = products.filter((p) => p.status === "available");
+  const featured = available.filter((p) => p.featured);
+  const tagProduct = featured[0];
+  const rack = [...featured.slice(1), ...available.filter((p) => !p.featured)].slice(0, 4);
+  const rest = available.filter((p) => p !== tagProduct && !rack.includes(p));
 
   return (
     <>
       <Seo title="Brechó online, uma peça de cada" description="Brechó online com roupa, acessório, livro e coisa de casa. Uma peça de cada, fotografada como é, com defeito anotado e pagamento por PIX." path="/" />
-      <Hero tagProduct={featured[0]} />
+      <RackHero pieces={rack} tagProduct={tagProduct} count={data ? available.length : null} loading={isLoading} />
       {isError ? (
-        <div className="container mt-10 border border-stamp/40 bg-paper p-6">
-          <p className="font-semibold">Não deu pra carregar a arara agora.</p>
-          <button className="btn-line mt-4" onClick={() => refetch()}>Tentar de novo</button>
+        <div className="container mt-10">
+          <Note rotate={-1} className="max-w-md">
+            <p className="font-semibold">Não deu pra carregar a arara agora.</p>
+            <button className="btn-line mt-4" onClick={() => refetch()}>Tentar de novo</button>
+          </Note>
         </div>
       ) : (
         <>
-          <Table products={products} />
-          <Strip products={strip} loading={isLoading} />
-          {data && <Drawers products={products} categories={data.categories} />}
+          <Thread className="mt-16" pins={[9, 63]} />
+          <div className="mt-16">
+            <Table products={products} />
+          </div>
+          <Thread className="mt-20" pins={[30, 52, 88]} />
+          <div className="mt-14">
+            {data && <Collage products={rest} categories={data.categories} />}
+          </div>
         </>
       )}
-      <GarimpoTeaser />
-      <Honest />
     </>
   );
 }
