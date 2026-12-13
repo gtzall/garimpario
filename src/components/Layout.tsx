@@ -3,10 +3,13 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { useCart, useCatalog, useMe } from "@/lib/api";
 import { useFavorites } from "@/lib/favorites";
 import { weighBag, whenLanded } from "@/lib/fold";
+import { useLights } from "@/lib/lights";
 import { LINES } from "@/lib/traca";
 import { tellTraca, useTracaState } from "@/lib/tracaStore";
 import { IconBag, IconClose, IconHeart, IconMenu, IconSearch, IconUser } from "./Icons";
 import { useFocusTrap } from "@/lib/useFocusTrap";
+import { ClosingDoors } from "./Doors";
+import { Lamp } from "./Lamp";
 import { Traca } from "./Traca";
 import { TracaFigure } from "./TracaFigure";
 
@@ -145,54 +148,49 @@ function Header() {
   );
 }
 
-const EYES: [number, number, number][] = [[96, 78, 1], [262, 150, 0.8], [392, 58, 0.7], [540, 172, 1.1], [700, 96, 0.8], [905, 64, 0.9], [1040, 160, 1.2], [1128, 92, 0.7]];
+const EYES: [number, number, number][] = [[360, 70, 1], [430, 160, 0.8], [392, 118, 0.6], [522, 190, 1.1], [700, 130, 0.8], [770, 60, 0.9], [812, 176, 1.2], [748, 210, 0.6]];
 
-/** The floor of the wardrobe. Pull the cord and find out who else lives there. */
+/** The floor of the wardrobe. Pull the chain and find out who else lives there. */
 function WardrobeFloor() {
-  const [lit, setLit] = useState(true);
-  const fade = "transition-opacity duration-300";
+  const lit = useLights();
   return (
-    <div className="relative">
-      <svg viewBox="0 0 1200 240" preserveAspectRatio="xMidYMax slice" className="block h-[220px] w-full md:h-[300px]" aria-hidden>
+    <div
+      className="relative h-[220px] overflow-hidden md:h-[max(300px,20vw)]"
+      onPointerMove={(e) => {
+        if (lit) return;
+        // sixteen eyes follow whatever moves
+        const r = e.currentTarget.getBoundingClientRect();
+        e.currentTarget.style.setProperty("--ex", `${(((e.clientX - r.left) / r.width) * 10 - 5).toFixed(1)}px`);
+        e.currentTarget.style.setProperty("--ey", `${(((e.clientY - r.top) / r.height) * 8 - 4).toFixed(1)}px`);
+      }}
+    >
+      <svg viewBox="0 0 1200 240" preserveAspectRatio="xMidYMax slice" className="block h-full w-full" aria-hidden>
         <rect width="1200" height="240" fill="rgb(var(--night))" />
-        <g className={`${fade} ${lit ? "opacity-100" : "opacity-0"}`}>
-          <path d="M600 62L930 222H270Z" fill="rgb(var(--tangerine))" />
-          <ellipse cx="600" cy="222" rx="372" ry="17" fill="rgb(var(--tangerine))" />
+        <g style={{ opacity: "var(--glow, 1)" }}>
+          <path d="M540 90H660L940 226H260Z" fill="rgb(244 112 31)" style={{ transform: "rotate(var(--swing, 0deg))", transformOrigin: "600px 0" }} />
+          <ellipse cx="600" cy="222" rx="372" ry="17" fill="rgb(244 112 31)" />
           {/* boots, a box and an umbrella someone forgot */}
-          <g fill="rgb(var(--night))">
-            <path d="M392 118h44l4 62 46 20q9 4 9 14v5H386z" />
-            <path d="M444 126h38l3 54 42 20q8 4 8 13v6h-38q-4-14-18-19l-29-14z" opacity=".82" />
+          <g fill="rgb(38 10 28)">
+            <path d="M346 118h44l4 62 46 20q9 4 9 14v5H340z" />
+            <path d="M398 126h38l3 54 42 20q8 4 8 13v6h-38q-4-14-18-19l-29-14z" opacity=".82" />
             <path d="M712 218L764 78l10 4-8 24 18 20-40 92z" />
           </g>
-          <rect x="562" y="164" width="116" height="55" fill="rgb(var(--blue))" />
-          <rect x="556" y="152" width="128" height="17" fill="rgb(var(--panel))" />
-          <text x="620" y="200" textAnchor="middle" fontFamily="Caprasimo" fontSize="20" fill="rgb(var(--night))">naftalina</text>
-          <path d="M558 218L684 148" stroke="#b3261a" strokeWidth="6" />
+          <rect x="484" y="164" width="116" height="55" fill="rgb(189 228 244)" />
+          <rect x="478" y="152" width="128" height="17" fill="rgb(246 250 252)" />
+          <text x="542" y="200" textAnchor="middle" fontFamily="Caprasimo" fontSize="20" fill="rgb(38 10 28)">naftalina</text>
+          <path d="M480 218L606 148" stroke="#b3261a" strokeWidth="6" />
         </g>
-        <g className={`${fade} ${lit ? "opacity-0" : "opacity-100"}`}>
-          {EYES.map(([x, y, k], i) => (
-            <g key={i} transform={`translate(${x} ${y}) scale(${k})`}>
-              <circle cx="-13" r="11" fill="rgb(var(--panel))" /><circle cx="13" r="11" fill="rgb(var(--panel))" />
-              <circle cx={-13 + ((600 - x) / 600) * 5} cy="1" r="4.6" fill="rgb(var(--night))" /><circle cx={13 + ((600 - x) / 600) * 5} cy="1" r="4.6" fill="rgb(var(--night))" />
-              <path d="M-25 -12H25V-4H-25Z" fill="rgb(var(--night))" />
-            </g>
-          ))}
-        </g>
-        <path d="M600 0V34" stroke="rgb(255 226 200)" strokeWidth="3" />
-        <path d="M588 34h24v12h-24z" fill="rgb(255 226 200)" />
-        <circle cx="600" cy="60" r="17" fill={lit ? "rgb(var(--panel))" : "#5b3048"} />
+        {EYES.map(([x, y, k], i) => (
+          <g key={i} className="transition-transform duration-200 ease-out" style={{ transform: `translate(${x}px, ${y}px) scale(${k}, ${lit ? 0 : k})`, transitionDelay: lit ? "0ms" : `${180 + ((i * 5) % 8) * 110}ms` }}>
+            <circle cx="-13" r="11" fill="rgb(246 250 252)" /><circle cx="13" r="11" fill="rgb(246 250 252)" />
+            <g style={{ transform: "translate(var(--ex, 0), var(--ey, 0))" }}><circle cx="-13" cy="1" r="4.6" fill="rgb(var(--night))" /><circle cx="13" cy="1" r="4.6" fill="rgb(var(--night))" /></g>
+            <path d="M-25 -12H25V-4H-25Z" fill="rgb(var(--night))" />
+          </g>
+        ))}
       </svg>
-      <button
-        type="button"
-        onClick={() => setLit(!lit)}
-        aria-pressed={!lit}
-        className="group absolute left-1/2 top-0 ml-5 flex h-[104px] w-[110px] flex-col items-start md:ml-8 md:h-[130px]"
-      >
-        <span className="block w-[2px] flex-1 bg-ink transition-transform duration-200 ease-out group-active:translate-y-2" aria-hidden />
-        <span className="-ml-[5px] block h-5 w-3 rounded-b-[5px] bg-blue transition-transform duration-200 ease-out group-active:translate-y-2" aria-hidden />
-        <span className={`mt-1 text-[14px] font-semibold underline underline-offset-4 ${lit ? "bg-night px-1" : ""}`}>{lit ? "Apagar a luz" : "Acender a luz"}</span>
-      </button>
-      <p className="sr-only" aria-live="polite">{lit ? "" : "No escuro, oito pares de olhos de traça olham pra você."}</p>
+      <ClosingDoors />
+      <Lamp />
+      <p className="sr-only" aria-live="polite">{lit ? "" : "Luz apagada na loja inteira. No escuro, oito pares de olhos de traça olham pra você."}</p>
     </div>
   );
 }

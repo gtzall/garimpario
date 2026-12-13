@@ -1,0 +1,132 @@
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { calm, clamp, rest, spring, still, wake } from "@/lib/clock";
+import { paintLeaf } from "@/lib/wood";
+
+type Side = "left" | "right";
+
+/** A leaf with two faces, an edge, hinges and a handle, all in CSS 3D: it is there on the very first paint and needs no library. */
+function Leaf({ side, leaf }: { side: Side; leaf: RefObject<HTMLDivElement> }) {
+  const front = useRef<HTMLCanvasElement>(null);
+  const inner = useRef<HTMLCanvasElement>(null);
+  useLayoutEffect(() => {
+    if (front.current) paintLeaf(front.current, side, false);
+    if (inner.current) paintLeaf(inner.current, side === "left" ? "right" : "left", true);
+  }, [side]);
+  return (
+    <div ref={leaf} className={`leaf leaf-${side}`}>
+      <canvas ref={inner} className="leaf-face leaf-inner" />
+      <span className="leaf-edge" />
+      <canvas ref={front} className="leaf-face leaf-front" />
+      <span className="leaf-face leaf-shade" />
+      {[12, 50, 86].map((top) => <span key={top} className="leaf-hinge" style={{ top: `${top}%` }} />)}
+      <span className="leaf-handle"><i /><i /><i /></span>
+    </div>
+  );
+}
+
+/** degrees: 0 closed, 90 straight at the visitor */
+function turn(leaf: HTMLElement | null, side: Side, degrees: number) {
+  if (!leaf) return;
+  leaf.style.transform = `rotateY(${(side === "left" ? -degrees : degrees).toFixed(2)}deg)`;
+  leaf.style.setProperty("--shade", (Math.sin((clamp(degrees, 0, 90) * Math.PI) / 180) * 0.62).toFixed(3));
+}
+
+const OPEN = 116;
+/** It gives, then it swings, then the hinge stops it and it bounces once. t goes from 0 to about 1.3. */
+export function swingOpen(t: number): number {
+  const k = clamp(t, 0, 1);
+  const go = k * k * k * (k * (k * 6 - 15) + 10);
+  return OPEN * (go - (t > 1 ? Math.sin(clamp((t - 1) / 0.28, 0, 1) * Math.PI) * 0.05 : 0));
+}
+
+/** The wardrobe opens, once per visit. The page is already behind it, and any touch, key or scroll gets it out of the way. */
+export function OpeningDoors() {
+  const box = useRef<HTMLDivElement>(null);
+  const left = useRef<HTMLDivElement>(null);
+  const right = useRef<HTMLDivElement>(null);
+  const [there, setThere] = useState(() => !calm());
+  useEffect(() => {
+    if (!there) return;
+    let t = -0.16;
+    let pace = 1;
+    const step = (dt: number) => {
+      t += dt * pace;
+      turn(left.current, "left", swingOpen(t / 1.12));
+      turn(right.current, "right", swingOpen((t - 0.07) / 1.12));
+      box.current?.style.setProperty("--spill", (Math.sin(clamp(t / 1.1, 0, 1) * Math.PI) * 0.9).toFixed(3));
+      if (t < 1.5) return true;
+      setThere(false);
+      return false;
+    };
+    const hurry = () => void (pace = 7);
+    const events = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
+    for (const e of events) window.addEventListener(e, hurry, { passive: true });
+    wake(step);
+    return () => {
+      rest(step);
+      for (const e of events) window.removeEventListener(e, hurry);
+    };
+  }, [there]);
+  if (!there) return null;
+  return (
+    <div ref={box} className="doors z-30" aria-hidden>
+      <span className="doors-light" />
+      <Leaf side="left" leaf={left} />
+      <Leaf side="right" leaf={right} />
+    </div>
+  );
+}
+
+/** The same doors at the end of every page: they come together as the page runs out, and stop before the lamp. */
+export function ClosingDoors() {
+  const box = useRef<HTMLDivElement>(null);
+  const left = useRef<HTMLDivElement>(null);
+  const right = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const s = { x: 96, v: 0 };
+    let to = 96;
+    const pose = () => {
+      turn(left.current, "left", s.x);
+      turn(right.current, "right", s.x);
+    };
+    if (calm()) {
+      s.x = 56;
+      pose();
+      return;
+    }
+    const step = (dt: number) => {
+      spring(s, to, 42, 7.5, dt);
+      pose();
+      return !still(s, to, 0.05, 0.2);
+    };
+    const scroll = () => {
+      const left = document.documentElement.scrollHeight - scrollY - innerHeight;
+      to = 96 - clamp(1 - left / (el.clientHeight * 1.15), 0, 1) * 56;
+      wake(step);
+    };
+    const io = new IntersectionObserver(([e]) => {
+      if (e.isIntersecting) {
+        window.addEventListener("scroll", scroll, { passive: true });
+        scroll();
+      } else {
+        window.removeEventListener("scroll", scroll);
+        rest(step);
+      }
+    }, { rootMargin: "120px" });
+    pose();
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      rest(step);
+      window.removeEventListener("scroll", scroll);
+    };
+  }, []);
+  return (
+    <div ref={box} className="doors doors-floor" aria-hidden>
+      <Leaf side="left" leaf={left} />
+      <Leaf side="right" leaf={right} />
+    </div>
+  );
+}

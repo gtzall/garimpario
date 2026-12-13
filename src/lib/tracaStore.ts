@@ -1,9 +1,10 @@
 import { useEffect, useSyncExternalStore } from "react";
+import type { Tow } from "./fold";
 import { initialTraca, rememberDismissed, tracaReducer, type TracaEvent, type TracaState } from "./traca";
 
 const storage = () => window.localStorage;
 let state: TracaState | null = null;
-let cargo: { x: number; y: number } | null = null;
+let cargo: Tow | null = null;
 const spoken = new Set<string>();
 const listeners = new Set<() => void>();
 
@@ -17,8 +18,8 @@ export function tellTraca(e: TracaEvent) {
   listeners.forEach((l) => l());
 }
 
-/** A piece went into the bag: she pulls a thread from where it hung (client coordinates) to the bag. */
-export function tracaCarries(from: { x: number; y: number } | null, line: string) {
+/** A piece goes into the bag: she flies ahead and pulls it on a thread. */
+export function tracaCarries(from: Tow | null, line: string) {
   cargo = from;
   tellTraca({ type: "added", line });
 }

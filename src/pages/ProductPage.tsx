@@ -74,8 +74,7 @@ function Details({ product }: { product: Product }) {
       onSuccess: () => {
         const art = stage.current?.querySelector("svg[viewBox],img");
         const r = art?.getBoundingClientRect();
-        if (art && r) dropInBag(art, r);
-        tracaCarries(r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null, LINES.added);
+        tracaCarries(art && r ? dropInBag(art, r) : null, LINES.added);
         toast.success("Tá na sacola.", { description: "A peça segue na arara até você fechar o pedido.", action: { label: "Ver sacola", onClick: () => navigate("/sacola") } });
       },
       onError: (e) => {

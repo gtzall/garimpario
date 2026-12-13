@@ -1,6 +1,7 @@
 // What every 3D moment shares: one way to make a canvas, size it and throw it away.
 import { AmbientLight, CanvasTexture, CatmullRomCurve3, DirectionalLight, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, SRGBColorSpace, TubeGeometry, Vector3, WebGLRenderer, type Material, type Object3D, type Texture } from "three";
 import { rest, wake } from "@/lib/clock";
+import { isLit, onLights } from "@/lib/lights";
 
 const NARROW = 768;
 
@@ -11,6 +12,8 @@ export interface Stage {
   renderer: WebGLRenderer;
   width: number;
   height: number;
+  /** shared by every material that follows the lamp of the shop: 1 lit, 0 dark */
+  lights: { value: number };
   /** one scene unit is one CSS pixel at z = 0, y goes up, (0, 0) is the top left corner */
   size: (width: number, height: number) => void;
   /** runs while `step` returns true and the canvas is on screen */
@@ -32,7 +35,19 @@ export function makeStage(host: HTMLElement, className: string, onLost: () => vo
   const camera = new PerspectiveCamera(50, 1, 100, 6000);
   const sun = new DirectionalLight(0xfff1dd, 2.3);
   sun.position.set(-0.5, 0.8, 0.9);
-  scene.add(new AmbientLight(0xffe3cf, 1.5), sun);
+  const air = new AmbientLight(0xffe3cf, 1.5);
+  scene.add(air, sun);
+  const lights = { value: 1 };
+  const follow = () => {
+    lights.value = isLit() ? 1 : 0;
+    sun.intensity = isLit() ? 2.3 : 0.7;
+    air.intensity = isLit() ? 1.5 : 0.8;
+  };
+  follow();
+  const forget = onLights(() => {
+    follow();
+    wake(loop);
+  });
   let step: ((dt: number) => boolean) | null = null;
   let seen = true;
   let slow = 0;
@@ -49,7 +64,7 @@ export function makeStage(host: HTMLElement, className: string, onLost: () => vo
     return more;
   };
   const stage: Stage = {
-    canvas, scene, camera, renderer, width: 0, height: 0,
+    canvas, scene, camera, renderer, lights, width: 0, height: 0,
     size(width, height) {
       stage.width = width;
       stage.height = height;
@@ -67,6 +82,7 @@ export function makeStage(host: HTMLElement, className: string, onLost: () => vo
     nudge: () => wake(loop),
     dispose() {
       step = null;
+      forget();
       rest(loop);
       io.disconnect();
       canvas.removeEventListener("webglcontextlost", lost);

@@ -81,11 +81,19 @@ export function whenLanded(f: () => void): () => void {
   return () => void landed.delete(f);
 }
 
-/** Folds the drawing `art` (seen in `box`) and drops it into the bag in the header. */
-export function dropInBag(art: Element, box: DOMRect) {
+/** What the thread of the moth is tied to, in client pixels, while it moves. */
+export interface Tow {
+  x: number;
+  y: number;
+  landed: boolean;
+}
+
+/** Folds the drawing `art` (seen in `box`) and drops it into the bag in the header. Returns the piece on its way, null when nothing flies. */
+export function dropInBag(art: Element, box: DOMRect): Tow | null {
   const target = document.querySelector("#sacola")?.getBoundingClientRect();
-  if (calm() || !target || !box.width) return;
+  if (calm() || !target || !box.width) return null;
   const g = ghostOf(art, box);
+  const tow: Tow = { x: box.left + box.width / 2, y: box.top + box.height / 2, landed: false };
   const x0 = box.left;
   const y0 = box.top;
   const x1 = target.left + target.width / 2 - box.width / 2;
@@ -104,7 +112,10 @@ export function dropInBag(art: Element, box: DOMRect) {
     const x = x0 + (x1 - x0) * e;
     const y = y0 + (y1 - y0) * e - Math.sin(e * Math.PI) * 90 + clamp((k - 0.93) / 0.07, 0, 1) * 10;
     g.el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) rotate(${(Math.sin(e * Math.PI) * 14).toFixed(1)}deg) scale(${size.toFixed(3)})`;
+    tow.x = x + box.width / 2;
+    tow.y = y + box.height / 2;
     if (k < 1) return true;
+    tow.landed = true;
     g.el.remove();
     inFlight--;
     knockBag(x1 >= x0 ? -190 : 190);
@@ -112,6 +123,7 @@ export function dropInBag(art: Element, box: DOMRect) {
     landed.clear();
     return false;
   });
+  return tow;
 }
 
 /** Out of the bag: opens where it lay and is pulled up to the rail. */

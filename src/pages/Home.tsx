@@ -9,6 +9,7 @@ import { tellTraca, useTracaLine } from "@/lib/tracaStore";
 import { useSway } from "@/lib/useSway";
 import { loosenLetters, type Letters } from "@/lib/letters";
 import { afterPaint, can3D, give3DUp } from "@/lib/webgl";
+import { OpeningDoors } from "@/components/Doors";
 import { HangingTag } from "@/components/HangingTag";
 import { Hanger, Piece } from "@/components/Piece";
 import { PriceTag, shortBRL, useOpenPiece } from "@/components/ProductCard";
@@ -137,7 +138,7 @@ function Wardrobe({ products, loading }: { products: Product[]; loading: boolean
 
   return (
     <section ref={host} aria-label="O armário" data-cloth={cloth} className="relative flex min-h-[min(calc(100dvh-5.8rem),58rem)] flex-col overflow-hidden [perspective:1600px]">
-      {doors && <><span className="door door-l" aria-hidden /><span className="door door-r" aria-hidden /></>}
+      {doors && <OpeningDoors />}
 
       {/* the rail, with room above it for whoever wants to sit there */}
       <div ref={bar} data-perch="0.9" className="relative z-[5] mt-[68px] h-2.5 bg-night md:mt-[84px] md:h-3" aria-hidden />

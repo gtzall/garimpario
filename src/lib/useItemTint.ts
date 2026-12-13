@@ -1,5 +1,6 @@
 import { useLayoutEffect } from "react";
 import { dye } from "./dye";
+import { isLit } from "./lights";
 import { dominantColor, tintFor, type RGB } from "./tint";
 
 const known = new Map<string, RGB | null>();
@@ -35,10 +36,13 @@ export function useItemTint(src: string | undefined) {
         const { ground, ink } = tintFor(color);
         const r = document.querySelector("[data-dye]")?.getBoundingClientRect();
         dyed = true;
-        dye(ground, r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: innerWidth / 2, y: innerHeight / 2 }, () => {
-          root.style.setProperty("--ground", ground.join(" "));
-          root.style.setProperty("--ink", ink.join(" "));
-        });
+        const tint = () => {
+          root.style.setProperty("--tint", ground.join(" "));
+          root.style.setProperty("--tint-ink", ink.join(" "));
+        };
+        // in the dark no colour shows, so there is nothing to soak in
+        if (isLit()) dye(ground, r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : { x: innerWidth / 2, y: innerHeight / 2 }, tint);
+        else tint();
         if (meta) meta.content = `rgb(${ground.join(",")})`;
       })
       .catch(() => undefined); // unreadable photo: the page keeps the house colour
@@ -46,10 +50,12 @@ export function useItemTint(src: string | undefined) {
       on = false;
       if (meta) meta.content = before;
       if (!dyed) return;
-      dye(HOUSE, { x: innerWidth / 2, y: 0 }, () => {
-        root.style.removeProperty("--ground");
-        root.style.removeProperty("--ink");
-      });
+      const wash = () => {
+        root.style.removeProperty("--tint");
+        root.style.removeProperty("--tint-ink");
+      };
+      if (isLit()) dye(HOUSE, { x: innerWidth / 2, y: 0 }, wash);
+      else wash();
     };
   }, [src]);
 }

@@ -7,7 +7,8 @@ export type TransitionDocument = Document & { startViewTransition?: (cb: () => v
 
 const KEY = "garimpario:rolagem";
 const places = new Map<string, number>(read());
-const entry = () => (history.state as { key?: string } | null)?.key ?? "primeira";
+// a page opened by its address has no key yet
+const entry = () => (history.state as { key?: string } | null)?.key ?? `primeira:${location.pathname}`;
 
 function read(): [string, number][] {
   try {
@@ -32,6 +33,9 @@ export function returnToPlace() {
 /** Call once, before the router listens: it has to see "back" first. */
 export function rememberPlaces() {
   history.scrollRestoration = "manual";
+  const [visit] = performance.getEntriesByType("navigation") as PerformanceNavigationTiming[];
+  // only a reload or the back button goes on where the visitor was
+  if (visit?.type === "navigate") places.delete(entry());
   let key = entry();
   let path = location.pathname;
   let wait = 0;

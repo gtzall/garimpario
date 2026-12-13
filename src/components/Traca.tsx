@@ -3,6 +3,7 @@ import { freeSpot, timeOf, type Box } from "@/lib/traca";
 import { clamp, rest, spring, still, wake, type Spring } from "@/lib/clock";
 import { POSES, REST, flyAt, nextBlink, planFlight, wingbeat, type Flight, type Pose } from "@/lib/rig";
 import { useReducedMotion } from "@/lib/useReducedMotion";
+import type { Tow } from "@/lib/fold";
 import { tellTraca, tracaCargo, useTracaState } from "@/lib/tracaStore";
 import { TracaFigure, drawTraca, liveFrom, type Live } from "./TracaFigure";
 
@@ -94,7 +95,7 @@ function newMotion() {
     blink: 0, quirk: null as { pose: Partial<Pose>; until: number } | null,
     aim: { x: 0, y: 0, d: 999 },
     dust: [] as { el: HTMLElement; x: number; y: number; vx: number; vy: number; life: number }[], nextDust: 0,
-    tail: null as { x: number; y: number; k: number; sag: number } | null,
+    tail: null as { tow: Tow; k: number; sag: number } | null,
   };
 }
 type Motion = ReturnType<typeof newMotion>;
@@ -285,15 +286,17 @@ export function Traca() {
       m.dust = m.dust.filter((d) => d.life > 0);
       if (m.dust.length) busy = true;
 
-      // the thread she pulls from the piece to the bag
-      if (m.tail && thread.current) {
+      // the thread she pulls the folded piece with
+      if (m.tail && thread.current && root.current) {
         busy = true;
         const hx = m.x + size * 0.5;
         const hy = m.y + size * 0.88;
-        if (!m.flight) m.tail.k = Math.min(1, m.tail.k + dt / 0.5);
+        const o = root.current.getBoundingClientRect();
+        const { tow } = m.tail;
+        if (tow.landed) m.tail.k = Math.min(1, m.tail.k + dt / 0.25);
         const e = m.tail.k * m.tail.k;
-        const tx = m.tail.x + (hx - m.tail.x) * e;
-        const ty = m.tail.y + (hy - m.tail.y) * e;
+        const tx = tow.x - o.left + (hx - tow.x + o.left) * e;
+        const ty = tow.y - o.top + (hy - tow.y + o.top) * e;
         m.tail.sag += ((m.flight ? 90 : 0) - m.tail.sag) * Math.min(1, dt * 5);
         thread.current.setAttribute("d", `M${tx.toFixed(1)} ${ty.toFixed(1)}Q${((tx + hx) / 2).toFixed(1)} ${((ty + hy) / 2 + m.tail.sag).toFixed(1)} ${hx.toFixed(1)} ${hy.toFixed(1)}`);
         if (m.tail.k >= 1) {
@@ -418,8 +421,7 @@ export function Traca() {
     if (s.name === "carry") {
       const bag = document.getElementById("sacola")?.getBoundingClientRect();
       const from = tracaCargo();
-      const o = root.current!.getBoundingClientRect();
-      if (from && !reduce) m.tail = { x: from.x - o.left, y: from.y - o.top, k: 0, sag: 10 };
+      if (from && !reduce) m.tail = { tow: from, k: 0, sag: 10 };
       if (bag) place({ left: bag.left + bag.width / 2 - size / 2, right: 0, top: headerBottom() - size * 0.12, bottom: 0, side: -1 });
     }
     const ms = timeOf(s);
@@ -580,7 +582,7 @@ export function Traca() {
             {line && (
               <div ref={label} aria-hidden className="absolute left-0 top-0 w-max" style={{ transform: `translate(${tag?.x ?? 0}px, ${tag?.y ?? 0}px)` }}>
                 <div className={`speech panel max-w-[205px] px-3 py-2 text-[14px] font-medium leading-[1.25] outline-dashed outline-1 -outline-offset-[3px] outline-ink/45 md:max-w-[250px] md:text-[16px] ${tag ? "is-on" : ""}`} style={{ transformOrigin: at?.side === 1 ? "0 60%" : "100% 60%" }}>
-                  {line}
+                  {line.split(" ").map((w, i) => <span key={`${line}${i}`} className="word" style={{ animationDelay: `${300 + i * 85}ms` }}>{i ? " " : ""}{w}</span>)}
                 </div>
               </div>
             )}
