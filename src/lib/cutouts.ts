@@ -1,6 +1,6 @@
 // Every demo piece was photographed on one table (public/seed/mesa.jpg, 1600x900).
-// These outlines cut each object out of that single photo, so the whole shop
-// loads one image and nothing is shown that is not in the real picture.
+// These outlines cut each object out of that single photo, and the garments are
+// sewn from swatches of the cloth in it: nothing is shown that is not in the picture.
 
 /** Red, green and blue gain. The photo has a warm cast that turns denim olive and white porcelain amber. */
 export type Balance = [number, number, number];
@@ -16,6 +16,8 @@ export interface ObjectCut {
   /** piece of the photo mirrored at its top edge, to close a rim cropped by the frame */
   mirrorTop?: string;
   balance?: Balance;
+  /** on the rail: share of the column it fills, and share of the height its string takes. Small things are small. */
+  hang: [width: number, drop: number];
 }
 
 export type GarmentCut = "shirt" | "henley" | "polo" | "tee" | "blouse" | "jeans";
@@ -23,14 +25,12 @@ export type GarmentCut = "shirt" | "henley" | "polo" | "tee" | "blouse" | "jeans
 export interface ClothCut {
   kind: "cloth";
   cut: GarmentCut;
-  /** centres of cloth in the photo, one per panel: left body, right body, left sleeve, right sleeve */
-  cloth: [number, number][];
-  /** direction of the fold in the photo, degrees */
-  angle: number;
-  scale: number;
+  /** on the rail: how big this garment is next to the others */
+  hang: number;
+  /** a swatch grown from the clean parts of that cloth in the photo, so no other garment of the pile shows */
+  cloth: string;
   base: string;
   thread: string;
-  balance?: Balance;
 }
 
 export type Cut = ObjectCut | ClothCut;
@@ -50,6 +50,7 @@ const LIGHT_BOOK = poly("1198,152 1203,120 1212,109 1330,136 1450,167 1612,208 1
 export const CUTS: Record<string, Cut> = {
   "bolsa-carteiro": {
     kind: "object",
+    hang: [0.98, 0.2],
     box: [60, -14, 880, 528],
     shapes: [
       soft(
@@ -59,6 +60,7 @@ export const CUTS: Record<string, Cut> = {
   },
   "oculos-aviador": {
     kind: "object",
+    hang: [0.76, 0.42],
     box: [-14, 494, 420, 276],
     shapes: [
       soft("2,626 20,593 60,577 100,571 140,577 158,592 163,622 155,680 135,711 100,732 60,736 28,721 10,690 0,652"),
@@ -74,6 +76,7 @@ export const CUTS: Record<string, Cut> = {
   },
   relogio: {
     kind: "object",
+    hang: [0.84, 0.3],
     box: [424, 448, 510, 216],
     shapes: [
       soft(
@@ -83,12 +86,14 @@ export const CUTS: Record<string, Cut> = {
   },
   "xicara-azul": {
     kind: "object",
+    hang: [0.56, 0.36],
     box: [1014, 120, 212, 218],
     balance: [1.02, 1.15, 1.55],
     shapes: [soft("1032,184 1038,166 1062,149 1090,141 1120,138 1152,140 1182,148 1203,165 1207,184 1201,240 1190,284 1166,310 1120,320 1082,314 1056,294 1038,250")],
   },
   "tigela-creme": {
     kind: "object",
+    hang: [0.8, 0.24],
     box: [822, -66, 306, 240],
     balance: [1.08, 1.26, 1.8],
     shapes: [poly("839,-2 841,18 860,60 886,101 916,134 950,151 990,156 1030,149 1055,129 1080,90 1103,46 1111,16 1111,-2")],
@@ -96,19 +101,20 @@ export const CUTS: Record<string, Cut> = {
   },
   "tigela-creme-funda": {
     kind: "object",
+    hang: [0.9, 0.44],
     box: [194, 700, 392, 200],
     balance: [1.08, 1.26, 1.8],
     shapes: [soft("238,905 222,862 214,818 224,782 250,752 290,731 340,719 390,716 440,719 492,731 532,752 558,782 566,818 558,862 544,905")],
   },
-  "livro-capa-escura": { kind: "object", box: [1190, -14, 410, 214], shapes: [DARK_BOOK] },
-  "livro-capa-clara": { kind: "object", box: [1184, 78, 416, 242], shapes: [LIGHT_BOOK] },
+  "livro-capa-escura": { kind: "object", hang: [0.84, 0.34], box: [1190, -14, 410, 214], shapes: [DARK_BOOK] },
+  "livro-capa-clara": { kind: "object", hang: [0.88, 0.26], box: [1184, 78, 416, 242], shapes: [LIGHT_BOOK] },
 
-  "camisa-vermelha": { kind: "cloth", cut: "shirt", cloth: [[1235, 392], [1500, 480], [1180, 370], [1480, 470]], angle: 14, scale: 1.25, base: "#c80f22", thread: "#f6d9c4" },
-  "camisa-verde": { kind: "cloth", cut: "henley", cloth: [[1168, 480], [1180, 486], [1150, 473], [1180, 487]], angle: 18, scale: 1.2, base: "#0a8a5c", thread: "#c9f0dc" },
-  "polo-roxa": { kind: "cloth", cut: "polo", cloth: [[1130, 534], [1215, 560], [1130, 534], [1215, 560]], angle: 16, scale: 1.35, base: "#4b2172", thread: "#d9c4ee" },
-  "camiseta-laranja": { kind: "cloth", cut: "tee", cloth: [[1050, 574], [1090, 598], [1040, 570], [1330, 656]], angle: 17, scale: 1.4, base: "#e8620a", thread: "#ffd9b0" },
-  "blusa-mostarda": { kind: "cloth", cut: "blouse", cloth: [[1060, 664], [1340, 752], [980, 636], [1270, 726]], angle: 15, scale: 1.5, base: "#a88a14", thread: "#f3e7a8" },
-  "calca-jeans": { kind: "cloth", cut: "jeans", balance: [0.9, 1.15, 1.74], cloth: [[975, 792], [985, 797], [0, 0], [0, 0]], angle: 18, scale: 1.25, base: "#54697a", thread: "#d9a860" },
+  "camisa-vermelha": { kind: "cloth", cut: "shirt", hang: 1, cloth: "/seed/pano-vermelha.webp", base: "#cf0c1e", thread: "#f6d9c4" },
+  "camisa-verde": { kind: "cloth", cut: "henley", hang: 0.97, cloth: "/seed/pano-verde.webp", base: "#178a56", thread: "#c9f0dc" },
+  "polo-roxa": { kind: "cloth", cut: "polo", hang: 0.88, cloth: "/seed/pano-roxa.webp", base: "#54204a", thread: "#e6c9dc" },
+  "camiseta-laranja": { kind: "cloth", cut: "tee", hang: 0.9, cloth: "/seed/pano-laranja.webp", base: "#e8620a", thread: "#ffd9b0" },
+  "blusa-mostarda": { kind: "cloth", cut: "blouse", hang: 0.94, cloth: "/seed/pano-mostarda.webp", base: "#b87f10", thread: "#fbe9b4" },
+  "calca-jeans": { kind: "cloth", cut: "jeans", hang: 1.02, cloth: "/seed/pano-jeans.webp", base: "#4b5a6e", thread: "#d9a860" },
 };
 
 /** Seed photo name behind a product image, when it has a hand-made cutout. */

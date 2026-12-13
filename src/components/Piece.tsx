@@ -1,6 +1,6 @@
 import { useId } from "react";
 import { cutFor, type Balance, type ClothCut, type ObjectCut } from "@/lib/cutouts";
-import { BLOCK, COLLAR, DETAILS, HOOK, PHOTO, panelsOf } from "@/lib/garments";
+import { BLOCK, COLLAR, DETAILS, HOOK, INSIDE, PHOTO, SWATCH, panelsOf } from "@/lib/garments";
 
 const EDGE = "rgb(var(--panel))";
 
@@ -59,6 +59,7 @@ function ClothGarment({ cut, title, edge }: { cut: ClothCut; title?: string; edg
   const id = useId();
   const panels = panelsOf(cut);
   const collar = COLLAR[cut.cut];
+  const inside = INSIDE[cut.cut];
   const { lines, dots } = DETAILS[cut.cut];
   return (
     <svg viewBox={BLOCK.join(" ")} className="block h-full w-full" role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
@@ -69,15 +70,14 @@ function ClothGarment({ cut, title, edge }: { cut: ClothCut; title?: string; edg
           {collar && <path d={collar} />}
         </g>
       )}
-      {cut.balance && <WhiteBalance id={`${id}b`} gain={cut.balance} box={[-12, 0, 264, 300]} />}
-      {panels.map(({ d, at, from, turn }, i) => (
+      {inside && <path d={inside} fill={cut.base} />}
+      {inside && <path d={inside} fill="rgb(38 10 28 / .5)" />}
+      {panels.map(({ d, at, turn }, i) => (
         <g key={d}>
           <clipPath id={`${id}${i}`}><path d={d} /></clipPath>
           <g clipPath={`url(#${id}${i})`}>
             <rect x="-12" y="0" width="264" height="300" fill={cut.base} />
-            <g filter={cut.balance && `url(#${id}b)`}>
-              <image href={PHOTO} width="1600" height="900" transform={`translate(${at.join(" ")}) rotate(${turn}) scale(${cut.scale}) translate(${-from[0]} ${-from[1]})`} />
-            </g>
+            <image href={cut.cloth} width={SWATCH[0]} height={SWATCH[1]} preserveAspectRatio="none" transform={`rotate(${turn} 120 60) translate(${at.join(" ")})`} />
           </g>
           <path d={d} fill="none" stroke="rgb(38 10 28 / .28)" strokeWidth="1.2" />
         </g>

@@ -83,9 +83,16 @@ export default function Catalog() {
   const items = list.map((p, i) => <li key={p.id} data-key={p.id}><ProductCard product={p} eager={i < 4} /></li>);
   if (active.length === 0 && !category && items.length > 6)
     items.splice(5, 0, (
-      <li key="nota" className="panel mt-[38px] flex rotate-[-1.5deg] flex-col justify-center self-center px-5 py-6 outline-dashed outline-1 -outline-offset-8 outline-ink/50">
-        <p className="display text-[28px] md:text-[34px]">Coração guarda.</p>
-        <p className="mt-2 text-[16px] leading-snug">Favorita fica neste navegador, sem conta. Mas não reserva: a peça continua na arara pra todo mundo.</p>
+      <li key="nota" data-key="nota">
+        <div>
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="mx-auto block h-16 w-2/3 md:h-24" fill="none" stroke="rgb(var(--ink))" strokeWidth="2" aria-hidden>
+            <path d="M50 4L4 100M50 4L96 100" vectorEffect="non-scaling-stroke" />
+          </svg>
+          <div className="panel -mt-2 rotate-[-1.5deg] px-5 py-6 outline-dashed outline-1 -outline-offset-8 outline-ink/50">
+            <p className="display text-[28px] md:text-[34px]">Coração guarda.</p>
+            <p className="mt-2 text-[16px] leading-snug">Favorita fica neste navegador, sem conta. Mas não reserva: a peça continua na arara pra todo mundo.</p>
+          </div>
+        </div>
       </li>
     ));
 
@@ -105,11 +112,13 @@ export default function Catalog() {
 
       {/* the rail carries the size dividers */}
       <div data-perch="0.97" className="h-3 bg-night" aria-hidden />
-      {sized && (
-        <div className="container flex items-start gap-3 md:gap-5" role="group" aria-label="Tamanho da roupa">
-          {SIZES.map((s) => <SizeRing key={s} size={s} on={size === s} onClick={() => set("tamanho", size === s ? "" : s)} />)}
+      <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${sized ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`} {...(sized ? {} : { inert: "" })}>
+        <div className={`min-h-0 ${sized ? "" : "overflow-hidden"}`}>
+          <div className="container flex items-start gap-3 md:gap-5" role="group" aria-label="Tamanho da roupa">
+            {SIZES.map((s) => <SizeRing key={s} size={s} on={size === s} onClick={() => set("tamanho", size === s ? "" : s)} />)}
+          </div>
         </div>
-      )}
+      </div>
 
       <div className="container mt-5 md:flex md:items-end md:gap-8">
         <label className="block md:w-[26rem]">
@@ -189,7 +198,7 @@ export default function Catalog() {
             </div>
           </div>
         ) : (
-          <ul ref={rail} className="railed relative mt-10 grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-3 md:gap-x-6 md:gap-y-12 xl:grid-cols-4">
+          <ul ref={rail} className="railed relative mt-10 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-8 md:gap-y-14 xl:grid-cols-4">
             {isLoading ? Array.from({ length: 8 }, (_, i) => <li key={i} data-key={`vazio-${i}`}><ProductCardSkeleton /></li>) : items}
           </ul>
         )}

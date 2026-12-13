@@ -1,7 +1,7 @@
 // Paints a piece on a canvas, from the same data the SVG cutouts use, so the 3D
 // pieces are the 2D ones and not a lookalike.
 import { cutFor, type Balance, type ClothCut, type Cut, type ObjectCut } from "@/lib/cutouts";
-import { BLOCK, COLLAR, DETAILS, HOOK, PHOTO, panelsOf } from "@/lib/garments";
+import { BLOCK, COLLAR, COLLAR_BACK, DETAILS, DETAILS_BACK, HOOK, INSIDE, PHOTO, SWATCH, panelsOf } from "@/lib/garments";
 
 export interface Art {
   canvas: HTMLCanvasElement;
@@ -42,16 +42,17 @@ function whiteBalance(g: CanvasRenderingContext2D, gain: Balance) {
 }
 
 function paintCloth(g: CanvasRenderingContext2D, cut: ClothCut, photo: HTMLImageElement, opts: Options) {
-  const panels = panelsOf(cut);
-  const collar = COLLAR[cut.cut];
+  const panels = panelsOf(cut, opts.back);
+  const collar = (opts.back ? COLLAR_BACK : COLLAR)[cut.cut];
+  const inside = opts.back ? undefined : INSIDE[cut.cut];
   g.lineJoin = g.lineCap = "round";
   if (opts.hook) {
     g.strokeStyle = EDGE;
     g.lineWidth = 4.5;
     g.stroke(new Path2D(HOOK));
   }
-  if (opts.edge) {
-    g.strokeStyle = g.fillStyle = EDGE;
+  if (opts.edge || opts.bleed) {
+    g.strokeStyle = g.fillStyle = opts.bleed ? cut.base : EDGE;
     g.lineWidth = 11;
     for (const d of [...panels.map((p) => p.d), collar ?? ""]) {
       const path = new Path2D(d);
@@ -66,13 +67,19 @@ function paintCloth(g: CanvasRenderingContext2D, cut: ClothCut, photo: HTMLImage
     cloth.g.clip(new Path2D(p.d));
     cloth.g.fillStyle = cut.base;
     cloth.g.fillRect(-12, 0, 264, 300);
-    cloth.g.translate(...p.at);
+    cloth.g.translate(120, 60);
     cloth.g.rotate((p.turn * Math.PI) / 180);
-    cloth.g.scale(cut.scale, cut.scale);
-    cloth.g.drawImage(photo, -p.from[0], -p.from[1], 1600, 900);
+    cloth.g.translate(p.at[0] - 120, p.at[1] - 60);
+    cloth.g.drawImage(photo, 0, 0, ...SWATCH);
     cloth.g.restore();
   }
-  if (cut.balance) whiteBalance(cloth.g, cut.balance);
+  if (inside) {
+    const path = new Path2D(inside);
+    g.fillStyle = cut.base;
+    g.fill(path);
+    g.fillStyle = "rgb(38 10 28 / .5)";
+    g.fill(path);
+  }
   g.save();
   g.resetTransform();
   g.drawImage(cloth.canvas, 0, 0);
@@ -87,8 +94,7 @@ function paintCloth(g: CanvasRenderingContext2D, cut: ClothCut, photo: HTMLImage
     g.strokeStyle = "rgb(38 10 28 / .4)";
     g.stroke(path);
   }
-  if (opts.back) return;
-  const { lines, dots } = DETAILS[cut.cut];
+  const { lines, dots } = opts.back ? { lines: DETAILS_BACK[cut.cut], dots: [] } : DETAILS[cut.cut];
   g.lineCap = "butt";
   for (const l of lines) {
     g.globalAlpha = l.opacity ?? 1;
@@ -159,6 +165,8 @@ function paintObject(g: CanvasRenderingContext2D, cut: ObjectCut, photo: HTMLIma
 
 export interface Options {
   edge?: boolean;
+  /** lets the cloth run past its outline, for a 3D shell that does its own cutting */
+  bleed?: boolean;
   /** draw the metal hook of the hanger too */
   hook?: boolean;
   /** the other side of a garment: the same cloth, with no front opening */
@@ -184,7 +192,7 @@ export async function paintPiece(urls: string[], width: number, opts: Options = 
     g.drawImage(img, m + (w - img.naturalWidth * s) / 2, m + (h - img.naturalHeight * s) / 2, img.naturalWidth * s, img.naturalHeight * s);
     return { canvas, box: [0, 0, 400, 500], cut: null };
   }
-  const photo = await loadImage(PHOTO);
+  const photo = await loadImage(cut.kind === "cloth" ? cut.cloth : PHOTO);
   const box = cut.kind === "cloth" ? BLOCK : cut.box;
   const k = width / box[2];
   const { canvas, g } = sheet(width, box[3] * k);

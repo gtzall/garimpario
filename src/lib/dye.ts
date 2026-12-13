@@ -70,12 +70,16 @@ export function dye(to: RGB, from: { x: number; y: number }, change: () => void)
     t = Math.min(1, t + dt / 1.05);
     const r = reach * (1 - (1 - t) ** 2.6);
     const shape = (scale: number) => {
-      const p = new Path2D();
-      for (let i = 0; i <= RAYS; i++) {
+      const at = (i: number) => {
         const a = ((i % RAYS) / RAYS) * Math.PI * 2;
         // the edge gets more uneven the further it has to travel
         const d = r * scale * (1 + (rays[i % RAYS] - 1) * (0.5 + t));
-        p.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+        return [x + Math.cos(a) * d, y + Math.sin(a) * d] as const;
+      };
+      const p = new Path2D();
+      for (let i = 0; i <= RAYS; i++) {
+        const [a, b] = [at(i), at(i + 1)];
+        p.quadraticCurveTo(...a, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2);
       }
       return p;
     };

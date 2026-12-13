@@ -1,8 +1,9 @@
 // The piece in your hand: one garment on its hanger, or one object, that turns
 // when it is dragged, with the thickness of relief.ts.
-import { BufferAttribute, BufferGeometry, Mesh, ShaderMaterial, type Group } from "three";
+import { BackSide, BufferAttribute, BufferGeometry, Mesh, PlaneGeometry, ShaderMaterial, type Group } from "three";
 import { clamp, spring, still, type Spring } from "@/lib/clock";
 import { paintPiece } from "./art";
+import { sew } from "./garment";
 import { heights, type Relief } from "./relief";
 import { HOOK_DROP, hookMesh, makeStage, paintedTexture } from "./stage";
 
@@ -36,6 +37,8 @@ const FRAG = /* glsl */ `
 uniform sampler2D map;
 uniform float lights;
 uniform float volume;
+uniform float fuzz;
+uniform float shade;
 varying vec2 vUv;
 varying vec3 vN;
 void main() {
@@ -45,7 +48,19 @@ void main() {
   const vec3 L = vec3(-0.43, 0.5, 0.75);
   float light = clamp(1.0 + (dot(n, L) / 0.75 - 1.0) * volume, 0.38, 1.3);
   float shine = pow(max(0.0, dot(n, normalize(L + vec3(0.0, 0.0, 1.0)))), 30.0) * 0.1 * volume;
-  gl_FragColor = vec4((tex.rgb * light + shine * tex.a) * mix(0.5, 1.0, lights), tex.a);
+  // cloth catches light where it turns away, which also keeps it off a page of its own colour
+  float turned = pow(1.0 - clamp(n.z, 0.0, 1.0), 2.6) * fuzz;
+  gl_FragColor = vec4((tex.rgb * light + (shine + vec3(0.62, 0.74, 0.8) * turned) * tex.a) * shade * mix(0.5, 1.0, lights), tex.a);
+}`;
+
+// The white die-cut edge belongs to the flat picture: it goes as soon as the piece turns.
+const OUTLINE = /* glsl */ `
+uniform sampler2D map;
+uniform float turn;
+uniform float lights;
+varying vec2 vUv;
+void main() {
+  gl_FragColor = texture2D(map, vUv) * smoothstep(0.8, 0.985, cos(turn)) * vec4(vec3(mix(0.5, 1.0, lights)), 1.0);
 }`;
 
 const SHADOW = /* glsl */ `
@@ -118,8 +133,9 @@ export async function mountHand(o: HandOptions): Promise<Hand> {
   const [front, plain, back] = await Promise.all([
     paintPiece(o.images, px, { edge: true }),
     paintPiece(o.images, 96, { edge: false }),
-    cloth ? paintPiece(o.images, px * 0.8, { edge: true, back: true }) : null,
+    cloth ? paintPiece(o.images, px * 0.8, { bleed: true, back: true }) : null,
   ]);
+  const skin = cloth ? await paintPiece(o.images, px, { bleed: true }) : null;
   if (!front || !plain) {
     stage.dispose();
     throw new Error("nothing to show");
@@ -179,24 +195,50 @@ export async function mountHand(o: HandOptions): Promise<Hand> {
     g.fillRect(0, 0, c.width, c.height);
     plain.canvas = c;
   }
-  const U = { turn: { value: 0 }, lag: { value: 0 }, bend: { value: 0 }, pitch: { value: 0 }, swing: { value: 0 }, high: { value: bh }, lights: { value: 1 }, volume: { value: cloth ? 0.75 : o.relief === "round" ? 0.34 : 0.6 } };
+  const garment = cloth && front.cut?.kind === "cloth" ? sew(front.cut, [pivot[0] + front.box[0], pivot[1] + front.box[1]]) : null;
+  const flat = (): BufferGeometry => new PlaneGeometry(bw, bh).translate(bw / 2 - pivot[0], pivot[1] - bh / 2, 0);
+  const U = { turn: { value: 0 }, lag: { value: 0 }, bend: { value: 0 }, pitch: { value: 0 }, swing: { value: 0 }, high: { value: bh }, lights: { value: 1 }, shade: { value: 1 }, fuzz: { value: cloth ? 0.5 : 0 }, volume: { value: cloth ? 0.75 : o.relief === "round" ? 0.34 : 0.6 } };
   const base = { vertexShader: VERT, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false };
   const frontMap = paintedTexture(front.canvas);
   // the uniforms in U are the same objects in all three, so one write moves them together
-  const faces = [
-    new Mesh(side(1), new ShaderMaterial({ ...base, fragmentShader: SHADOW, side: 2, uniforms: { ...U, map: { value: frontMap } } })),
-    new Mesh(side(-1), new ShaderMaterial({ ...base, fragmentShader: FRAG, uniforms: { ...U, map: { value: paintedTexture((back ?? plain).canvas) } } })),
-    new Mesh(side(1), new ShaderMaterial({ ...base, fragmentShader: FRAG, uniforms: { ...U, map: { value: frontMap } } })),
-  ];
+  const faces: Mesh<BufferGeometry, ShaderMaterial>[] = [new Mesh(flat(), new ShaderMaterial({ ...base, fragmentShader: SHADOW, side: 2, uniforms: { ...U, map: { value: frontMap } } }))];
+  const backMap = { value: paintedTexture((back ?? plain).canvas) };
+  const sleeves: { side: number; meshes: Mesh[] }[] = [];
+  if (garment && skin) {
+    const skinMap = { value: paintedTexture(skin.canvas) };
+    const inside = { ...U, shade: { value: 0.42 }, fuzz: { value: 0 } };
+    faces.push(new Mesh(flat(), new ShaderMaterial({ ...base, fragmentShader: OUTLINE, uniforms: { ...U, map: { value: frontMap } } })));
+    for (const p of garment.parts) {
+      // every part is a convex tube: far wall from the inside first, then what faces the visitor
+      const meshes = [
+        new Mesh(p.back, new ShaderMaterial({ ...base, fragmentShader: FRAG, side: BackSide, uniforms: { ...inside, map: backMap } })),
+        new Mesh(p.front, new ShaderMaterial({ ...base, fragmentShader: FRAG, side: BackSide, uniforms: { ...inside, map: skinMap } })),
+        new Mesh(p.back, new ShaderMaterial({ ...base, fragmentShader: FRAG, uniforms: { ...U, map: backMap } })),
+        new Mesh(p.front, new ShaderMaterial({ ...base, fragmentShader: FRAG, uniforms: { ...U, map: skinMap } })),
+      ];
+      faces.push(...meshes);
+      if (p.side) sleeves.push({ side: p.side, meshes });
+    }
+  } else
+    faces.push(
+      new Mesh(side(-1), new ShaderMaterial({ ...base, fragmentShader: FRAG, uniforms: { ...U, map: backMap } })),
+      new Mesh(side(1), new ShaderMaterial({ ...base, fragmentShader: FRAG, uniforms: { ...U, map: { value: frontMap } } })),
+    );
+  /** Nothing writes depth, so the parts are painted from far to near. */
+  const sort = () => {
+    const s = Math.sin(turn.x);
+    for (const p of sleeves) p.meshes.forEach((m, i) => (m.renderOrder = (Math.abs(s) > 0.3 && p.side * s > 0 ? 300 : 20) + (p.side * s > 0 ? 10 : 0) + i));
+  };
   faces.forEach((m, i) => {
-    m.renderOrder = i === 0 ? 0 : i + 1;
+    // two sleeves at most: the body, sewn last, stays in between
+    m.renderOrder = i === 0 ? 0 : i === 1 && garment ? 1 : 100 + i;
     m.frustumCulled = false;
     stage.scene.add(m);
   });
   let hook: Group | null = null;
   if (cloth) {
     hook = hookMesh(1);
-    hook.children[0].renderOrder = 1;
+    hook.children[0].renderOrder = 2;
     stage.scene.add(hook);
   }
 
@@ -299,6 +341,7 @@ export async function mountHand(o: HandOptions): Promise<Hand> {
     } else spring(swing, clamp(turn.v * -0.02, -0.08, 0.08), 60, 8, dt);
     spring(pitch, aimY * (held ? 0.6 : 0.22), 40, 8, dt);
     U.turn.value = turn.x;
+    sort();
     U.lag.value = lag.x;
     U.swing.value = swing.x;
     U.bend.value = bend.x;
@@ -315,7 +358,7 @@ export async function mountHand(o: HandOptions): Promise<Hand> {
           const gy = Math.round(v * (rows - 1));
           let x = u * bw - pivot[0];
           let y = pivot[1] - v * bh;
-          let d = z[gy * cols + gx] * (bw / (cols - 1));
+          let d = garment ? garment.depth(u * bw + front.box[0], v * bh + front.box[1]) : z[gy * cols + gx] * (bw / (cols - 1));
           const below = clamp(-y / bh, 0, 1.2);
           const a = turn.x - lag.x * below * below;
           [x, d] = [x * Math.cos(a) - d * Math.sin(a), x * Math.sin(a) + d * Math.cos(a)];

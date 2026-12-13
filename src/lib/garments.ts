@@ -45,6 +45,28 @@ const PANELS: Record<GarmentCut, { left: string; right: string; sleeveL?: string
   },
 };
 
+// The body in one piece: the front of what has no opening from neck to hem, and every back.
+const FRONT: Partial<Record<GarmentCut, string>> = {
+  henley: "M92 20Q104 34 120 36Q136 34 148 20L182 36L174 110L180 270Q150 280 120 272Q90 280 60 270L66 110L58 36Z",
+  polo: "M90 20L120 46L150 20L184 36L176 112L178 256Q148 264 120 258Q92 264 62 256L64 112L56 36Z",
+  tee: "M86 20Q98 46 120 48Q142 46 154 20L188 36L180 112L184 260Q150 268 120 262Q90 268 56 260L60 112L52 36Z",
+  blouse: "M82 20L120 78L158 20L186 34L180 112L192 246Q154 262 120 250Q86 262 48 246L60 112L54 34Z",
+};
+const BACK: Record<GarmentCut, string> = {
+  shirt: "M88 20Q120 28 152 20L184 38L176 112L182 274Q150 284 120 276Q90 284 58 274L64 112L56 38Z",
+  henley: "M92 20Q120 28 148 20L182 36L174 110L180 270Q150 280 120 272Q90 280 60 270L66 110L58 36Z",
+  polo: "M90 20Q120 28 150 20L184 36L176 112L178 256Q148 264 120 258Q92 264 62 256L64 112L56 36Z",
+  tee: "M86 20Q120 30 154 20L188 36L180 112L184 260Q150 268 120 262Q90 268 56 260L60 112L52 36Z",
+  blouse: "M82 20Q120 32 158 20L186 34L180 112L192 246Q154 262 120 250Q86 262 48 246L60 112L54 34Z",
+  jeans: "M66 18H174L182 110L188 288H52L58 110Z",
+};
+
+/** The inside of the back, seen through the neck. */
+export const INSIDE: Partial<Record<GarmentCut, string>> = {
+  tee: "M86 19Q120 30 154 19Q140 50 120 50Q100 50 86 19Z",
+  blouse: "M82 20Q120 32 158 20L120 79Z",
+};
+
 /** Collars and neckbands sit over the panels, in the same cloth, one tone darker. */
 export const COLLAR: Partial<Record<GarmentCut, string>> = {
   shirt: "M88 20Q120 10 152 20L160 26L138 58L120 43L102 58L80 26Z",
@@ -89,12 +111,38 @@ export const DETAILS: Record<GarmentCut, { lines: Line[]; dots: Dot[] }> = {
   },
 };
 
-/** Where each panel sits on the block, which cloth of the photo fills it, and how it leans. */
-export function panelsOf(cut: ClothCut): { d: string; at: [number, number]; from: [number, number]; turn: number }[] {
+/** The same from behind: the neckband goes straight across. */
+const BAND = "M88 20Q120 11 152 20L157 27Q120 41 83 27Z";
+export const COLLAR_BACK: Partial<Record<GarmentCut, string>> = { shirt: BAND, henley: "M90 18Q120 10 150 18L151 23Q120 34 89 23Z", polo: BAND, tee: "M86 20Q120 30 154 20L151 17Q120 25 89 17Z" };
+export const DETAILS_BACK: Record<GarmentCut, Line[]> = {
+  shirt: [seam("M59 66Q120 74 181 66"), stitch("M59 69Q120 77 181 69M62 266Q90 275 120 270Q150 275 178 266")],
+  henley: [stitch("M64 261Q92 270 120 266Q148 270 176 261")],
+  polo: [seam("M59 60Q120 68 181 60"), stitch("M66 248Q92 255 120 252Q148 255 174 248M20 108L58 123M220 108L182 123")],
+  tee: [stitch("M60 252Q90 259 120 256Q150 259 180 252M10 108L53 127M230 108L187 127")],
+  blouse: [stitch("M54 238Q86 252 120 246Q154 252 186 238M6 168Q24 186 49 177M234 168Q216 186 191 177")],
+  jeans: [
+    seam("M64 34L176 34M62 56L120 64L178 56M120 34V96M120 96L110 290M120 96L130 290", 1.6, "rgb(20 24 40 / .45)"),
+    stitch("M65 38H175M62 59L120 67L178 59M70 72H108V100L89 109L70 100ZM132 72H170V100L151 109L132 100ZM55 280L112 284M128 284L185 280", 1),
+  ],
+};
+
+/** Size of a swatch on the block: one covers a whole body. */
+export const SWATCH = [264, 308] as const;
+
+/** The panels of one side of the garment, in the order they are laid down. `at` is where the corner of the cloth goes, `turn` how it leans. */
+export function panelsOf(cut: ClothCut, back = false): { d: string; at: [number, number]; turn: number }[] {
   const p = PANELS[cut.cut];
-  const out = [];
-  if (p.sleeveL && p.sleeveR)
-    out.push({ d: p.sleeveL, at: [36, 128], from: cut.cloth[2], turn: 102 - cut.angle }, { d: p.sleeveR, at: [204, 128], from: cut.cloth[3], turn: 78 - cut.angle });
-  out.push({ d: p.left, at: [88, 150], from: cut.cloth[0], turn: 90 - cut.angle }, { d: p.right, at: [152, 150], from: cut.cloth[1], turn: 90 - cut.angle });
-  return out as { d: string; at: [number, number]; from: [number, number]; turn: number }[];
+  const out: { d: string; at: [number, number]; turn: number }[] = [];
+  if (p.sleeveL && p.sleeveR) out.push({ d: p.sleeveL, at: [-40, 0], turn: -12 }, { d: p.sleeveR, at: [22, -55], turn: 12 });
+  const whole = cut.cut === "jeans" ? undefined : back ? BACK[cut.cut] : FRONT[cut.cut];
+  if (whole) out.push({ d: whole, at: [-12, 0], turn: 0 });
+  else out.push({ d: p.left, at: [-12, 0], turn: 0 }, { d: p.right, at: [2, -14], turn: 0 });
+  return out;
+}
+
+/** The outline of every part that gets its own thickness in three/garment.ts. */
+export function shellOf(cut: ClothCut): { body: string; sleeves?: [string, string]; legs?: [string, string] } {
+  const p = PANELS[cut.cut];
+  if (cut.cut === "jeans") return { body: BACK.jeans, legs: [p.left, p.right] };
+  return { body: BACK[cut.cut] + (COLLAR[cut.cut] ?? ""), sleeves: p.sleeveL && p.sleeveR ? [p.sleeveL, p.sleeveR] : undefined };
 }
