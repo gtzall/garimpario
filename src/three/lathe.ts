@@ -130,8 +130,8 @@ void main() {
   p.yz = rot(asin(tilt.x) + pitch) * p.yz;
   // in a hand it never turns perfectly upright
   p.xy = rot(swing - turn * 0.16) * p.xy;
-  p.xy += middle;
-  gl_Position = projectionMatrix * modelViewMatrix * vec4(p, 1.0);
+  // flat towards the camera: the ellipses were measured without perspective, and nothing here needs depth
+  gl_Position = projectionMatrix * modelViewMatrix * vec4(p.xy + middle, 0.0, 1.0);
 }`;
 
 export const LATHE_FRAG = /* glsl */ `
