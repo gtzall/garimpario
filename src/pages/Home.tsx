@@ -15,6 +15,7 @@ import { HangingTag } from "@/components/HangingTag";
 import { Hanger, Piece } from "@/components/Piece";
 import { PriceTag, shortBRL, useOpenPiece } from "@/components/ProductCard";
 import { Seo } from "@/components/Seo";
+import { WindowLight } from "@/components/WindowLight";
 import { Torch } from "@/components/Torch";
 
 const photoName = (p: Product) => p.images[0]?.match(/^\/seed\/([a-z-]+)\.jpg$/)?.[1] ?? "";
@@ -58,7 +59,7 @@ function OnShelf({ p }: { p: Product }) {
         <span data-art className="sticker block origin-bottom transition-transform duration-300 ease-out group-hover:-translate-y-2 group-hover:rotate-[-1.5deg]" style={{ aspectRatio: cut?.kind === "object" ? `${cut.box[2]} / ${cut.box[3]}` : "4 / 5" }}>
           <Piece images={p.images} eager />
         </span>
-        <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 md:-bottom-9"><PriceTag price={p.price} className="text-[15px] md:text-[18px]" /></span>
+        <span className="absolute -bottom-7 left-1/2 -translate-x-1/2 md:-bottom-9"><span className="flutter block"><PriceTag price={p.price} className="text-[15px] md:text-[18px]" /></span></span>
       </Link>
     </li>
   );
@@ -143,16 +144,17 @@ function Wardrobe({ products, loading }: { products: Product[]; loading: boolean
   return (
     <section ref={host} aria-label="O armário" data-cloth={cloth} className="relative flex min-h-[min(calc(100dvh-5.8rem),58rem)] flex-col overflow-hidden [perspective:1600px]">
       {doors && <OpeningDoors />}
+      <WindowLight />
 
       {/* the rail, with room above it for whoever wants to sit there */}
-      <div ref={bar} data-perch="0.9" className="relative z-[5] mt-[68px] h-2.5 bg-night md:mt-[84px] md:h-3" aria-hidden />
+      <div ref={bar} data-perch="0.9" className="rail relative z-[5] mt-[68px] h-2.5 md:mt-[84px] md:h-3" aria-hidden />
 
       <h1 ref={heading} data-behind aria-label="Uma peça de cada." className="display absolute inset-x-0 top-[37%] z-0 whitespace-nowrap px-[4vw] text-[19.4vw] leading-[0.86] tracking-[-0.035em] md:top-[27%] md:px-[3vw] md:text-[min(18.4vw,37dvh)]">
         <span aria-hidden><Loose text="Uma peça" /><span className="block md:text-right"><Loose text="de cada." /></span></span>
       </h1>
 
       <ul ref={rail} className="relative z-10 -mt-[18px] flex snap-x items-start gap-1 overflow-x-auto overflow-y-hidden px-3 pb-4 [scrollbar-width:none] md:-mt-[22px] md:justify-end md:gap-0 md:overflow-visible md:px-[3vw] [&::-webkit-scrollbar]:hidden">
-        {loading && Array.from({ length: 6 }, (_, i) => <li key={i} className="w-[33vw] shrink-0 md:w-[min(14.5%,30dvh)]"><span className="skeleton mx-[16%] mt-12 block aspect-[4/5]" /></li>)}
+        {loading && Array.from({ length: 6 }, (_, i) => <li key={i} className="w-[33vw] shrink-0 md:w-[min(14.5%,30dvh)]"><Hanger className="mx-[4%] mt-1 w-[92%] animate-pulse opacity-60" /></li>)}
         {clothes.map((p, i) => (
           <li key={p.id} className="relative w-[33vw] shrink-0 snap-center md:w-[min(14.5%,30dvh)]">
             <OnHanger p={p} eager={i < 4} />
@@ -237,11 +239,14 @@ function Mirror({ product }: { product: Product }) {
 
 // ---------- the chest of drawers: categories ----------
 
-function Drawer({ category, pieces, wide }: { category: Category; pieces: Product[]; wide: boolean }) {
+const LINING = ["gingham", "floral", "stripes", "gingham"];
+
+function Drawer({ category, pieces, wide, lining }: { category: Category; pieces: Product[]; wide: boolean; lining: string }) {
   const shown = pieces.slice(0, wide ? 6 : 3);
   return (
     <li className={`min-w-0 ${wide ? "md:col-span-2" : ""}`}>
       <Link to={`/arara?categoria=${category.id}`} className="group relative block overflow-hidden pt-[30vw] md:pt-[min(15vw,13rem)]">
+        <span className={`${lining} lining absolute inset-x-[2.5%] bottom-[5rem] top-[38%] md:top-[42%]`} aria-hidden />
         <span className="absolute inset-x-[5%] bottom-[6.6rem] flex items-end justify-around gap-2 md:bottom-[8.4rem]" aria-hidden>
           {shown.map((p, i) => {
             const cut = cutFor(p.images);
@@ -287,7 +292,7 @@ function Drawers({ products, categories }: { products: Product[]; categories: Ca
       <h2 id="gavetas" className="display w-fit text-[15vw] md:text-[min(9vw,9rem)]">Nas gavetas</h2>
       <div data-perch="0.9" className="mt-10 h-5 rounded-t-[4px] bg-night md:-mx-5 md:mt-4" aria-hidden />
       <ul className="grid gap-x-3 gap-y-2 md:grid-cols-2">
-        {filled.map(({ c, pieces }, i) => <Drawer key={c.id} category={c} pieces={pieces} wide={i > 1} />)}
+        {filled.map(({ c, pieces }, i) => <Drawer key={c.id} category={c} pieces={pieces} wide={i > 1} lining={LINING[i % LINING.length]} />)}
       </ul>
     </section>
   );

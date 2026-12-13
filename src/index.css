@@ -109,7 +109,14 @@
   }
 
   .btn {
-    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-[6px] px-6 py-3 text-[16px] font-semibold transition-[transform,background-color,color,box-shadow] duration-200 ease-out active:translate-y-[2px] disabled:pointer-events-none disabled:opacity-55;
+    @apply inline-flex min-h-12 items-center justify-center gap-2 rounded-[6px] px-6 py-3 text-[16px] font-semibold disabled:pointer-events-none disabled:opacity-55;
+    /* a snap fastener: gives under the finger, clicks, and jumps back */
+    transition: transform 320ms cubic-bezier(0.3, 2.1, 0.5, 1), background-color 160ms ease-out, color 160ms ease-out, box-shadow 160ms ease-out;
+  }
+  .btn:active {
+    transform: scale(0.965, 0.9);
+    transition-duration: 50ms;
+    box-shadow: inset 0 0 0 3px rgb(var(--ground)), inset 0 0 0 5px rgb(var(--ink));
   }
   .btn-ink {
     @apply btn bg-ink text-ground hover:shadow-[inset_0_0_0_3px_rgb(var(--blue))];
@@ -122,7 +129,16 @@
   }
 
   .field {
-    @apply panel block min-h-12 w-full rounded-[6px] border-2 border-ink/60 px-3 py-2.5 text-[16px] placeholder:text-ink/65 transition-colors focus:border-ink focus-visible:outline-offset-1;
+    @apply panel block min-h-12 w-full rounded-[6px] border-2 border-ink/60 px-3 py-2.5 text-[16px] placeholder:text-ink/65 focus:border-ink focus-visible:outline-offset-1;
+    /* a thread is pulled under the line that is being written */
+    background-image: repeating-linear-gradient(90deg, #b3261a 0 9px, transparent 9px 15px);
+    background-repeat: no-repeat;
+    background-position: 10px calc(100% - 4px);
+    background-size: 0 2px;
+    transition: background-size 420ms cubic-bezier(0.22, 1, 0.36, 1), border-color 160ms ease-out;
+  }
+  .field:focus {
+    background-size: calc(100% - 20px) 2px;
   }
   .label {
     @apply mb-1.5 block text-[15px] font-semibold;
@@ -134,7 +150,8 @@
   /* cardboard price tag with a punched hole, always on the clean panel colour */
   .tag {
     @apply relative inline-flex items-center whitespace-nowrap bg-panel py-[0.4em] pl-[1.75em] pr-[0.75em] font-type font-bold leading-none text-night;
-    clip-path: polygon(11px 0, 100% 0, 100% 100%, 11px 100%, 0 50%);
+    /* handled card: corners gone soft, edges not quite straight */
+    clip-path: polygon(11px 0, 46% 0.7px, 98% 0, 100% 9%, calc(100% - 0.8px) 52%, 100% 90%, 98.4% 100%, 58% calc(100% - 0.8px), 12px 100%, 1.5px 58%, 0 49%);
   }
   .tag::before {
     content: "";
@@ -257,6 +274,43 @@
 .doors-floor { perspective: 1100px; }
 .doors-floor .leaf { width: 37%; }
 
+/* ---------- materials ---------- */
+
+/* a lacquered tube: light along the top, and scuffs where hangers have slid for years */
+.rail {
+  background:
+    repeating-linear-gradient(90deg, transparent 0 61px, rgb(255 226 200 / 0.16) 61px 63px, transparent 63px 97px, rgb(255 226 200 / 0.1) 97px 104px, transparent 104px 211px),
+    linear-gradient(transparent 14%, rgb(255 226 200 / 0.34) 22% 30%, transparent 46%, rgb(0 0 0 / 0.4) 88%),
+    rgb(var(--night));
+}
+/* woven cloth: the pattern, and threads over and under it */
+.gingham, .stripes, .floral { --weave: repeating-linear-gradient(0deg, rgb(0 0 0 / 0.07) 0 1px, transparent 1px 3px), repeating-linear-gradient(90deg, rgb(255 255 255 / 0.1) 0 1px, transparent 1px 3px); }
+.gingham { background: var(--weave), linear-gradient(90deg, rgb(179 38 26 / 0.62) 50%, transparent 0) 0 0 / 30px 30px, linear-gradient(rgb(179 38 26 / 0.62) 50%, transparent 0) 0 0 / 30px 30px, rgb(var(--panel)); }
+.stripes { background: var(--weave), repeating-linear-gradient(90deg, #1f7f86 0 16px, rgb(var(--panel)) 16px 22px, #f3c648 22px 28px, rgb(var(--panel)) 28px 34px, #1f7f86 34px 36px, rgb(var(--panel)) 36px 42px); }
+.floral { background: var(--weave), url("./assets/floral.svg") 0 0 / 72px 72px, #1f7f86; }
+.lining { border-radius: 5px 5px 0 0; box-shadow: inset 0 14px 18px -6px rgb(var(--night) / 0.6), inset 10px 0 14px -8px rgb(var(--night) / 0.5), inset -10px 0 14px -8px rgb(var(--night) / 0.5), 0 0 0 7px rgb(var(--night)); }
+html[data-light="off"] :is(.gingham, .stripes, .floral) { filter: brightness(0.55) saturate(0.8); }
+
+/* ---------- the search drawer ---------- */
+
+.drawer { position: absolute; inset: calc(100% + 3px) 0 auto; overflow: hidden; padding-bottom: 26px; pointer-events: none; visibility: hidden; transition: visibility 0s 320ms; }
+.drawer-box { transform: translateY(calc(-100% - 8px)); transition: transform 320ms cubic-bezier(0.5, 0, 0.7, 0.4); filter: drop-shadow(0 12px 9px rgb(var(--night) / 0.4)); }
+.drawer-lining { box-shadow: inset 0 20px 20px -10px rgb(var(--night) / 0.75); }
+.drawer-front { display: flex; justify-content: space-around; padding-inline: 18%; height: 34px; background: repeating-linear-gradient(90deg, rgb(255 190 150 / 0.06) 0 2px, transparent 2px 9px, rgb(0 0 0 / 0.2) 9px 10px, transparent 10px 23px), linear-gradient(rgb(255 220 190 / 0.22) 0 2px, transparent 3px 80%, rgb(0 0 0 / 0.5)), rgb(59 16 41); }
+.drawer-front i { width: 24px; height: 24px; margin-top: 5px; border-radius: 50%; background: radial-gradient(circle at 36% 28%, #ffeab9, #d9a44a 42%, #7a5218 82%); box-shadow: 0 4px 5px rgb(0 0 0 / 0.5); }
+.drawer[data-open="true"] { visibility: visible; transition-delay: 0s; }
+.drawer[data-open="true"] .drawer-box { pointer-events: auto; transform: none; transition: transform 520ms cubic-bezier(0.25, 1.28, 0.45, 1); }
+
+/* ---------- daylight in the open wardrobe ---------- */
+
+.daylight { position: absolute; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; mix-blend-mode: soft-light; }
+.daylight-panes { position: absolute; left: 14%; top: -22%; display: grid; width: 46%; height: 128%; grid-template: 1fr 1fr / 1fr 1fr; gap: 34px 26px; transform: skewX(-19deg); will-change: transform; filter: blur(13px); opacity: 0.5; }
+.daylight-panes i { background: linear-gradient(160deg, #fff6df, #ffe1a6); }
+.daylight-branch { position: absolute; left: 24%; top: -12%; width: 52%; transform-origin: 100% 8%; will-change: transform; filter: blur(8px); opacity: 0.42; }
+/* a phone does not pay for blending the whole first screen on every frame */
+@media (max-width: 767px) { .daylight { mix-blend-mode: normal; opacity: 0.42; } }
+html[data-light="off"] .daylight { display: none; }
+
 /* ---------- cloth edges: a block of colour ends in loose threads, not in a ruled line ---------- */
 
 .fray-top::before, .fray-bottom::after {
@@ -346,6 +400,9 @@ html[data-light="off"] .receipt-paper { --paper: 186 190 190; }
 @keyframes roll { from { transform: none; } to { transform: translateY(-19px); } }
 .roll-down { animation: unroll 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @keyframes unroll { from { transform: translateY(-19px); } to { transform: none; } }
+
+.heart-seam { animation: seam 420ms ease-out both; }
+@keyframes seam { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0 0 -10% 0); } }
 
 .bump { animation: bump 420ms cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes bump {

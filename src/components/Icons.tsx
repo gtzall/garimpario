@@ -46,5 +46,5 @@ export const IconSearch = (p: P) => (
   <svg {...base(p)}><circle cx="10.5" cy="10.3" r="5.9" /><path d="M15 14.8l5.4 5.5" /></svg>
 );
 export const IconHeart = ({ filled, ...p }: P & { filled?: boolean }) => (
-  <svg {...base(p)}><path d="M12 20.2C5.5 15.6 3.6 12.4 3.8 9.2 4 6.3 6.2 4.6 8.4 4.700c1.7.1 3 1.1 3.7 2.7.6-1.6 2-2.6 3.7-2.6 2.5 0 4.5 2 4.4 4.7-.1 3.1-2.3 6.3-8.2 10.700z" fill={filled ? "currentColor" : "none"} /></svg>
+  <svg {...base(p)}><path d="M12 20.2C5.5 15.6 3.6 12.4 3.8 9.2 4 6.3 6.2 4.6 8.4 4.700c1.7.1 3 1.1 3.7 2.7.6-1.6 2-2.6 3.7-2.6 2.5 0 4.5 2 4.4 4.7-.1 3.1-2.3 6.3-8.2 10.700z" fill={filled ? "currentColor" : "none"} />{filled && <path className="heart-seam" transform="translate(3.1 2.9) scale(.742)" strokeWidth="1.9" strokeDasharray="2.5 2.6" stroke="rgb(var(--ground))" d="M12 20.2C5.5 15.6 3.6 12.4 3.8 9.2 4 6.3 6.2 4.6 8.4 4.7c1.7.1 3 1.1 3.7 2.7.6-1.6 2-2.6 3.7-2.6 2.5 0 4.5 2 4.4 4.7-.1 3.1-2.3 6.3-8.2 10.7z" />}</svg>
 );

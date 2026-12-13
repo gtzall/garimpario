@@ -111,7 +111,7 @@ export default function Catalog() {
       </div>
 
       {/* the rail carries the size dividers */}
-      <div data-perch="0.97" className="h-3 bg-night" aria-hidden />
+      <div data-perch="0.97" className="rail h-3" aria-hidden />
       <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${sized ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`} {...(sized ? {} : { inert: "" })}>
         <div className={`min-h-0 ${sized ? "" : "overflow-hidden"}`}>
           <div className="container flex items-start gap-3 md:gap-5" role="group" aria-label="Tamanho da roupa">

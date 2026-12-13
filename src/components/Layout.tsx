@@ -10,6 +10,7 @@ import { IconBag, IconClose, IconHeart, IconMenu, IconSearch, IconUser } from ".
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { ClosingDoors } from "./Doors";
 import { Lamp } from "./Lamp";
+import { SearchDrawer } from "./SearchDrawer";
 import { Traca } from "./Traca";
 import { TracaFigure } from "./TracaFigure";
 
@@ -88,12 +89,16 @@ function CallTraca({ className = "", children }: { className?: string; children?
 
 function Header() {
   const [open, setOpen] = useState(false);
+  const [searching, setSearching] = useState(false);
   const { pathname, search } = useLocation();
   const { data } = useCatalog();
   const categories = data?.categories ?? [];
   const current = new URLSearchParams(search).get("categoria");
   const menu = useRef<HTMLDivElement>(null);
-  useEffect(() => setOpen(false), [pathname, search]);
+  useEffect(() => {
+    setOpen(false);
+    setSearching(false);
+  }, [pathname, search]);
   useFocusTrap(open, menu, () => setOpen(false));
 
   const link = (active: boolean) => `flex min-h-11 items-center text-[16px] font-semibold underline-offset-[7px] decoration-[3px] ${active ? "underline" : "hover:underline"}`;
@@ -114,7 +119,7 @@ function Header() {
           </nav>
           <div className="flex items-center md:gap-0.5">
             <CallTraca className={iconLink} />
-            <Link to="/arara#buscar" className={`${iconLink} max-[359px]:hidden`} aria-label="Buscar peça"><IconSearch /></Link>
+            <button type="button" className={`${iconLink} max-[359px]:hidden`} aria-label={searching ? "Fechar a busca" : "Buscar peça"} aria-expanded={searching} aria-controls="gaveta-busca" onClick={() => setSearching(!searching)}>{searching ? <IconClose /> : <IconSearch />}</button>
             <FavoritesLink className="hidden md:inline-flex" />
             <Link to="/minha-conta" className={`${iconLink} hidden md:inline-flex`} aria-label="Minha conta"><IconUser /></Link>
             <BagLink />
@@ -123,6 +128,7 @@ function Header() {
             </button>
           </div>
         </div>
+        <SearchDrawer open={searching} onClose={() => setSearching(false)} />
       </header>
 
       {open && (
