@@ -100,7 +100,7 @@ export default function Catalog() {
       </div>
 
       {/* the rail carries the size dividers */}
-      <div data-perch="0.93" className="h-3 bg-night" aria-hidden />
+      <div data-perch="0.97" className="h-3 bg-night" aria-hidden />
       {sized && (
         <div className="container flex items-start gap-3 md:gap-5" role="group" aria-label="Tamanho da roupa">
           {SIZES.map((s) => <SizeRing key={s} size={s} on={size === s} onClick={() => set("tamanho", size === s ? "" : s)} />)}

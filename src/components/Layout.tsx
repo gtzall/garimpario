@@ -71,8 +71,8 @@ function Header() {
   return (
     <>
       <header className="sticky top-0 z-40 border-b-[3px] border-ink bg-ground transition-colors duration-500">
-        <div className="container flex h-[61px] items-center justify-between gap-6">
-          <Link to="/" className="flex min-h-11 items-center text-[28px] md:text-[31px]" aria-label="Garimpário, início">
+        <div className="container flex h-[61px] items-center justify-between gap-1 md:gap-6">
+          <Link to="/" className="flex min-h-11 items-center text-[24px] min-[360px]:text-[26px] md:text-[31px]" aria-label="Garimpário, início">
             <Wordmark />
           </Link>
           <nav aria-label="Principal" className="hidden items-center gap-7 lg:flex">
@@ -83,7 +83,7 @@ function Header() {
               </Link>
             ))}
           </nav>
-          <div className="flex items-center gap-0.5">
+          <div className="flex items-center md:gap-0.5">
             <CallTraca className={iconLink} />
             <Link to="/arara#buscar" className={`${iconLink} max-[359px]:hidden`} aria-label="Buscar peça"><IconSearch /></Link>
             <FavoritesLink className="hidden md:inline-flex" />
@@ -99,7 +99,7 @@ function Header() {
       {open && (
         <div ref={menu} className="night fixed inset-0 z-50 flex min-h-dvh flex-col overflow-y-auto lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <div className="container flex h-16 shrink-0 items-center justify-between">
-            <Wordmark className="text-[28px]" />
+            <Wordmark className="text-[26px]" />
             <button className={iconLink} onClick={() => setOpen(false)} aria-label="Fechar menu"><IconClose /></button>
           </div>
           <nav aria-label="Menu" className="container flex flex-1 flex-col pb-8 pt-4">
@@ -107,6 +107,7 @@ function Header() {
               <Link key={n.to} to={n.to} className="display flex min-h-[3.4rem] items-center text-[clamp(2.4rem,12.5vw,4.5rem)] text-tangerine">{n.label}</Link>
             ))}
             <div className="mt-auto flex flex-wrap gap-x-6 pt-8">
+              <Link to="/arara#buscar" className="btn-quiet">Buscar</Link>
               <Link to="/favoritas" className="btn-quiet">Favoritas</Link>
               <Link to="/sacola" className="btn-quiet">Sacola</Link>
               <Link to="/minha-conta" className="btn-quiet">Minha conta</Link>

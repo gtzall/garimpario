@@ -1,13 +1,13 @@
 # Garimpário
 
-Brechó online de demonstração (projeto de portfólio): arara com peças únicas, sacola por usuário, pedido pago por PIX, garimpo guiado em formato de vídeo e um bastidor para o administrador.
+Brechó online de demonstração (projeto de portfólio): arara com peças únicas, sacola por usuário, pedido pago por PIX com peças reservadas por 2 horas, e um bastidor para o administrador. A Traça, uma mariposa feita de retalhos, é a mascote: pousa nas bordas da página, comenta o que está na tela e some com um toque.
 
 Site: https://brecho-brown.vercel.app
 
 ## Stack
 
-- React 18, TypeScript, Vite, Tailwind, framer-motion, TanStack Query
-- three.js com @react-three/fiber (etiqueta 3D da home, carregada sob demanda)
+- React 18, TypeScript, Vite, Tailwind, TanStack Query
+- Animação e etiqueta 3D só com CSS e SVG
 - Uma função Vercel em `api/index.ts` (assinatura `fetch`) que roteia toda a API de `server/app.ts`
 - Vercel Blob privado como banco chave/valor; contas, sacolas, pedidos e admin são criptografados com AES-256-GCM antes do upload
 - Vitest
@@ -18,9 +18,21 @@ Site: https://brecho-brown.vercel.app
 npm install
 npm run dev        # http://localhost:5181, a API roda no mesmo servidor
 npm run verify     # typecheck, lint, testes e build
+npm run preview    # o build final com os cabeçalhos de segurança de vercel.json
 ```
 
 Sem `BLOB_READ_WRITE_TOKEN`, a API grava em `.data/` (ignorado pelo git). O catálogo de teste é criado sozinho na primeira requisição. A primeira visita a `/admin` cria o único administrador; depois disso a tela de criação fecha.
+
+## Como a reserva funciona
+
+Sacola não reserva. Fechar o pedido guarda as peças por 2 horas; sem PIX confirmado, elas voltam para a arara. Cada conta pode ter no máximo 2 pedidos em aberto e 4 peças guardadas. Quem marca o pedido como pago é o administrador, depois de conferir o banco.
+
+## Imagens e fontes
+
+- `public/seed/mesa.jpg` é a única foto do projeto. Já estava no repositório (commit f1d6614), parece gerada por IA e não tem origem nem licença registradas. Troque antes de qualquer uso comercial.
+- As outras imagens em `public/seed/` são recortes e montagens feitos a partir dessa foto, com as silhuetas de `src/lib/cutouts.ts` e `src/components/Piece.tsx`. Não são fotos de peças reais.
+- A Traça, os ícones, o favicon e a imagem de compartilhamento foram desenhados para o projeto.
+- Caprasimo, Literata e Courier Prime vêm do pacote `@fontsource` (licença SIL Open Font) e são servidas pelo próprio site.
 
 ## Estrutura
 
@@ -29,5 +41,5 @@ api/index.ts       entrada da função na Vercel
 server/            rotas, criptografia, store (Blob ou .data/), seed
 shared/            tipos, total da sacola, gerador do PIX copia e cola
 src/pages/         telas
-src/components/    layout, card, etiqueta 3D, ícones
+src/components/    layout, card, recortes das peças, Traça, ícones
 ```
