@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { CONDITION_LABEL, formatBRL, type Product } from "@shared/types";
 import { useCart, useCartMutations, useCatalog, useMe } from "@/lib/api";
 import { cutFor } from "@/lib/cutouts";
 import { LINES, productLine } from "@/lib/traca";
-import { tracaCarries, useTracaLine } from "@/lib/tracaStore";
+import { tellTraca, tracaCarries, useTracaLine } from "@/lib/tracaStore";
 import { useItemTint } from "@/lib/useItemTint";
 import { Piece } from "@/components/Piece";
 import { FavoriteButton, PriceTag, ProductCard } from "@/components/ProductCard";
@@ -52,6 +52,7 @@ function Details({ product }: { product: Product }) {
   // the cutout is the same art as the first picture, only larger and loose on the page
   const views = cut ? [null, ...product.images.slice(1)] : product.images;
   const [shown, setShown] = useState(0);
+  const stage = useRef<HTMLDivElement>(null);
   useItemTint(product.images[0]);
   useTracaLine(productLine(product));
 
@@ -66,10 +67,14 @@ function Details({ product }: { product: Product }) {
     if (!me.data?.user) return navigate(`/entrar?volta=${encodeURIComponent(`/peca/${product.id}`)}`);
     add.mutate(product.id, {
       onSuccess: () => {
-        tracaCarries(product.images, LINES.added);
+        const r = stage.current?.getBoundingClientRect();
+        tracaCarries(r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null, LINES.added);
         toast.success("Tá na sacola.", { description: "A peça segue na arara até você fechar o pedido.", action: { label: "Ver sacola", onClick: () => navigate("/sacola") } });
       },
-      onError: (e) => toast.error(e.message),
+      onError: (e) => {
+        tellTraca({ type: "error", line: LINES.error });
+        toast.error(e.message);
+      },
     });
   };
 
@@ -119,7 +124,7 @@ function Details({ product }: { product: Product }) {
 
       <div className="container mt-2 grid gap-x-10 md:grid-cols-12">
         <div className="md:col-span-7 md:-ml-[3vw]">
-          <div className={`relative flex items-center justify-center ${view ? "aspect-[4/3] md:aspect-auto md:h-[min(72dvh,46rem)]" : cut?.kind === "cloth" ? "h-[108vw] max-h-[70dvh] md:h-[min(80dvh,50rem)] md:max-h-none" : "h-[78vw] md:h-[min(72dvh,46rem)]"}`}>
+          <div ref={stage} className={`relative flex items-center justify-center ${view ? "aspect-[4/3] md:aspect-auto md:h-[min(72dvh,46rem)]" : cut?.kind === "cloth" ? "h-[108vw] max-h-[70dvh] md:h-[min(80dvh,50rem)] md:max-h-none" : "h-[78vw] md:h-[min(72dvh,46rem)]"}`}>
             <div className={`h-full w-full [view-transition-name:piece] ${view ? "py-4 md:pl-[3vw]" : "sticker"} ${sold ? "opacity-60 grayscale" : ""}`}>
               {view ? (
                 <img src={view} alt={`${product.title}, foto ${product.images.indexOf(view) + 1}`} className="h-full w-full border-[8px] border-panel object-cover" />

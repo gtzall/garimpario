@@ -9,7 +9,7 @@ import { IconTrash } from "@/components/Icons";
 import { Piece } from "@/components/Piece";
 import { PriceTag } from "@/components/ProductCard";
 import { LINES } from "@/lib/traca";
-import { useTracaLine } from "@/lib/tracaStore";
+import { tellTraca, useTracaLine } from "@/lib/tracaStore";
 
 export default function CartPage() {
   const me = useMe();
@@ -19,7 +19,10 @@ export default function CartPage() {
   const qc = useQueryClient();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-  useTracaLine(cart.data?.items.length ? LINES.cartFull : LINES.cartEmpty, Boolean(cart.data));
+  // decided once, when the bag opens: what happens in it afterwards has its own lines
+  const [opened, setOpened] = useState<string | null>(null);
+  if (cart.data && !opened) setOpened(cart.data.items.length ? LINES.cartFull : LINES.cartEmpty);
+  useTracaLine(opened, Boolean(opened));
 
   if (me.isLoading) return <div className="container min-h-dvh pt-16"><div className="skeleton h-16 w-2/3" /></div>;
   if (!me.data?.user) return <Navigate to="/entrar?volta=/sacola" replace />;
@@ -38,8 +41,9 @@ export default function CartPage() {
         json: { name: String(f.get("name")), phone: String(f.get("phone")), address: String(f.get("address")) },
       });
       await qc.invalidateQueries();
-      navigate(`/pedido/${order.id}`);
+      navigate(`/pedido/${order.id}`, { state: { fresh: true } });
     } catch (err) {
+      tellTraca({ type: "error", line: LINES.error });
       setError((err as Error).message);
       qc.invalidateQueries({ queryKey: ["cart"] });
     } finally {
@@ -86,7 +90,7 @@ export default function CartPage() {
                     className="inline-flex h-11 w-11 items-center justify-center self-start text-ink/80 hover:text-alert"
                     aria-label={`Tirar ${product.title} da sacola`}
                     disabled={remove.isPending}
-                    onClick={() => remove.mutate(product.id, { onError: (e) => toast.error(e.message) })}
+                    onClick={() => remove.mutate(product.id, { onSuccess: () => tellTraca({ type: "removed", line: LINES.removed }), onError: (e) => toast.error(e.message) })}
                   >
                     <IconTrash />
                   </button>

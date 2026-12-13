@@ -1,12 +1,12 @@
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Link, Navigate, useParams } from "react-router-dom";
+import { Link, Navigate, useLocation, useParams } from "react-router-dom";
 import QRCode from "qrcode";
 import { toast } from "sonner";
 import { ORDER_STATUS_LABEL, formatBRL } from "@shared/types";
 import { ApiError, api, useMe, useOrder } from "@/lib/api";
 import { LINES } from "@/lib/traca";
-import { useTracaLine } from "@/lib/tracaStore";
+import { tellTraca, useTracaLine } from "@/lib/tracaStore";
 import { Seo } from "@/components/Seo";
 import { IconCopy } from "@/components/Icons";
 
@@ -49,7 +49,12 @@ export default function OrderPage() {
   const qc = useQueryClient();
   const [asking, setAsking] = useState(false);
   const status = order.data?.status;
-  useTracaLine(status === "aguardando" ? LINES.orderWaiting : status === "pago" ? LINES.orderPaid : null, Boolean(status));
+  const fresh = (useLocation().state as { fresh?: boolean } | null)?.fresh === true;
+  useTracaLine(fresh ? null : status === "aguardando" ? LINES.orderWaiting : status === "pago" ? LINES.orderPaid : null, Boolean(status));
+  const printed = fresh && Boolean(status);
+  useEffect(() => {
+    if (printed) tellTraca({ type: "orderDone", line: LINES.orderDone });
+  }, [printed]);
 
   const giveUp = async () => {
     try {

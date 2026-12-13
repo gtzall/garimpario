@@ -2,7 +2,7 @@
 // what she is doing (state machine), what she says, and where she may land.
 import type { Product } from "@shared/types";
 
-export type TracaName = "arrive" | "greet" | "perch" | "look" | "point" | "sleep" | "startled" | "carry" | "sad" | "dismissed";
+export type TracaName = "arrive" | "greet" | "perch" | "look" | "point" | "sleep" | "startled" | "carry" | "giveBack" | "stitch" | "search" | "sad" | "lamp" | "receipt" | "dismissed";
 
 export interface TracaState {
   name: TracaName;
@@ -21,13 +21,23 @@ export type TracaEvent =
   | { type: "spook" }
   | { type: "point"; line: string }
   | { type: "added"; line: string }
+  | { type: "removed"; line: string } // a piece left the bag
+  | { type: "favorite"; line: string | null }
+  | { type: "error"; line: string }
+  | { type: "orderDone"; line: string }
+  | { type: "lamp" } // somebody pulled the cord
   | { type: "noResults"; line: string }
   | { type: "results" }
   | { type: "dismiss" }
   | { type: "recall"; line: string };
 
-/** States that end by themselves, in ms. */
-export const TIMED: Partial<Record<TracaName, number>> = { greet: 6500, point: 5500, startled: 700, carry: 3200 };
+/** States that end by themselves, in ms. A line always gets time to be read. */
+export const TIMED: Partial<Record<TracaName, number>> = { greet: 6500, point: 5500, startled: 800, carry: 3200, giveBack: 2600, stitch: 1900, search: 2600, lamp: 4200, receipt: 5200 };
+
+export const timeOf = (s: TracaState) => {
+  const ms = TIMED[s.name];
+  return ms && s.line ? Math.max(ms, 3200) : ms;
+};
 
 const go = (name: TracaName, line: string | null = null): TracaState => ({ name, line });
 
@@ -43,6 +53,8 @@ export function tracaReducer(s: TracaState, e: TracaEvent): TracaState {
     case "landed":
       return s.name === "arrive" ? go(s.line ? "greet" : "perch", s.line) : s;
     case "settled":
+      // the lantern found nothing: now she is sorry about it
+      if (s.name === "search") return go("sad", s.line);
       return TIMED[s.name] ? go("perch") : s;
     case "near":
       if (s.name === "sleep") return go("startled");
@@ -59,10 +71,21 @@ export function tracaReducer(s: TracaState, e: TracaEvent): TracaState {
       return s.name === "perch" || s.name === "look" || s.name === "greet" ? go("point", e.line) : s;
     case "added":
       return go("carry", e.line);
+    case "removed":
+      return go("giveBack", e.line);
+    case "favorite":
+      return s.name === "carry" || s.name === "arrive" ? s : go("stitch", e.line);
+    case "error":
+      return go("startled", e.line);
+    case "orderDone":
+      return go("receipt", e.line);
+    case "lamp":
+      return go("lamp");
     case "noResults":
-      return go("sad", e.line);
+      // still the same empty search: no need to look again
+      return s.name === "sad" ? go("sad", e.line) : go("search", e.line);
     case "results":
-      return s.name === "sad" ? go("perch") : s;
+      return s.name === "sad" || s.name === "search" ? go("perch") : s;
   }
 }
 
@@ -104,6 +127,10 @@ export const LINES = {
   drawers: "Cada gaveta é uma categoria. A etiqueta diz quanto tem dentro.",
   recall: "Voltei. Estava no bolso do casaco.",
   added: "Levei pra sacola. Inteirinha, pode conferir.",
+  removed: "Devolvi pra arara. Sem ressentimento.",
+  favorite: "Ponto dado. Fica guardada neste navegador.",
+  error: "Opa. Isso não fui eu.",
+  orderDone: "Nota tirada. Agora falta só o PIX.",
   cartEmpty: "Sacola vazia. Nem um fiapo.",
   cartFull: "Sacola não reserva. Quem fecha primeiro, leva.",
   favoritesEmpty: "Toque no coração de uma peça e ela aparece aqui.",

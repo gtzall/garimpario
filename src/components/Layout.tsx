@@ -6,7 +6,8 @@ import { LINES } from "@/lib/traca";
 import { tellTraca, useTracaState } from "@/lib/tracaStore";
 import { IconBag, IconClose, IconHeart, IconMenu, IconSearch, IconUser } from "./Icons";
 import { useFocusTrap } from "@/lib/useFocusTrap";
-import { Traca, TracaFigure } from "./Traca";
+import { Traca } from "./Traca";
+import { TracaFigure } from "./TracaFigure";
 
 export function Wordmark({ className = "" }: { className?: string }) {
   return <span className={`font-display lowercase leading-none tracking-[-0.02em] ${className}`}>garimpário</span>;

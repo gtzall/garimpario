@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Product } from "@shared/types";
-import { LINES, freeSpot, initialTraca, noResultsLine, productLine, rememberDismissed, tracaReducer, wasDismissed, type TracaEvent, type TracaState } from "./traca";
+import { LINES, freeSpot, initialTraca, noResultsLine, productLine, rememberDismissed, timeOf, tracaReducer, wasDismissed, type TracaEvent, type TracaState } from "./traca";
 
 const run = (from: TracaState, ...events: TracaEvent[]) => events.reduce(tracaReducer, from);
 const perch: TracaState = { name: "perch", line: null };
@@ -38,9 +38,33 @@ describe("Traça state machine", () => {
   });
 
   it("stays sad until the search finds something", () => {
-    const sad = tracaReducer(perch, { type: "noResults", line: LINES.noResults });
+    const looking = tracaReducer(perch, { type: "noResults", line: LINES.noResults });
+    expect(looking).toEqual({ name: "search", line: LINES.noResults });
+    expect(tracaReducer(looking, { type: "results" }).name).toBe("perch");
+    const sad = tracaReducer(looking, { type: "settled" });
     expect(run(sad, { type: "settled" }, { type: "near" }, { type: "idle" }).name).toBe("sad");
     expect(tracaReducer(sad, { type: "results" }).name).toBe("perch");
+  });
+
+  it("reacts to what happens in the shop, then goes back to her edge", () => {
+    const events: [TracaEvent, string][] = [
+      [{ type: "removed", line: "x" }, "giveBack"], [{ type: "favorite", line: null }, "stitch"], [{ type: "error", line: "x" }, "startled"],
+      [{ type: "orderDone", line: "x" }, "receipt"], [{ type: "lamp" }, "lamp"],
+    ];
+    for (const [event, name] of events) {
+      const s = tracaReducer(perch, event);
+      expect(s.name).toBe(name);
+      expect(timeOf(s)).toBeGreaterThan(0);
+      expect(tracaReducer(s, { type: "settled" }).name).toBe("perch");
+    }
+    // a heart tapped in mid flight does not drop the piece she carries
+    expect(tracaReducer({ name: "carry", line: null }, { type: "favorite", line: null }).name).toBe("carry");
+  });
+
+  it("gives a spoken line time to be read", () => {
+    expect(timeOf({ name: "startled", line: null })).toBe(800);
+    expect(timeOf({ name: "startled", line: "x" })).toBe(3200);
+    expect(timeOf(perch)).toBeUndefined();
   });
 
   it("ignores everything while dismissed, except being called back", () => {

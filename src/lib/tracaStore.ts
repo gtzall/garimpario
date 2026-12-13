@@ -3,7 +3,7 @@ import { initialTraca, rememberDismissed, tracaReducer, type TracaEvent, type Tr
 
 const storage = () => window.localStorage;
 let state: TracaState | null = null;
-let cargo: string[] = [];
+let cargo: { x: number; y: number } | null = null;
 const spoken = new Set<string>();
 const listeners = new Set<() => void>();
 
@@ -17,9 +17,9 @@ export function tellTraca(e: TracaEvent) {
   listeners.forEach((l) => l());
 }
 
-/** A piece went into the bag: she carries it there herself. */
-export function tracaCarries(images: string[], line: string) {
-  cargo = images;
+/** A piece went into the bag: she pulls a thread from where it hung (client coordinates) to the bag. */
+export function tracaCarries(from: { x: number; y: number } | null, line: string) {
+  cargo = from;
   tellTraca({ type: "added", line });
 }
 export const tracaCargo = () => cargo;
@@ -30,12 +30,17 @@ function subscribe(l: () => void) {
 }
 export const useTracaState = () => useSyncExternalStore(subscribe, read);
 
+/** The line the first time, silence after that. */
+export function sayOnce(line: string): string | null {
+  if (spoken.has(line)) return null;
+  spoken.add(line);
+  return line;
+}
+
 /** Each page says once what it is about. The same line is never repeated in a visit. */
 export function useTracaLine(line: string | null, ready = true) {
   useEffect(() => {
     if (!ready) return;
-    const fresh = line && !spoken.has(line) ? line : null;
-    if (fresh) spoken.add(fresh);
-    tellTraca({ type: "page", line: fresh });
+    tellTraca({ type: "page", line: line && sayOnce(line) });
   }, [line, ready]);
 }
