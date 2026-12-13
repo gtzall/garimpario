@@ -561,7 +561,7 @@ export function Traca() {
   return (
     <>
       <p className="sr-only" aria-live="polite">{line ? `Traça diz: ${line}` : ""}</p>
-      <div ref={root} className={`pointer-events-none absolute left-0 top-0 h-0 w-full ${s.name === "carry" ? "z-50" : "z-30"}`}>
+      <div ref={root} data-lights className={`pointer-events-none absolute left-0 top-0 h-0 w-full ${s.name === "carry" ? "z-50" : "z-30"}`}>
         {!gone && (
           <>
             <svg className="absolute left-0 top-0 h-px w-px overflow-visible" aria-hidden><path ref={thread} fill="none" stroke="#b3261a" strokeWidth="2.6" strokeLinecap="round" /></svg>

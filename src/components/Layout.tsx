@@ -3,7 +3,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import { useCart, useCatalog, useMe } from "@/lib/api";
 import { useFavorites } from "@/lib/favorites";
 import { weighBag, whenLanded } from "@/lib/fold";
-import { useLights } from "@/lib/lights";
+import { useLights, useRegionLights } from "@/lib/lights";
 import { LINES } from "@/lib/traca";
 import { tellTraca, useTracaState } from "@/lib/tracaStore";
 import { IconBag, IconClose, IconHeart, IconMenu, IconSearch, IconUser } from "./Icons";
@@ -104,7 +104,7 @@ function Header() {
   const link = (active: boolean) => `flex min-h-11 items-center text-[16px] font-semibold underline-offset-[7px] decoration-[3px] ${active ? "underline" : "hover:underline"}`;
   return (
     <>
-      <header className="sticky top-0 z-40 border-b-[3px] border-ink bg-ground transition-colors duration-500">
+      <header data-lights className="sticky top-0 z-40 border-b-[3px] border-ink bg-ground transition-colors duration-500">
         <div className="container flex h-[61px] items-center justify-between gap-1 md:gap-6">
           <Link to="/" className="flex min-h-11 items-center text-[24px] min-[360px]:text-[26px] md:text-[31px]" aria-label="Garimpário, início">
             <Wordmark />
@@ -132,7 +132,7 @@ function Header() {
       </header>
 
       {open && (
-        <div ref={menu} className="night fixed inset-0 z-50 flex min-h-dvh flex-col overflow-y-auto overscroll-contain lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+        <div ref={menu} data-lights className="night fixed inset-0 z-50 flex min-h-dvh flex-col overflow-y-auto overscroll-contain lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <div className="container flex h-16 shrink-0 items-center justify-between">
             <Wordmark className="text-[26px]" />
             <button className={iconLink} onClick={() => setOpen(false)} aria-label="Fechar menu"><IconClose /></button>
@@ -204,7 +204,7 @@ function WardrobeFloor() {
 function Footer() {
   const link = "inline-flex min-h-11 items-center underline-offset-4 hover:underline";
   return (
-    <footer className="fray-top night relative mt-24">
+    <footer data-lights className="fray-top night relative mt-24">
       <WardrobeFloor />
       <div className="container grid gap-x-12 gap-y-6 pb-10 pt-8 text-[16px] md:grid-cols-[minmax(0,30rem)_1fr]">
         <p>
@@ -225,13 +225,14 @@ function Footer() {
 }
 
 export default function Layout({ children }: { children: ReactNode }) {
+  useRegionLights();
   const { pathname } = useLocation();
   return (
     <div className="relative flex min-h-dvh flex-col overflow-x-clip">
       <a href="#conteudo" className="skip-link">Pular para o conteúdo</a>
-      <p className="night py-1.5 text-center text-[14px] leading-tight">Loja de demonstração: peças e pedidos são de teste.</p>
+      <p data-lights className="night py-1.5 text-center text-[14px] leading-tight">Loja de demonstração: peças e pedidos são de teste.</p>
       <Header />
-      <main id="conteudo" tabIndex={-1} className="flex-1 outline-none">
+      <main data-lights id="conteudo" tabIndex={-1} className="flex-1 outline-none">
         {children}
       </main>
       <Footer />

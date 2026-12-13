@@ -3,7 +3,8 @@
 @tailwind utilities;
 
 @layer base {
-  :root {
+  /* "on" is written out as well: while the light spreads, a lit part can stand inside a dark page */
+  :root, [data-light="on"] {
     /* lacquered tangerine, the night outside, moonlight, the clean panel behind a piece */
     --tangerine: 244 112 31;
     --night: 38 10 28;
@@ -14,11 +15,17 @@
     --ground: var(--tint, var(--tangerine));
     --ink: var(--tint-ink, var(--night));
     --alert: 38 10 28;
+    --alert-panel: 158 28 16;
+    --lit: 1;
+    --vivid: 1;
+    --paper: 250 247 238;
+  }
+  :root {
     color-scheme: light;
   }
 
   /* Somebody pulled the cord: lib/lights.ts. The same colours, seen by what comes in through the crack of the door. */
-  html[data-light="off"] {
+  [data-light="off"] {
     --tangerine: 222 104 38;
     --night: 15 3 11;
     --blue: 126 162 182;
@@ -26,7 +33,17 @@
     --ground: 46 14 34;
     --ink: 255 226 200;
     --alert: 255 176 140;
-    color-scheme: dark;
+    --alert-panel: 112 12 8;
+    --lit: 0.6;
+    --vivid: 0.8;
+    --paper: 186 190 190;
+  }
+  [data-light] {
+    color: rgb(var(--ink));
+  }
+  /* the body only lends its ground: its colours would reach every element at once */
+  body[data-ground="off"] {
+    background: rgb(46 14 34);
   }
 
   a, button, label, select, input, summary {
@@ -44,7 +61,6 @@
     /* --bed is the old colour while lib/dye.ts soaks the new one in */
     background: rgb(var(--bed, var(--ground)));
     font-optical-sizing: auto;
-    transition: color 120ms ease-out;
   }
 
   h1, h2, h3 {
@@ -85,7 +101,7 @@
   .panel {
     --ground: var(--panel);
     --ink: var(--night);
-    --alert: 158 28 16;
+    --alert: var(--alert-panel);
     @apply bg-ground text-ink;
   }
   .night {
@@ -190,13 +206,7 @@
   }
 
   .sticker {
-    filter: drop-shadow(0 10px 7px rgb(var(--night) / 0.3));
-  }
-  html[data-light="off"] .sticker {
-    filter: brightness(0.6) saturate(0.8) drop-shadow(0 10px 7px rgb(var(--night) / 0.5));
-  }
-  html[data-light="off"] .panel {
-    --alert: 112 12 8;
+    filter: brightness(var(--lit)) saturate(var(--vivid)) drop-shadow(0 10px 7px rgb(var(--night) / 0.34));
   }
 }
 
@@ -301,7 +311,7 @@
 .stripes { background: var(--weave), repeating-linear-gradient(90deg, #1f7f86 0 16px, rgb(var(--panel)) 16px 22px, #f3c648 22px 28px, rgb(var(--panel)) 28px 34px, #1f7f86 34px 36px, rgb(var(--panel)) 36px 42px); }
 .floral { background: var(--weave), url("./assets/floral.svg") 0 0 / 72px 72px, #1f7f86; }
 .lining { border-radius: 5px 5px 0 0; box-shadow: inset 0 14px 18px -6px rgb(var(--night) / 0.6), inset 10px 0 14px -8px rgb(var(--night) / 0.5), inset -10px 0 14px -8px rgb(var(--night) / 0.5), 0 0 0 7px rgb(var(--night)); }
-html[data-light="off"] :is(.gingham, .stripes, .floral) { filter: brightness(0.55) saturate(0.8); }
+:is(.gingham, .stripes, .floral) { filter: brightness(var(--lit)) saturate(var(--vivid)); }
 
 /* ---------- the search drawer ---------- */
 
@@ -316,12 +326,13 @@ html[data-light="off"] :is(.gingham, .stripes, .floral) { filter: brightness(0.5
 /* ---------- daylight in the open wardrobe ---------- */
 
 .daylight { position: absolute; inset: 0; z-index: 4; overflow: hidden; pointer-events: none; mix-blend-mode: soft-light; }
-.daylight-panes { position: absolute; left: 14%; top: -22%; display: grid; width: 46%; height: 128%; grid-template: 1fr 1fr / 1fr 1fr; gap: 34px 26px; transform: skewX(-19deg); will-change: transform; filter: blur(13px); opacity: 0.5; }
+.daylight-panes { position: absolute; left: 14%; top: -22%; display: grid; width: 46%; height: 128%; grid-template: 1fr 1fr / 1fr 1fr; gap: 34px 26px; transform: skewX(-19deg); will-change: transform; filter: blur(13px); }
 .daylight-panes i { background: linear-gradient(160deg, #fff6df, #ffe1a6); }
-.daylight-branch { position: absolute; left: 24%; top: -12%; width: 52%; transform-origin: 100% 8%; will-change: transform; filter: blur(8px); opacity: 0.42; }
+.daylight-branch { position: absolute; left: 24%; top: -12%; width: 52%; transform-origin: 100% 8%; will-change: transform; filter: blur(8px); }
 /* a phone does not pay for blending the whole first screen on every frame */
 @media (max-width: 767px) { .daylight { mix-blend-mode: normal; opacity: 0.42; } }
-html[data-light="off"] .daylight { display: none; }
+/* there is no sun in the dark: the factor is 1 when lit and 0 when not */
+.daylight > * { opacity: calc((var(--lit) - 0.6) * 1.25); }
 
 /* ---------- cloth edges: a block of colour ends in loose threads, not in a ruled line ---------- */
 
@@ -378,7 +389,6 @@ html[data-light="off"] .daylight { display: none; }
 .receipt-slot { position: relative; z-index: 2; display: block; height: 26px; margin-inline: -14px; border-radius: 6px; background: linear-gradient(rgb(var(--night)) 0 9px, #000 9px 13px, rgb(var(--night)) 13px); box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.14), 0 6px 8px -4px rgb(var(--night) / 0.7); }
 .receipt-window { position: relative; overflow: hidden; margin: -15px -20px 0; padding: 0 20px 34px; }
 .receipt-paper {
-  --paper: 250 247 238;
   --ground: var(--paper);
   --ink: var(--night);
   position: relative;
@@ -391,7 +401,6 @@ html[data-light="off"] .daylight { display: none; }
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 9px), 97% 100%, 93% calc(100% - 8px), 88.5% calc(100% - 1px), 84% calc(100% - 9px), 79% calc(100% - 2px), 74% calc(100% - 10px), 69.5% 100%, 64% calc(100% - 8px), 59% calc(100% - 1px), 54% calc(100% - 9px), 49.5% calc(100% - 2px), 45% calc(100% - 8px), 40% 100%, 35% calc(100% - 10px), 30% calc(100% - 1px), 25.5% calc(100% - 8px), 20% calc(100% - 2px), 15% calc(100% - 9px), 10% 100%, 5% calc(100% - 8px), 0 calc(100% - 1px));
 }
 .receipt-window > div { filter: drop-shadow(0 12px 9px rgb(var(--night) / 0.34)); }
-html[data-light="off"] .receipt-paper { --paper: 186 190 190; }
 
 .stamp { position: relative; width: min(100%, 17.5rem); margin: 0.6rem auto 0; }
 .stamp canvas { display: block; width: 100%; mix-blend-mode: multiply; }
