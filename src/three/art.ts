@@ -80,7 +80,6 @@ function paintCloth(g: CanvasRenderingContext2D, cut: ClothCut, photo: HTMLImage
   g.lineWidth = 1.2;
   g.strokeStyle = "rgb(38 10 28 / .28)";
   for (const p of panels) g.stroke(new Path2D(p.d));
-  if (opts.back) return;
   if (collar) {
     const path = new Path2D(collar);
     g.fillStyle = cut.base;
@@ -88,6 +87,7 @@ function paintCloth(g: CanvasRenderingContext2D, cut: ClothCut, photo: HTMLImage
     g.strokeStyle = "rgb(38 10 28 / .4)";
     g.stroke(path);
   }
+  if (opts.back) return;
   const { lines, dots } = DETAILS[cut.cut];
   g.lineCap = "butt";
   for (const l of lines) {

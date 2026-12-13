@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { formatBRL, type Category, type Product } from "@shared/types";
 import { useCatalog } from "@/lib/api";
 import { cutFor } from "@/lib/cutouts";
+import { marksFor } from "@/lib/marks";
 import { LINES } from "@/lib/traca";
 import { tellTraca, useTracaLine } from "@/lib/tracaStore";
 import { useSway } from "@/lib/useSway";
@@ -182,16 +183,9 @@ function Wardrobe({ products, loading }: { products: Product[]; loading: boolean
 
 // ---------- the mirror on the door: defects are written down ----------
 
-// Where each phrase of the description can be seen on the bag (percent of the cutout).
-const MARKS = [
-  { text: "Arranhões no flap", x: 48, y: 25, nx: 70, ny: 4 },
-  { text: "fivelas de latão funcionando", x: 37, y: 25, nx: 2, ny: 1 },
-  { text: "pátina de verdade", x: 30, y: 76, nx: 10, ny: 104 },
-];
-
 function Mirror({ product }: { product: Product }) {
   const open = useOpenPiece();
-  const marks = MARKS.filter((m) => photoName(product) === "bolsa-carteiro" && product.description.toLowerCase().includes(m.text.toLowerCase()));
+  const marks = marksFor(product);
   const cut = cutFor(product.images);
   return (
     <section aria-labelledby="espelho" className="relative pt-24 md:pt-40">

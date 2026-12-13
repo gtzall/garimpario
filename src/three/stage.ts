@@ -1,5 +1,5 @@
 // What every 3D moment shares: one way to make a canvas, size it and throw it away.
-import { AmbientLight, CanvasTexture, DirectionalLight, LinearFilter, LinearMipmapLinearFilter, Mesh, PerspectiveCamera, Scene, SRGBColorSpace, WebGLRenderer, type Material, type Object3D, type Texture } from "three";
+import { AmbientLight, CanvasTexture, CatmullRomCurve3, DirectionalLight, Group, LinearFilter, LinearMipmapLinearFilter, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene, SRGBColorSpace, TubeGeometry, Vector3, WebGLRenderer, type Material, type Object3D, type Texture } from "three";
 import { rest, wake } from "@/lib/clock";
 
 const NARROW = 768;
@@ -114,4 +114,18 @@ export function paintedTexture(canvas: HTMLCanvasElement): CanvasTexture {
   t.generateMipmaps = true;
   t.anisotropy = 4;
   return t;
+}
+
+// the hook of the drawing (lib/garments.ts), as points from where it touches the rail
+const HOOK_LINE = [[-10, 12], [-9.4, 6], [-6, 1.5], [0, 0.2], [6, 2], [9.6, 6.5], [9.6, 13], [5.5, 19.5], [0.5, 25], [-1, 31], [-1, 49]];
+/** how far below the top of the 264x348 block the hook starts */
+export const HOOK_DROP = 7;
+
+/** A wire hook that turns around its own top. k is px per drawing unit. */
+export function hookMesh(k: number): Group {
+  const curve = new CatmullRomCurve3(HOOK_LINE.map(([x, y]) => new Vector3(x * k, -y * k, 0)));
+  const wire = new Mesh(new TubeGeometry(curve, 40, 2.3 * k, 8), new MeshStandardMaterial({ color: 0xe9eef0, roughness: 0.25, metalness: 0.2, depthTest: false, transparent: true }));
+  const hook = new Group().add(wire);
+  hook.rotation.order = "ZYX";
+  return hook;
 }

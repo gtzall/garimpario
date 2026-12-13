@@ -1,10 +1,10 @@
 // The hero rail: cloth garments on sliding hangers, drawn exactly over their
 // links. The links and prices stay HTML and follow the cloth.
-import { BufferAttribute, BufferGeometry, CanvasTexture, CatmullRomCurve3, CylinderGeometry, DynamicDrawUsage, Group, Mesh, MeshStandardMaterial, RepeatWrapping, ShaderMaterial, SRGBColorSpace, TubeGeometry, Vector3 } from "three";
+import { BufferAttribute, BufferGeometry, CanvasTexture, CylinderGeometry, DynamicDrawUsage, Group, Mesh, MeshStandardMaterial, RepeatWrapping, ShaderMaterial, SRGBColorSpace } from "three";
 import { clamp } from "@/lib/clock";
 import { paintPiece } from "./art";
 import { COLS, ROWS, brush, newCloth, newHanger, pushApart, stepCloth, stepHanger, type Cloth, type Hanger } from "./cloth";
-import { clear, makeStage, paintedTexture } from "./stage";
+import { HOOK_DROP, clear, hookMesh, makeStage, paintedTexture } from "./stage";
 
 const VERT = /* glsl */ `
 varying vec2 vUv;
@@ -148,10 +148,6 @@ function wornLacquer() {
   return t;
 }
 
-// the hook of the drawing, as points of the 264x348 block measured from its top
-const HOOK_LINE = [[111, -19], [111.600, -25], [115, -29.500], [121, -30.800], [127, -29], [130.600, -24.500], [130.600, -18], [126.500, -11.500], [121.500, -6], [120, 0], [120, 18]];
-const TOP = -31;
-
 export async function mountRail(o: RailOptions): Promise<() => void> {
   const stage = makeStage(o.host, "pointer-events-none absolute left-0 z-10 block", () => o.onLost());
   let gone = false;
@@ -210,18 +206,15 @@ export async function mountRail(o: RailOptions): Promise<() => void> {
       const jeans = art.cut?.kind === "cloth" && art.cut.cut === "jeans";
       // how far down the hanger holds it: the slope of the shoulders, or a straight waistband
       const held = (u: number) => (jeans ? 0.2 : 0.17 + Math.max(0, Math.abs(u - 0.5) - 0.06) * 0.36 + (Math.abs(u - 0.5) > 0.27 ? -9 : 0));
-      g.cloth = newCloth(width, high, 133 / 264, (TOP + 38) / 348, held);
+      g.cloth = newCloth(width, high, 133 / 264, HOOK_DROP / 348, held);
       const tex = paintedTexture(art.canvas);
       const base = { vertexShader: VERT, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false, side: 2 as const };
       const geometry = clothGeometry(g.cloth);
       g.mesh = new Mesh(geometry, new ShaderMaterial({ ...base, fragmentShader: CLOTH, uniforms: { map: { value: tex }, seed: { value: i * 2.1 }, stir: { value: 0 }, lights: { value: 1 } } }));
       g.shadow = new Mesh(geometry, new ShaderMaterial({ ...base, fragmentShader: SHADOW, uniforms: { map: { value: tex } } }));
-      const points = HOOK_LINE.map(([x, y]) => new Vector3((x - 121) * k, -(y - TOP) * k, 0));
-      const tube = new Mesh(new TubeGeometry(new CatmullRomCurve3(points), 40, 2.3 * k, 8), new MeshStandardMaterial({ color: 0xe9eef0, roughness: 0.25, metalness: 0.2, depthTest: false, transparent: true }));
-      g.hook = new Group().add(tube);
-      g.hook.rotation.order = "ZYX";
+      g.hook = hookMesh(k);
       g.shadow.renderOrder = 10 + i * 3;
-      tube.renderOrder = 11 + i * 3;
+      g.hook.children[0].renderOrder = 11 + i * 3;
       g.mesh.renderOrder = 12 + i * 3;
       g.mesh.frustumCulled = g.shadow.frustumCulled = false;
       world.add(g.shadow, g.hook, g.mesh);
@@ -230,7 +223,7 @@ export async function mountRail(o: RailOptions): Promise<() => void> {
     measure();
   };
 
-  const hookY = () => ((TOP + 38) * (garments[0]?.width ?? 0)) / 264;
+  const hookY = () => (HOOK_DROP * (garments[0]?.width ?? 0)) / 264;
   let listLeft = 0;
   let listTop = 0;
   const measure = () => {

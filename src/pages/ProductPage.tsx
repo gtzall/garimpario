@@ -4,11 +4,14 @@ import { toast } from "sonner";
 import { CONDITION_LABEL, formatBRL, type Product } from "@shared/types";
 import { useCart, useCartMutations, useCatalog, useMe } from "@/lib/api";
 import { cutFor } from "@/lib/cutouts";
+import { marksFor } from "@/lib/marks";
 import { LINES, productLine } from "@/lib/traca";
 import { tellTraca, tracaCarries, useTracaLine } from "@/lib/tracaStore";
 import { useItemTint } from "@/lib/useItemTint";
 import { Piece } from "@/components/Piece";
-import { FavoriteButton, PriceTag, ProductCard } from "@/components/ProductCard";
+import { HangingTag } from "@/components/HangingTag";
+import { InHand } from "@/components/InHand";
+import { FavoriteButton, PriceTag, ProductCard, shortBRL } from "@/components/ProductCard";
 import { Seo } from "@/components/Seo";
 import NotFound from "./NotFound";
 
@@ -62,6 +65,7 @@ function Details({ product }: { product: Product }) {
   const category = data?.categories.find((c) => c.id === product.categoryId);
   const related = (data?.products ?? []).filter((p) => p.id !== product.id && p.categoryId === product.categoryId && p.status === "available").slice(0, 4);
   const view = views[shown] ?? null;
+  const flaws = marksFor(product).map((m) => m.text);
 
   const onAdd = () => {
     if (!me.data?.user) return navigate(`/entrar?volta=${encodeURIComponent(`/peca/${product.id}`)}`);
@@ -125,13 +129,18 @@ function Details({ product }: { product: Product }) {
       <div className="container mt-2 grid gap-x-10 md:grid-cols-12">
         <div className="md:col-span-7 md:-ml-[3vw]">
           <div ref={stage} className={`relative flex items-center justify-center ${view ? "aspect-[4/3] md:aspect-auto md:h-[min(72dvh,46rem)]" : cut?.kind === "cloth" ? "h-[108vw] max-h-[70dvh] md:h-[min(80dvh,50rem)] md:max-h-none" : "h-[78vw] md:h-[min(72dvh,46rem)]"}`}>
-            <div className={`h-full w-full [view-transition-name:piece] ${view ? "py-4 md:pl-[3vw]" : "sticker"} ${sold ? "opacity-60 grayscale" : ""}`}>
-              {view ? (
+            {view ? (
+              <div className={`h-full w-full py-4 [view-transition-name:piece] md:pl-[3vw] ${sold ? "opacity-60 grayscale" : ""}`}>
                 <img src={view} alt={`${product.title}, foto ${product.images.indexOf(view) + 1}`} className="h-full w-full border-[8px] border-panel object-cover" />
-              ) : (
-                <Piece images={product.images} title={product.title} eager />
-              )}
-            </div>
+              </div>
+            ) : (
+              <InHand product={product} faded={sold} />
+            )}
+            {!view && (
+              <div className="pointer-events-none absolute -right-2 -top-[16%] z-20 h-[34%] md:-right-[3%] md:-top-[4%] md:h-[54%] [&_button]:pointer-events-auto">
+                <HangingTag price={shortBRL(product.price)} title={product.title} back={{ title: CONDITION_LABEL[product.condition], notes: flaws.length ? flaws : ["Sem defeito anotado"] }} className="[--w:86px] md:[--w:158px]" />
+              </div>
+            )}
             {(sold || reserved) && <p className="display absolute bottom-6 left-4 bg-night px-4 py-2 text-5xl text-panel md:left-[3vw] md:text-7xl">{sold ? "Saiu" : "Reservada"}</p>}
           </div>
           {views.length > 1 && (
@@ -151,6 +160,7 @@ function Details({ product }: { product: Product }) {
               ))}
             </ul>
           )}
+          {!view && flaws.length > 0 && <ul aria-label="Marcas desta peça" className="mt-4 space-y-1 font-type text-[16px] font-bold md:hidden">{flaws.map((f) => <li key={f} className="first-letter:uppercase">{f}</li>)}</ul>}
           {cut?.kind === "cloth" && <p className="mt-3 max-w-md text-[15px] md:pl-[3vw]">Recorte montado com o tecido fotografado. Na foto da mesa dá pra ver o pano de perto.</p>}
         </div>
 
