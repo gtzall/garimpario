@@ -1,8 +1,15 @@
 import { useId } from "react";
-import { cutFor, type ClothCut, type GarmentCut, type ObjectCut } from "@/lib/cutouts";
+import { cutFor, type Balance, type ClothCut, type GarmentCut, type ObjectCut } from "@/lib/cutouts";
 
 const PHOTO = "/seed/mesa.jpg";
 const EDGE = "rgb(var(--panel))";
+
+/** Takes the warm cast of the photo off one piece. */
+const WhiteBalance = ({ id, gain: [r, g, b], box: [x, y, width, height] }: { id: string; gain: Balance; box: ObjectCut["box"] }) => (
+  <filter id={id} filterUnits="userSpaceOnUse" x={x} y={y} width={width} height={height} colorInterpolationFilters="sRGB">
+    <feColorMatrix values={`${r} 0 0 0 0 0 ${g} 0 0 0 0 0 ${b} 0 0 0 0 0 1 0`} />
+  </filter>
+);
 
 function ObjectSticker({ cut, title, edge }: { cut: ObjectCut; title?: string; edge: boolean }) {
   const id = useId();
@@ -25,6 +32,8 @@ function ObjectSticker({ cut, title, edge }: { cut: ObjectCut; title?: string; e
           {cut.wires?.map(([d, sw]) => <path key={d} d={d} fill="none" strokeWidth={sw + 16} />)}
         </g>
       )}
+      {cut.balance && <WhiteBalance id={`${id}b`} gain={cut.balance} box={cut.box} />}
+      <g filter={cut.balance && `url(#${id}b)`}>
       <g mask={`url(#${id})`}><image href={PHOTO} width="1600" height="900" /></g>
       {cut.mirrorTop && (
         <>
@@ -32,6 +41,7 @@ function ObjectSticker({ cut, title, edge }: { cut: ObjectCut; title?: string; e
           <g clipPath={`url(#${id}m)`}><image href={PHOTO} width="1600" height="900" transform="translate(0 4) scale(1 -1)" /></g>
         </>
       )}
+      </g>
     </svg>
   );
 }
@@ -135,12 +145,15 @@ function ClothGarment({ cut, title, edge }: { cut: ClothCut; title?: string; edg
           {collar && <path d={collar} />}
         </g>
       )}
+      {cut.balance && <WhiteBalance id={`${id}b`} gain={cut.balance} box={[-12, 0, 264, 300]} />}
       {placed.map(([d, [dx, dy], [sx, sy], lean], i) => (
         <g key={d}>
           <clipPath id={`${id}${i}`}><path d={d} /></clipPath>
           <g clipPath={`url(#${id}${i})`}>
             <rect x="-12" y="0" width="264" height="300" fill={cut.base} />
-            <image href={PHOTO} width="1600" height="900" transform={`translate(${dx} ${dy}) rotate(${90 - cut.angle + lean}) scale(${cut.scale}) translate(${-sx} ${-sy})`} />
+            <g filter={cut.balance && `url(#${id}b)`}>
+              <image href={PHOTO} width="1600" height="900" transform={`translate(${dx} ${dy}) rotate(${90 - cut.angle + lean}) scale(${cut.scale}) translate(${-sx} ${-sy})`} />
+            </g>
           </g>
           <path d={d} fill="none" stroke="rgb(38 10 28 / .28)" strokeWidth="1.2" />
         </g>

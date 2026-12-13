@@ -41,8 +41,8 @@ export default function AuthPage() {
   return (
     <div className="container pb-4 pt-8 md:pt-12">
       <Seo title={mode === "criar" ? "Criar conta" : "Entrar"} description="Entre ou crie sua conta no Garimpário pra usar a sacola e acompanhar pedidos." path="/entrar" noindex />
-      <h1 className="display whitespace-nowrap text-[clamp(3.1rem,15.4vw,15.5rem)] leading-[0.86]">{mode === "criar" ? "Conta nova." : "Oi de novo."}</h1>
-      <div className="mt-20 md:relative md:z-10 md:-mt-[2.2vw] md:ml-[38%] md:max-w-[34rem]">
+      <h1 data-behind className="display whitespace-nowrap text-[clamp(3.1rem,15.4vw,15.5rem)] leading-[0.86]">{mode === "criar" ? "Conta nova." : "Oi de novo."}</h1>
+      <div className="mt-20 md:relative md:z-10 md:mt-[4.75rem] md:ml-[38%] md:max-w-[34rem]">
       <div data-perch="0.88" className="panel p-6 shadow-[0_24px_30px_-18px_rgb(var(--night)/.6)] md:p-10">
         <div className="mb-8 flex gap-6" role="tablist" aria-label="Entrar ou criar conta">
           {(["entrar", "criar"] as const).map((m) => (
