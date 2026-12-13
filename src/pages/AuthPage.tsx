@@ -4,7 +4,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { api, useMe } from "@/lib/api";
 import { Seo } from "@/components/Seo";
 import { safeReturn } from "@/lib/parse";
-
+import { LINES } from "@/lib/traca";
+import { tellTraca, useTracaLine } from "@/lib/tracaStore";
 
 export default function AuthPage() {
   const [params] = useSearchParams();
@@ -14,6 +15,7 @@ export default function AuthPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const me = useMe();
+  useTracaLine(LINES.login);
   const back = safeReturn(params.get("volta"));
 
   if (me.data?.user) return <Navigate to={back} replace />;
@@ -37,15 +39,11 @@ export default function AuthPage() {
   };
 
   return (
-    <div className="container grid min-h-[70dvh] items-center gap-12 py-14 md:grid-cols-2">
+    <div className="container pb-4 pt-8 md:pt-12">
       <Seo title={mode === "criar" ? "Criar conta" : "Entrar"} description="Entre ou crie sua conta no Garimpário pra usar a sacola e acompanhar pedidos." path="/entrar" noindex />
-      <div>
-        <h1 className="display text-[clamp(3.2rem,13vw,9rem)]">{mode === "criar" ? "Cria tua conta." : "Oi de novo."}</h1>
-        <p className="mt-5 max-w-md text-[17px] text-ink/80">
-          A conta guarda sua sacola e seus pedidos. A gente pede só nome, e-mail e senha. Endereço só na hora de fechar o pedido.
-        </p>
-      </div>
-      <div className="panel p-6 md:p-10">
+      <h1 className="display whitespace-nowrap text-[clamp(3.1rem,15.4vw,15.5rem)] leading-[0.86]">{mode === "criar" ? "Conta nova." : "Oi de novo."}</h1>
+      <div className="mt-20 md:relative md:z-10 md:-mt-[2.2vw] md:ml-[38%] md:max-w-[34rem]">
+      <div data-perch="0.88" className="panel p-6 shadow-[0_24px_30px_-18px_rgb(var(--night)/.6)] md:p-10">
         <div className="mb-8 flex gap-6" role="tablist" aria-label="Entrar ou criar conta">
           {(["entrar", "criar"] as const).map((m) => (
             <button
@@ -75,7 +73,7 @@ export default function AuthPage() {
           </label>
           <label className="block">
             <span className="label">Senha</span>
-            <input className="field" name="password" type="password" autoComplete={mode === "criar" ? "new-password" : "current-password"} required minLength={mode === "criar" ? 8 : 1} />
+            <input className="field" name="password" type="password" onFocus={() => tellTraca({ type: "idle" })} onBlur={() => tellTraca({ type: "wake" })} autoComplete={mode === "criar" ? "new-password" : "current-password"} required minLength={mode === "criar" ? 8 : 1} />
             {mode === "criar" && <span className="mt-1.5 block text-[15px] text-ink/80">Pelo menos 8 caracteres.</span>}
           </label>
           {error && (
@@ -87,9 +85,10 @@ export default function AuthPage() {
             {busy ? "Um segundo..." : mode === "criar" ? "Criar conta" : "Entrar"}
           </button>
         </form>
-        <p className="mt-6 text-[15px] text-ink/80">
-          Ao criar conta você concorda com os <Link to="/termos" className="underline">termos</Link> e a <Link to="/privacidade" className="underline">política de privacidade</Link>.
+        <p className="mt-6 text-[15px]">
+          A conta guarda sua sacola e seus pedidos. Endereço só na hora de fechar. Ao criar conta você concorda com os <Link to="/termos" className="underline">termos</Link> e a <Link to="/privacidade" className="underline">política de privacidade</Link>.
         </p>
+      </div>
       </div>
     </div>
   );

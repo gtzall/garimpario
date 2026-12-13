@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { CONDITION_LABEL, ORDER_STATUS_LABEL, ORDER_MOVES, formatBRL, type Category, type Condition, type Order, type OrderStatus, type Product } from "@shared/types";
 import { parseReais } from "@/lib/parse";
+import { useFocusTrap } from "@/lib/useFocusTrap";
 import { api, useAdminOrders, useAdminSettings, useCatalog, useMe } from "@/lib/api";
 import { ProductCard } from "@/components/ProductCard";
 import { Seo } from "@/components/Seo";
@@ -42,9 +43,9 @@ function Credentials({ title, intro, endpoint, cta }: { title: string; intro: st
     }
   };
   return (
-    <div className="container grid min-h-[70dvh] items-center gap-10 py-14 md:grid-cols-2">
+    <div className="container grid min-h-[70dvh] items-center gap-10 py-12 lg:grid-cols-[1.2fr_1fr]">
       <div>
-        <h1 className="display text-[clamp(3.2rem,13vw,9rem)]">{title}</h1>
+        <h1 className="display text-[clamp(2.9rem,9vw,7.6rem)] leading-[0.88]">{title}</h1>
         <p className="mt-5 max-w-md text-[17px] text-ink/80">{intro}</p>
       </div>
       <form onSubmit={submit} className="space-y-5 panel p-6 md:p-10">
@@ -81,7 +82,7 @@ export default function Admin() {
     return (
       <>
         {seo}
-        <Credentials title="Criar administrador" intro="Primeira visita. Cria a conta de quem cuida da loja. Depois disso, essa tela fecha pra sempre e só entra com essa senha." endpoint="/admin/setup" cta="Criar administrador" />
+        <Credentials title="Criar administrador" intro="Primeira visita. Cria a conta de quem cuida da loja. Depois disso, essa tela fecha e só entra quem tiver essa senha." endpoint="/admin/setup" cta="Criar administrador" />
       </>
     );
   if (!me.data?.admin)
@@ -121,7 +122,7 @@ function Dashboard() {
         <h1 className="display text-5xl md:text-7xl">Bastidor</h1>
         <button className="btn-quiet" onClick={logout}>Sair do admin</button>
       </div>
-      <div role="tablist" aria-label="Seções" className="mt-6 flex gap-6 overflow-x-auto border-b border-ink/40">
+      <div role="tablist" aria-label="Seções" className="mt-6 flex gap-6 overflow-x-auto overflow-y-hidden border-b-2 border-ink">
         {TABS.map((t) => (
           <button
             key={t.id}
@@ -130,7 +131,7 @@ function Dashboard() {
             aria-selected={tab === t.id}
             aria-controls={`painel-${t.id}`}
             onClick={() => setTab(t.id)}
-            className={`-mb-px min-h-11 border-b-[3px] text-lg font-semibold ${tab === t.id ? "border-ink" : "border-transparent text-ink/80 hover:text-ink"}`}
+            className={`min-h-11 border-b-[5px] text-lg font-semibold ${tab === t.id ? "border-ink" : "border-transparent text-ink/80 hover:text-ink"}`}
           >
             {t.label}
           </button>
@@ -179,7 +180,7 @@ function InlineText({ value, label, onSave, className = "" }: { value: string; l
         if (e.key === "Enter") e.currentTarget.blur();
         if (e.key === "Escape") setV(value);
       }}
-      className={`w-full rounded-[4px] border border-transparent bg-transparent px-2 py-1.5 hover:border-ink/40 focus:border-ink focus:panel focus:outline-none ${className}`}
+      className={`w-full rounded-[4px] border border-transparent bg-transparent px-2 py-1.5 hover:border-ink/40 focus:border-ink focus:bg-panel ${className}`}
     />
   );
 }
@@ -226,10 +227,10 @@ function ProductsPanel() {
       ) : list.length === 0 ? (
         <p className="mt-6 panel p-6">Nenhuma peça com esse nome.</p>
       ) : (
-        <ul className="mt-6 divide-y divide-ink/30 border-y border-ink/40">
+        <ul className="panel mt-6 divide-y-2 divide-dashed divide-ink/25 px-3 md:px-5">
           {list.map((p) => (
-            <li key={p.id} className="grid grid-cols-[56px_1fr_auto] items-center gap-x-3 gap-y-2 py-3 md:grid-cols-[56px_1fr_140px_150px_110px_auto]">
-              <button onClick={() => setEditing(p)} className="h-[70px] w-14 overflow-hidden panel" aria-label={`Editar ${p.title}`}>
+            <li key={p.id} className="grid grid-cols-[56px_1fr] items-center gap-x-3 gap-y-2 py-4 md:grid-cols-[56px_1fr_140px_150px_110px_auto]">
+              <button onClick={() => setEditing(p)} className="h-[70px] w-14 overflow-hidden" aria-label={`Editar ${p.title}`}>
                 {p.images[0] ? <img src={p.images[0]} alt="" className="h-full w-full object-cover" /> : <span className="text-[15px] text-ink/80">sem foto</span>}
               </button>
               <div className="min-w-0">
@@ -259,10 +260,10 @@ function ProductsPanel() {
                 {p.status === "available" ? "Disponível" : p.status === "reserved" ? "Reservada" : "Vendida"}
               </button>
               <label className="col-start-2 flex min-h-10 items-center gap-2 text-[15px] md:col-start-auto">
-                <input type="checkbox" className="h-5 w-5 accent-[rgb(var(--night))]" checked={p.featured} onChange={(e) => patch(p, { featured: e.target.checked }).catch((er) => toast.error(er.message))} />
+                <input type="checkbox" className="h-6 w-6 shrink-0 accent-[rgb(var(--night))]" checked={p.featured} onChange={(e) => patch(p, { featured: e.target.checked }).catch((er) => toast.error(er.message))} />
                 Destaque
               </label>
-              <div className="col-start-3 row-start-1 flex items-center gap-1 md:col-start-auto md:row-start-auto">
+              <div className="col-start-2 flex items-center gap-1 md:col-start-auto">
                 {confirmDelete === p.id ? (
                   <span className="flex items-center gap-2 text-[15px]">
                     Apagar?
@@ -362,7 +363,7 @@ function Photos({ images, onChange }: { images: string[]; onChange: (next: strin
           >
             <img src={src} alt={`Foto ${i + 1}`} className="aspect-[4/5] w-full object-cover" draggable={false} />
             {i === 0 && <span className="absolute left-0 top-0 bg-ink px-1.5 text-[12px] font-semibold text-ground">capa</span>}
-            <span className="absolute right-0 top-0 panel/90 p-0.5" aria-hidden><IconGrip width={16} height={16} /></span>
+            <span className="absolute right-0 top-0 bg-panel/90 p-0.5" aria-hidden><IconGrip width={16} height={16} /></span>
             <div className="flex justify-between text-[12px]">
               <button type="button" className="min-h-8 px-1 disabled:opacity-30" disabled={i === 0} onClick={() => move(i, i - 1)} aria-label={`Mover foto ${i + 1} pra antes`}>antes</button>
               <button type="button" className="min-h-8 px-1 text-alert" onClick={() => onChange(images.filter((_, j) => j !== i))} aria-label={`Tirar foto ${i + 1}`}>tirar</button>
@@ -405,15 +406,8 @@ function Editor({ product, categories, onClose, onSave }: { product: Product | n
   const [busy, setBusy] = useState(false);
   const set = <K extends keyof ProductInput>(k: K, v: ProductInput[K]) => setF((s) => ({ ...s, [k]: v }));
 
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && onClose();
-    window.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
-    };
-  }, [onClose]);
+  const box = useRef<HTMLDivElement>(null);
+  useFocusTrap(true, box, onClose);
 
   const cents = parseReais(price);
   const originalCents = original.trim() ? parseReais(original) : null;
@@ -436,10 +430,10 @@ function Editor({ product, categories, onClose, onSave }: { product: Product | n
 
   return (
     <div className="fixed inset-0 z-50 flex justify-end bg-night/70" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-labelledby="editor-titulo" className="panel flex h-dvh w-full max-w-5xl flex-col overflow-y-auto" onClick={(e) => e.stopPropagation()}>
+      <div ref={box} role="dialog" aria-modal="true" aria-labelledby="editor-titulo" className="panel flex h-dvh w-full max-w-5xl flex-col overflow-y-auto" onClick={(e) => e.stopPropagation()}>
         <div className="sticky top-0 z-10 flex items-center justify-between border-b-2 border-ink bg-ground px-5 py-3 md:px-8">
           <h2 id="editor-titulo" className="display text-3xl">{product ? "Editar peça" : "Nova peça"}</h2>
-          <button className="inline-flex h-11 w-11 items-center justify-center" onClick={onClose} aria-label="Fechar" autoFocus><IconClose /></button>
+          <button className="inline-flex h-11 w-11 items-center justify-center" onClick={onClose} aria-label="Fechar"><IconClose /></button>
         </div>
         <form onSubmit={submit} className="grid flex-1 gap-8 px-5 py-6 md:grid-cols-[1fr_260px] md:px-8">
           <div className="space-y-5">
@@ -490,7 +484,7 @@ function Editor({ product, categories, onClose, onSave }: { product: Product | n
               </label>
             </div>
             <label className="flex min-h-11 items-center gap-2 text-[15px]">
-              <input type="checkbox" className="h-5 w-5 accent-[rgb(var(--night))]" checked={f.featured} onChange={(e) => set("featured", e.target.checked)} />
+              <input type="checkbox" className="h-6 w-6 shrink-0 accent-[rgb(var(--night))]" checked={f.featured} onChange={(e) => set("featured", e.target.checked)} />
               Destaque na página inicial
             </label>
             <Photos images={f.images} onChange={(images) => set("images", images)} />
@@ -602,7 +596,7 @@ function CategoriesPanel() {
 
   return (
     <div className="max-w-xl">
-      <ul className="divide-y divide-ink/30 border-y border-ink/40">
+      <ul className="panel divide-y-2 divide-dashed divide-ink/25 px-3 py-1 md:px-5">
         {cats.map((c, i) => (
           <li key={c.id} className="flex items-center gap-3 py-2">
             <input className="field" aria-label={`Nome da categoria ${c.name}`} value={c.name} onChange={(e) => setList(cats.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
@@ -661,7 +655,7 @@ function PixPanel() {
     }
   };
   return (
-    <form onSubmit={submit} className="max-w-xl space-y-5">
+    <form onSubmit={submit} className="panel max-w-xl space-y-5 p-5 md:p-8">
       <label className="block">
         <span className="label">Chave PIX</span>
         <input className="field" name="pixKey" defaultValue={settings.data.pixKey} maxLength={77} placeholder="e-mail, CPF, CNPJ, +55 celular ou chave aleatória" />

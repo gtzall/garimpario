@@ -108,7 +108,10 @@ const headerBottom = () => document.querySelector("header")?.getBoundingClientRe
 function findSpot(size: number, own: Element | null): Spot | null {
   const frame = { left: 4, top: Math.max(0, headerBottom()), right: document.documentElement.clientWidth - 4, bottom: innerHeight };
   const blocked = obstacles(own);
-  for (const perch of document.querySelectorAll<HTMLElement>("[data-perch]")) {
+  const perches = [...document.querySelectorAll<HTMLElement>("[data-perch]")];
+  // an edge that needs her (an empty result) goes before the others
+  perches.sort((a, b) => Number(b.hasAttribute("data-perch-first")) - Number(a.hasAttribute("data-perch-first")));
+  for (const perch of perches) {
     const r = perch.getBoundingClientRect();
     if (r.top < frame.top || r.top > frame.bottom || !r.width) continue;
     const wanted = Number(perch.dataset.perch || 0.9);
@@ -187,6 +190,7 @@ export function Traca() {
         clearTimeout(land);
       };
     }
+    if (s.name === "sad") settle(true);
     if (s.name === "carry") {
       const bag = document.getElementById("sacola")?.getBoundingClientRect();
       if (bag) place({ left: bag.left + bag.width / 2 - size / 2, right: 0, top: headerBottom() - size * 0.12, bottom: 0, side: -1 });

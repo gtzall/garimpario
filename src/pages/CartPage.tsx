@@ -48,7 +48,7 @@ export default function CartPage() {
   };
 
   return (
-    <div className="container pt-10">
+    <div className="container pt-8 md:pt-12">
       <Seo title="Sacola" description="Sua sacola no Garimpário." path="/sacola" noindex />
       <h1 className="display text-[clamp(3.2rem,13vw,9rem)]">Sacola</h1>
 
@@ -62,25 +62,25 @@ export default function CartPage() {
           <button className="btn-line mt-4" onClick={() => cart.refetch()}>Tentar de novo</button>
         </div>
       ) : items.length === 0 ? (
-        <div className="mt-10 panel px-6 py-16 text-center">
-          <p className="display text-4xl">Nada aqui ainda.</p>
-          <p className="mx-auto mt-3 max-w-sm text-ink/80">Cada peça é única, então quem chega primeiro leva. Dá uma volta pela arara.</p>
+        <div data-perch="0.14" data-perch-first className="panel mt-24 max-w-2xl px-6 py-9 md:px-10 md:py-12">
+          <p className="display text-[2.4rem] md:text-5xl">Nada aqui ainda.</p>
+          <p className="mt-4 max-w-sm text-[17px]">Cada peça é única, então quem chega primeiro leva.</p>
           <Link to="/arara" className="btn-ink mt-6">Ver a arara</Link>
         </div>
       ) : (
-        <div className="mt-10 grid gap-12 md:grid-cols-12">
+        <div className="mt-20 grid items-start gap-10 md:mt-16 md:grid-cols-12 md:gap-8">
           <section className="md:col-span-7" aria-label="Peças na sacola">
-            <ul className="divide-y divide-ink/30 border-y border-ink/40">
+            <ul data-perch="0.9" className="panel divide-y-2 divide-dashed divide-ink/30 px-4 md:px-6">
               {items.map(({ product, available }) => (
                 <li key={product.id} className="flex gap-4 py-4">
-                  <Link to={`/peca/${product.id}`} className="block h-28 w-22 shrink-0 overflow-hidden panel" style={{ width: 88 }}>
-                    {product.images[0] && <img src={product.images[0]} alt="" className={`h-full w-full object-cover ${available ? "" : "grayscale"}`} />}
+                  <Link to={`/peca/${product.id}`} className={`block h-28 w-24 shrink-0 md:h-36 md:w-32 ${available ? "" : "opacity-50 grayscale"}`} tabIndex={-1} aria-hidden>
+                    <Piece images={product.images} edge={false} />
                   </Link>
                   <div className="flex flex-1 flex-col">
-                    <Link to={`/peca/${product.id}`} className="font-semibold hover:underline">{product.title}</Link>
-                    <span className="text-[15px] text-ink/80">{product.size}</span>
-                    {!available && <span className="mt-1 text-[15px] font-semibold text-alert">Alguém levou antes. Ela sai do pedido.</span>}
-                    <span className="mt-auto font-bold">{formatBRL(product.price)}</span>
+                    <Link to={`/peca/${product.id}`} className="text-[18px] font-semibold leading-snug hover:underline">{product.title}</Link>
+                    <span className="text-[15px] text-ink/80">{product.size === "Único" ? "Tamanho único" : `Tam. ${product.size}`}</span>
+                    {!available && <span className="mt-1 text-[15px] font-semibold text-alert">Está em outro pedido. Não entra no seu.</span>}
+                    <span className="mt-auto pt-2"><PriceTag price={product.price} className="tag-night text-[17px]" /></span>
                   </div>
                   <button
                     className="inline-flex h-11 w-11 items-center justify-center self-start text-ink/80 hover:text-alert"
@@ -94,19 +94,19 @@ export default function CartPage() {
               ))}
             </ul>
             <p className="mt-4 text-[15px] text-ink/80">
-              Peças na sacola não ficam reservadas. Elas saem da arara quando o pedido é fechado.
+              Peças na sacola não ficam reservadas. Ao fechar o pedido, elas ficam guardadas por 2 horas esperando o PIX.
             </p>
           </section>
 
           <section className="md:col-span-5" aria-labelledby="fechar">
-            <div className="panel p-6 md:p-8">
+            <div className="night p-6 md:p-8">
               <h2 id="fechar" className="display text-4xl">Fechar pedido</h2>
               <p className="mt-4 flex items-baseline justify-between border-b border-ink/40 pb-4 text-lg">
                 <span>Total</span>
                 <span className="font-bold">{formatBRL(cart.data?.total ?? 0)}</span>
               </p>
-              {unavailable.length > 0 && <p className="mt-3 text-[15px] text-alert">O total já não conta as peças que foram vendidas.</p>}
-              <p className="mt-3 text-[15px] text-ink/80">Frete combinado por mensagem depois do pagamento. Preço calculado no servidor, não dá pra mudar daqui.</p>
+              {unavailable.length > 0 && <p className="mt-3 text-[15px] text-alert">O total já não conta as peças que saíram.</p>}
+              <p className="mt-3 text-[15px] text-ink/80">Frete combinado por mensagem depois do pagamento.</p>
               <form onSubmit={checkout} className="mt-6 space-y-4">
                 <label className="block">
                   <span className="label">Quem recebe</span>

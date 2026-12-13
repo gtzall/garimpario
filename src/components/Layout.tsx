@@ -5,6 +5,7 @@ import { useFavorites } from "@/lib/favorites";
 import { LINES } from "@/lib/traca";
 import { tellTraca, useTracaState } from "@/lib/tracaStore";
 import { IconBag, IconClose, IconHeart, IconMenu, IconSearch, IconUser } from "./Icons";
+import { useFocusTrap } from "@/lib/useFocusTrap";
 import { Traca, TracaFigure } from "./Traca";
 
 export function Wordmark({ className = "" }: { className?: string }) {
@@ -63,29 +64,8 @@ function Header() {
   const categories = data?.categories ?? [];
   const current = new URLSearchParams(search).get("categoria");
   const menu = useRef<HTMLDivElement>(null);
-  const opener = useRef<HTMLButtonElement>(null);
   useEffect(() => setOpen(false), [pathname, search]);
-  useEffect(() => {
-    if (!open) return;
-    const back = opener.current;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") return setOpen(false);
-      if (e.key !== "Tab" || !menu.current) return;
-      const items = menu.current.querySelectorAll<HTMLElement>("a,button");
-      const edge = e.shiftKey ? items[0] : items[items.length - 1];
-      if (document.activeElement === edge) {
-        e.preventDefault();
-        (e.shiftKey ? items[items.length - 1] : items[0]).focus();
-      }
-    };
-    window.addEventListener("keydown", onKey);
-    document.body.style.overflow = "hidden";
-    return () => {
-      window.removeEventListener("keydown", onKey);
-      document.body.style.overflow = "";
-      back?.focus();
-    };
-  }, [open]);
+  useFocusTrap(open, menu, () => setOpen(false));
 
   const link = (active: boolean) => `flex min-h-11 items-center text-[16px] font-semibold underline-offset-[7px] decoration-[3px] ${active ? "underline" : "hover:underline"}`;
   return (
@@ -109,7 +89,7 @@ function Header() {
             <FavoritesLink className="hidden md:inline-flex" />
             <Link to="/minha-conta" className={`${iconLink} hidden md:inline-flex`} aria-label="Minha conta"><IconUser /></Link>
             <BagLink />
-            <button ref={opener} className={`${iconLink} lg:hidden`} onClick={() => setOpen(true)} aria-label="Abrir menu" aria-expanded={open}>
+            <button className={`${iconLink} lg:hidden`} onClick={() => setOpen(true)} aria-label="Abrir menu" aria-expanded={open}>
               <IconMenu />
             </button>
           </div>
@@ -120,7 +100,7 @@ function Header() {
         <div ref={menu} className="night fixed inset-0 z-50 flex min-h-dvh flex-col overflow-y-auto lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <div className="container flex h-16 shrink-0 items-center justify-between">
             <Wordmark className="text-[28px]" />
-            <button className={iconLink} onClick={() => setOpen(false)} aria-label="Fechar menu" autoFocus><IconClose /></button>
+            <button className={iconLink} onClick={() => setOpen(false)} aria-label="Fechar menu"><IconClose /></button>
           </div>
           <nav aria-label="Menu" className="container flex flex-1 flex-col pb-8 pt-4">
             {[{ to: "/arara", label: "Arara" }, ...categories.map((c) => ({ to: `/arara?categoria=${c.id}`, label: c.name }))].map((n) => (

@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useRef } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { CONDITION_LABEL, type Condition } from "@shared/types";
 import { useCatalog } from "@/lib/api";
-import { SIZES, filterProducts } from "@/lib/filter";
+import { SIZES, filterProducts, sizeBucket } from "@/lib/filter";
 import { noResultsLine } from "@/lib/traca";
 import { tellTraca, useTracaLine } from "@/lib/tracaStore";
 import { ProductCard, ProductCardSkeleton } from "@/components/ProductCard";
@@ -28,6 +28,7 @@ export default function Catalog() {
   const [params, setParams] = useSearchParams();
   const location = useLocation();
   const search = useRef<HTMLInputElement>(null);
+  const [more, setMore] = useState(false);
   const category = params.get("categoria") ?? "";
   const size = params.get("tamanho") ?? "";
   const condition = params.get("estado") ?? "";
@@ -60,6 +61,9 @@ export default function Catalog() {
     condition && { key: "estado", label: CONDITION_LABEL[condition as Condition] ?? condition, said: "o estado" },
     max > 0 && { key: "ate", label: `Até R$ ${max}`, said: "o limite de preço" },
   ].filter((f): f is { key: string; label: string; said: string } => Boolean(f));
+  // rings only where something is sold by size
+  const sized = !category || Boolean(size) || (data?.products ?? []).some((p) => p.categoryId === category && sizeBucket(p.size));
+  const hiddenOn = Number(Boolean(condition)) + Number(max > 0) + Number(showSold) + Number(sort !== "novas");
   const empty = Boolean(data) && list.length === 0;
   const clear = () => setParams(category ? { categoria: category } : {}, { replace: true });
 
@@ -97,9 +101,11 @@ export default function Catalog() {
 
       {/* the rail carries the size dividers */}
       <div data-perch="0.93" className="h-3 bg-night" aria-hidden />
-      <div className="container flex items-start gap-3 md:gap-5" role="group" aria-label="Tamanho da roupa">
-        {SIZES.map((s) => <SizeRing key={s} size={s} on={size === s} onClick={() => set("tamanho", size === s ? "" : s)} />)}
-      </div>
+      {sized && (
+        <div className="container flex items-start gap-3 md:gap-5" role="group" aria-label="Tamanho da roupa">
+          {SIZES.map((s) => <SizeRing key={s} size={s} on={size === s} onClick={() => set("tamanho", size === s ? "" : s)} />)}
+        </div>
+      )}
 
       <div className="container mt-5 md:flex md:items-end md:gap-8">
         <label className="block md:w-[26rem]">
@@ -120,7 +126,12 @@ export default function Catalog() {
         </div>
       </div>
 
-      <div className="container mt-4 grid grid-cols-2 gap-3 md:flex md:items-end md:gap-4">
+      <div className="container mt-1 md:hidden">
+        <button type="button" className="btn-quiet" aria-expanded={more} aria-controls="mais-filtros" onClick={() => setMore(!more)}>
+          {more ? "Menos filtros" : `Estado, preço e ordem${hiddenOn ? ` (${hiddenOn})` : ""}`}
+        </button>
+      </div>
+      <div id="mais-filtros" className={`container mt-2 grid-cols-2 gap-3 md:mt-4 md:flex md:items-end md:gap-4 ${more ? "grid" : "hidden"}`}>
         <label>
           <span className="label">Estado</span>
           <select className="field" value={condition} onChange={(e) => set("estado", e.target.value)}>
@@ -144,7 +155,7 @@ export default function Catalog() {
           </select>
         </label>
         <label className="flex min-h-12 items-center gap-2.5 self-end text-[16px] font-semibold">
-          <input type="checkbox" className="h-6 w-6 accent-[rgb(var(--night))]" checked={showSold} onChange={(e) => set("vendidas", e.target.checked ? "1" : "")} />
+          <input type="checkbox" className="h-6 w-6 shrink-0 accent-[rgb(var(--night))]" checked={showSold} onChange={(e) => set("vendidas", e.target.checked ? "1" : "")} />
           Mostrar vendidas
         </label>
       </div>
@@ -163,8 +174,8 @@ export default function Catalog() {
             <button className="btn-ink mt-5" onClick={() => refetch()}>Tentar de novo</button>
           </div>
         ) : empty ? (
-          <div className="pt-28">
-            <div data-perch="0.16" className="panel max-w-2xl px-6 py-9 md:px-10 md:py-12">
+          <div className="pt-24">
+            <div data-perch="0.14" data-perch-first className="panel max-w-2xl px-6 py-9 md:px-10 md:py-12">
               <p className="display text-[2.6rem] md:text-6xl">Nada pendurado assim.</p>
               <p className="mt-4 max-w-md text-[17px]">{active.length ? "Tire um filtro e veja o que aparece:" : "Essa gaveta está vazia agora."}</p>
               <div className="mt-5 flex flex-wrap items-center gap-2">

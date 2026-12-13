@@ -51,8 +51,8 @@ export function dominantColor(data: Uint8ClampedArray, width: number): RGB | nul
     const near = Math.max(0.1, 1 - (dx * dx + dy * dy) / 1.6);
     total += near;
     if (s < 0.28 || l < 0.1 || l > 0.82) continue;
-    // linen under warm light: pale yellow-orange, present in every photo
-    if (h > 22 && h < 50 && l > 0.5 && s < 0.75) continue;
+    // linen under warm light: pale yellow-orange; also unglazed clay, which would turn the page into kraft paper
+    if (h > 22 && h < 50 && l > 0.35 && s < 0.75) continue;
     const bin = bins[Math.floor(h / (360 / SECTORS)) % SECTORS];
     const w = near * s;
     bin.w += w;
