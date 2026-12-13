@@ -3,6 +3,7 @@ import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { dropRealBrands, seedProducts } from "./seed";
 import type { CartView, Order, Product } from "../shared/types";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- test responses are checked by assertions
@@ -39,6 +40,17 @@ describe("seed", () => {
     expect(first.categories.map((c: { name: string }) => c.name)).toEqual(["Roupas", "Acessórios", "Livros", "Decoração"]);
     const second = await (await call("GET", "/catalog")).json() as Json;
     expect(second.products.map((p: Product) => p.id)).toEqual(first.products.map((p: Product) => p.id));
+  });
+});
+
+describe("test data", () => {
+  it("carries no real brand, not even in a store filled by the first seed", () => {
+    const [a, b, c] = seedProducts();
+    const old = [{ ...a, brand: "Levi's" }, { ...b, brand: "Marca do dono" }, { ...c, brand: "Farm", test: false }];
+    dropRealBrands(old);
+    // what the owner typed, and real pieces, stay as they are
+    expect(old.map((p) => p.brand)).toEqual(["Sem etiqueta", "Marca do dono", "Farm"]);
+    expect(new Set(seedProducts().map((p) => p.brand))).toEqual(new Set(["Sem etiqueta", "Sem marca visível", "Sem editora visível", "Sem marca"]));
   });
 });
 

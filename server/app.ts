@@ -4,7 +4,7 @@ import { HOLD_HOURS, MAX_HELD_PIECES, MAX_OPEN_ORDERS, ORDER_MOVES, cartTotal } 
 import { generatePixPayload } from "../shared/pix.js";
 import { hashPassword, lookupId, randomId, signSession, verifyPassword, verifySession, type SessionPayload } from "./crypto.js";
 import { del, getJSON, getRaw, getSecret, list, putRaw, putSecret, updateJSON } from "./store.js";
-import { SEED_CATEGORIES, seedProducts } from "./seed.js";
+import { SEED_CATEGORIES, dropRealBrands, seedProducts } from "./seed.js";
 
 // ---------- http helpers ----------
 
@@ -156,8 +156,9 @@ const DEFAULT_SETTINGS: Settings = { pixKey: "", pixName: "Garimpario", pixCity:
 
 const seedCatalog = (): Catalog => ({ products: seedProducts(), categories: SEED_CATEGORIES });
 
-/** Pieces whose unpaid order ran out of time go back to the rack. */
-function releaseExpired(c: Catalog): Catalog {
+/** Every read starts here: pieces whose unpaid order ran out of time go back to the rack, and old test data loses its real brands. */
+function settle(c: Catalog): Catalog {
+  dropRealBrands(c.products);
   const now = new Date().toISOString();
   for (const p of c.products)
     if (p.claim?.until && p.claim.until <= now) {
@@ -168,12 +169,12 @@ function releaseExpired(c: Catalog): Catalog {
 }
 
 /** Every change to the catalog goes through here: one at a time, always on the latest copy. */
-const changeCatalog = <R>(change: (c: Catalog) => R) => updateJSON<Catalog, R>("catalog.json", seedCatalog, (c) => change(releaseExpired(c)));
+const changeCatalog = <R>(change: (c: Catalog) => R) => updateJSON<Catalog, R>("catalog.json", seedCatalog, (c) => change(settle(c)));
 
 async function getCatalog(): Promise<Catalog> {
   const existing = await getJSON<Catalog>("catalog.json");
   // First request on an empty store: seed the clearly-marked test catalog.
-  return releaseExpired(existing ?? (await changeCatalog((c) => structuredClone(c))));
+  return settle(existing ?? (await changeCatalog((c) => structuredClone(c))));
 }
 
 const publicProduct = (stored: StoredProduct): Product => {

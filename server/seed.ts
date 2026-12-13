@@ -30,6 +30,14 @@ const rows: SeedRow[] = [
   { photo: "tigela-creme-funda", title: "Tigela rasa de cerâmica", description: "Esmalte creme com pintinhas, boca larga. Uma lasquinha na borda, de lado, quase não aparece.", price: 3400, originalPrice: null, condition: "marcas", size: "Único", brand: "Sem marca", categoryId: "decoracao", vibe: "rua", featured: false },
 ];
 
+// The first version of this seed put real brands on invented pieces, and stores created back then still hold them.
+const FIRST_SEED_BRANDS = new Set(["Hering", "Lacoste (sem jacaré)", "Farm", "Levi's", "Orient", "Cerâmica de Cunha"]);
+
+/** A test piece is fictional, so it never carries the brand of somebody else. Only the exact old values are touched. */
+export function dropRealBrands(products: Product[]): void {
+  for (const p of products) if (p.test && FIRST_SEED_BRANDS.has(p.brand)) p.brand = "Sem etiqueta";
+}
+
 export function seedProducts(now = new Date()): Product[] {
   return rows
     .map((r, i) => {
