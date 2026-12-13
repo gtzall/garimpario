@@ -34,7 +34,7 @@ function OldProduct() {
   return <Navigate to={`/peca/${id}`} replace />;
 }
 
-const Fallback = () => <div className="min-h-[60dvh]" aria-busy="true" />;
+const Fallback = () => <div className="min-h-dvh" aria-busy="true" />;
 
 export default function App() {
   return (

@@ -21,7 +21,7 @@ export default function CartPage() {
   const [busy, setBusy] = useState(false);
   useTracaLine(cart.data?.items.length ? LINES.cartFull : LINES.cartEmpty, Boolean(cart.data));
 
-  if (me.isLoading) return <div className="container pt-16"><div className="skeleton h-16 w-2/3" /></div>;
+  if (me.isLoading) return <div className="container min-h-dvh pt-16"><div className="skeleton h-16 w-2/3" /></div>;
   if (!me.data?.user) return <Navigate to="/entrar?volta=/sacola" replace />;
 
   const items = cart.data?.items ?? [];

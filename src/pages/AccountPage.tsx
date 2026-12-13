@@ -13,7 +13,7 @@ export default function AccountPage() {
   const navigate = useNavigate();
   useTracaLine(null, Boolean(orders.data));
 
-  if (me.isLoading) return <div className="container pt-16"><div className="skeleton h-16 w-1/2" /></div>;
+  if (me.isLoading) return <div className="container min-h-dvh pt-16"><div className="skeleton h-16 w-1/2" /></div>;
   if (!me.data?.user) return <Navigate to="/entrar?volta=/minha-conta" replace />;
 
   const logout = async () => {

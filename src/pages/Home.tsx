@@ -104,7 +104,8 @@ function Wardrobe({ products, loading }: { products: Product[]; loading: boolean
       </ul>
 
       <div className="relative z-10 mt-auto pt-[22vw] md:pt-0">
-        <ul className="flex items-end gap-4 overflow-x-auto overflow-y-hidden px-5 pb-7 pt-4 [scrollbar-width:none] md:justify-between md:gap-[1.5%] md:overflow-visible md:px-[3vw] md:pb-9 [&::-webkit-scrollbar]:hidden">
+        {/* as tall as the bag, the biggest thing here, so nothing jumps when the catalog arrives */}
+        <ul className="flex min-h-[calc(34.8vw+44px)] items-end gap-4 overflow-x-auto overflow-y-hidden px-5 pb-7 pt-4 md:min-h-[calc(16.36vw+52px)] [scrollbar-width:none] md:justify-between md:gap-[1.5%] md:overflow-visible md:px-[3vw] md:pb-9 [&::-webkit-scrollbar]:hidden">
           {things.map((p) => <OnShelf key={p.id} p={p} />)}
         </ul>
         <div className="night relative -mt-7 pt-10 md:-mt-9 md:pt-11">

@@ -116,7 +116,8 @@ function findSpot(size: number, own: Element | null): Spot | null {
     if (r.top < frame.top || r.top > frame.bottom || !r.width) continue;
     const wanted = Number(perch.dataset.perch || 0.9);
     const places = [wanted, 0.94, 0.8, 0.66, 0.5, 0.34, 0.2, 0.06].map((f) => {
-      const x = r.left + r.width * f;
+      // at the very edge of a phone she still sits whole inside the screen
+      const x = Math.min(Math.max(r.left + r.width * f, frame.left + size / 2), frame.right - size / 2);
       // her feet hold the edge at 84% of the drawing, the tail hangs below it
       return { left: x - size / 2, right: x + size / 2, top: r.top - size * 0.84, bottom: r.top - 1, side: (x > innerWidth / 2 ? -1 : 1) as 1 | -1 };
     });

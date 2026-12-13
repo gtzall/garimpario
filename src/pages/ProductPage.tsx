@@ -18,7 +18,7 @@ export default function ProductPage() {
 
   if (isLoading)
     return (
-      <div className="container grid gap-10 pt-10 md:grid-cols-12" aria-busy="true">
+      <div className="container grid min-h-dvh content-start gap-10 pt-10 md:grid-cols-12" aria-busy="true">
         <div className="skeleton aspect-[4/5] max-h-[70dvh] md:col-span-7" />
         <div className="md:col-span-5">
           <div className="skeleton h-28 w-4/5" />
