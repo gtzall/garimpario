@@ -1,17 +1,21 @@
 // Gives a cutout the thickness its photo suggests. The height of each point
-// comes only from the outline: how far it is from the edge, or how round the
-// row it sits on is. No detail is added that the photo does not show.
+// comes only from the outline: how far it is from the edge. No detail is added
+// that the photo does not show. Round vessels are turned on three/lathe.ts.
 
-export type Relief = "cloth" | "pillow" | "round" | "slab";
+export type Relief = "cloth" | "pillow" | "lathe" | "slab";
+
+/** How far a thing turns in the hand, in radians, before it would need a side nobody photographed. Garments go all the way round. */
+export const REACH: Record<Exclude<Relief, "cloth">, number> = { lathe: 0.55, pillow: 0.75, slab: 0.3 };
 
 /** What each photographed object is like to hold. Garments are always cloth, anything else is a printed card. */
 export const RELIEF: Record<string, Relief> = {
   "bolsa-carteiro": "pillow",
   "oculos-aviador": "slab",
   relogio: "pillow",
-  "xicara-azul": "round",
-  "tigela-creme": "round",
-  "tigela-creme-funda": "round",
+  "xicara-azul": "lathe",
+  "tigela-creme": "lathe",
+  // these three run out of the photo, so there is no whole form to build
+  "tigela-creme-funda": "slab",
   "livro-capa-escura": "slab",
   "livro-capa-clara": "slab",
 };
@@ -34,26 +38,8 @@ export function heights(solid: Uint8Array, w: number, h: number, kind: Relief): 
   const out = new Float32Array(w * h);
   const deepest = d.reduce((a, b) => Math.max(a, b), 0) || 1;
   const bulge = (v: number, reach: number) => Math.sqrt(1 - (1 - Math.min(1, v / reach)) ** 2);
-  if (kind === "round") {
-    const rows: ([number, number] | null)[] = Array.from({ length: h }, (_, y) => {
-      const row = solid.subarray(y * w, (y + 1) * w);
-      return row.includes(1) ? [row.indexOf(1), row.lastIndexOf(1)] : null;
-    });
-    for (let y = 0; y < h; y++) {
-      const own = rows[y];
-      if (!own) continue;
-      // neighbouring rows are averaged, so the side is smooth instead of stepped
-      const near = rows.slice(Math.max(0, y - 4), y + 5).filter((r): r is [number, number] => Boolean(r));
-      const l = near.reduce((s, r) => s + r[0], 0) / near.length;
-      const r = near.reduce((s, v) => s + v[1], 0) / near.length;
-      const half = (r - l + 2) / 2;
-      const mid = (l + r) / 2;
-      for (let x = own[0]; x <= own[1]; x++) out[y * w + x] = Math.max(0, 1 - ((x - mid) / half) ** 2) ** 0.7 * half * 0.5;
-    }
-  } else {
-    const [height, reach] = { cloth: [0.16, 0.75], pillow: [0.42, 0.8], slab: [0.16, 0.14] }[kind];
-    for (let i = 0; i < out.length; i++) out[i] = d[i] ? bulge(d[i], Math.max(1.5, deepest * reach)) * deepest * height : 0;
-  }
+  const [height, reach] = { cloth: [0.16, 0.75], pillow: [0.42, 0.8], lathe: [0.42, 0.8], slab: [0.16, 0.14] }[kind];
+  for (let i = 0; i < out.length; i++) out[i] = d[i] ? bulge(d[i], Math.max(1.5, deepest * reach)) * deepest * height : 0;
   return soften(out, solid, w, h, kind === "slab" ? 1 : 4);
 }
 

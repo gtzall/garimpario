@@ -1,10 +1,11 @@
 // The piece in your hand: one garment on its hanger, or one object, that turns
 // when it is dragged, with the thickness of relief.ts.
-import { BackSide, BufferAttribute, BufferGeometry, Mesh, PlaneGeometry, ShaderMaterial, type Group } from "three";
+import { BackSide, BufferAttribute, BufferGeometry, Mesh, PlaneGeometry, ShaderMaterial, Vector2, Vector3, Vector4, type Group } from "three";
 import { clamp, spring, still, type Spring } from "@/lib/clock";
 import { paintPiece } from "./art";
 import { sew } from "./garment";
-import { heights, type Relief } from "./relief";
+import { LATHE_FRAG, LATHE_VERT, VESSELS, bleed, seenFrom, turnVessel } from "./lathe";
+import { REACH, heights, type Relief } from "./relief";
 import { HOOK_DROP, hookMesh, makeStage, paintedTexture } from "./stage";
 
 const VERT = /* glsl */ `
@@ -58,9 +59,13 @@ const OUTLINE = /* glsl */ `
 uniform sampler2D map;
 uniform float turn;
 uniform float lights;
+uniform vec3 stay;
+uniform float pitch;
 varying vec2 vUv;
 void main() {
-  gl_FragColor = texture2D(map, vUv) * smoothstep(0.8, 0.985, cos(turn)) * vec4(vec3(mix(0.5, 1.0, lights)), 1.0);
+  // a vessel that is tipped no longer lies on its picture either
+  float tipped = stay.z * smoothstep(0.004, 0.03, abs(pitch));
+  gl_FragColor = texture2D(map, vUv) * smoothstep(stay.x, stay.y, cos(turn)) * (1.0 - tipped) * vec4(vec3(mix(0.5, 1.0, lights)), 1.0);
 }`;
 
 const SHADOW = /* glsl */ `
@@ -136,6 +141,7 @@ export async function mountHand(o: HandOptions): Promise<Hand> {
     cloth ? paintPiece(o.images, px * 0.8, { bleed: true, back: true }) : null,
   ]);
   const skin = cloth ? await paintPiece(o.images, px, { bleed: true }) : null;
+  const bare = o.relief === "lathe" ? await paintPiece(o.images, px, { edge: false }) : null;
   if (!front || !plain) {
     stage.dispose();
     throw new Error("nothing to show");
@@ -184,6 +190,7 @@ export async function mountHand(o: HandOptions): Promise<Hand> {
     return geometry;
   };
   if (back && o.size) sewLabel(back.canvas, back.canvas.width / bw, o.size);
+  const vessel = o.relief === "lathe" ? VESSELS[o.images[0].match(/([a-z-]+)\.jpg$/)?.[1] ?? ""] : undefined;
   if (!cloth) {
     // nobody photographed the other side, and it says so
     const c = document.createElement("canvas");
@@ -197,7 +204,7 @@ export async function mountHand(o: HandOptions): Promise<Hand> {
   }
   const garment = cloth && front.cut?.kind === "cloth" ? sew(front.cut, [pivot[0] + front.box[0], pivot[1] + front.box[1]]) : null;
   const flat = (): BufferGeometry => new PlaneGeometry(bw, bh).translate(bw / 2 - pivot[0], pivot[1] - bh / 2, 0);
-  const U = { turn: { value: 0 }, lag: { value: 0 }, bend: { value: 0 }, pitch: { value: 0 }, swing: { value: 0 }, high: { value: bh }, lights: stage.lights, shade: { value: 1 }, fuzz: { value: cloth ? 0.5 : 0 }, volume: { value: cloth ? 0.75 : o.relief === "round" ? 0.34 : 0.6 } };
+  const U = { turn: { value: 0 }, lag: { value: 0 }, bend: { value: 0 }, pitch: { value: 0 }, swing: { value: 0 }, high: { value: bh }, lights: stage.lights, shade: { value: 1 }, fuzz: { value: cloth ? 0.5 : 0 }, volume: { value: cloth ? 0.75 : o.relief === "slab" ? 0.3 : 0.6 }, stay: { value: cloth ? new Vector3(0.8, 0.985, 0) : new Vector3(0.992, 0.9995, 1) } };
   const base = { vertexShader: VERT, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false };
   const frontMap = paintedTexture(front.canvas);
   // the uniforms in U are the same objects in all three, so one write moves them together
@@ -219,6 +226,24 @@ export async function mountHand(o: HandOptions): Promise<Hand> {
       faces.push(...meshes);
       if (p.side) sleeves.push({ side: p.side, meshes });
     }
+  } else if (vessel) {
+    const [fx, fy] = front.box;
+    const { sin, cos, high } = seenFrom(vessel);
+    const half = (y: number) => {
+      const row = clamp(Math.round(((y - fy) / bh) * (rows - 1)), 0, rows - 1) * cols;
+      const line = solid.subarray(row, row + cols);
+      const axis = ((vessel.rim.x - fx) / bw) * (cols - 1);
+      // the nearer side, so the wall never stands outside its photo
+      return line.includes(1) ? Math.min(axis - line.indexOf(1), line.lastIndexOf(1) - axis) * (bw / (cols - 1)) : null;
+    };
+    const parts = turnVessel(vessel, half);
+    const glaze = {
+      ...U, map: { value: paintedTexture(bleed(bare!.canvas)) },
+      rim: { value: new Vector4(vessel.rim.x, vessel.rim.y, vessel.rim.rx, vessel.rim.ry) }, tilt: { value: new Vector2(sin, cos) }, frame: { value: new Vector4(fx, fy, bw, bh) },
+      middle: { value: new Vector2(vessel.rim.x - fx - pivot[0], pivot[1] - (vessel.rim.y - fy + (high / 2) * cos)) },
+    };
+    const part = (g: BufferGeometry, within: number) => new Mesh(g, new ShaderMaterial({ ...base, vertexShader: LATHE_VERT, fragmentShader: LATHE_FRAG, uniforms: { ...glaze, within: { value: within } } }));
+    faces.push(new Mesh(flat(), new ShaderMaterial({ ...base, fragmentShader: OUTLINE, uniforms: { ...U, map: { value: frontMap } } })), part(parts.inside, 1), part(parts.lip, 0), part(parts.outside, 0));
   } else
     faces.push(
       new Mesh(side(-1), new ShaderMaterial({ ...base, fragmentShader: FRAG, uniforms: { ...U, map: backMap } })),
@@ -270,12 +295,14 @@ export async function mountHand(o: HandOptions): Promise<Hand> {
   ro.observe(o.host);
 
   // ---------- turning it ----------
-  const LIMIT = 1.05;
-  const turn: Spring = { x: cloth ? -0.5 : -0.35, v: 0 };
+  const LIMIT = o.relief === "cloth" ? Infinity : REACH[o.relief];
+  const turn: Spring = { x: cloth ? -0.5 : -0.6 * LIMIT, v: 0 };
   const lag: Spring = { x: 0, v: 0 };
   const swing: Spring = { x: 0, v: cloth ? 0.9 : 0 };
   const bend: Spring = { x: 0, v: 0 };
   const pitch: Spring = { x: 0, v: 0 };
+  // how much it follows a pointer that only passes by
+  const lean = Math.min(0.5, LIMIT * 0.6);
   let goal = 0;
   let held: { x: number; y: number; from: number; touch: boolean } | null = null;
   let free = false;
@@ -296,7 +323,7 @@ export async function mountHand(o: HandOptions): Promise<Hand> {
     if (held) {
       let to = held.from + (e.clientX - held.x) / (r.width * 0.3);
       // an object resists near the side nobody photographed
-      if (!cloth && Math.abs(to) > LIMIT) to = Math.sign(to) * (LIMIT + Math.tanh((Math.abs(to) - LIMIT) * 0.8) * 0.22);
+      if (!cloth && Math.abs(to) > LIMIT) to = Math.sign(to) * (LIMIT + Math.tanh((Math.abs(to) - LIMIT) * 0.8) * LIMIT * 0.2);
       goal = to;
     }
     stage.nudge();
@@ -306,7 +333,7 @@ export async function mountHand(o: HandOptions): Promise<Hand> {
     const tap = e.type === "pointerup" && Math.hypot(e.clientX - held.x, e.clientY - held.y) < 6;
     held = null;
     // a tap shows the other side of a garment, or an object from the side and back
-    if (tap) goal = cloth ? (Math.round(turn.x / Math.PI) + 1) * Math.PI : Math.abs(goal) > 0.2 ? 0 : 0.85;
+    if (tap) goal = cloth ? (Math.round(turn.x / Math.PI) + 1) * Math.PI : Math.abs(goal) > 0.1 ? 0 : LIMIT * 0.85;
     else if (cloth) free = true;
     else goal = 0;
     stage.nudge();
@@ -334,7 +361,7 @@ export async function mountHand(o: HandOptions): Promise<Hand> {
         free = false;
         goal = Math.round((turn.x + turn.v * 0.35) / Math.PI) * Math.PI;
       }
-    } else spring(turn, goal + (held ? 0 : aimX * 0.5), held ? 260 : 30, held ? 30 : 6.5, dt);
+    } else spring(turn, goal + (held ? 0 : aimX * lean), held ? 260 : 30, held ? 30 : 6.5, dt);
     const push = (turn.v - speed) / dt;
     if (cloth) {
       spring(lag, clamp(turn.v * 0.16, -0.9, 0.9), 70, 7, dt);
@@ -374,7 +401,7 @@ export async function mountHand(o: HandOptions): Promise<Hand> {
           return { x: stage.width / 2 + (X - stage.width / 2) * k - pad, y: stage.height / 2 + (Y - stage.height / 2) * k - pad, facing: Math.cos(a) };
         }),
       );
-    const aim = goal + aimX * 0.5;
+    const aim = goal + aimX * lean;
     return Boolean(held) || free || !still(turn, aim, 0.002, 0.01) || !still(swing, 0, 0.001, 0.005) || !still(lag, 0, 0.003, 0.02) || !still(pitch, aimY * 0.22, 0.002, 0.01);
   });
 

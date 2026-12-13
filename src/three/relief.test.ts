@@ -11,7 +11,7 @@ describe("relief", () => {
     expect(d[0]).toBe(0);
   });
 
-  it.each(["cloth", "pillow", "round", "slab"] as const)("%s is flat outside the cutout, thick inside and never spiky", (kind) => {
+  it.each(["cloth", "pillow", "lathe", "slab"] as const)("%s is flat outside the cutout, thick inside and never spiky", (kind) => {
     const n = 48;
     const solid = disc(n);
     const z = heights(solid, n, n, kind);
