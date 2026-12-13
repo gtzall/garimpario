@@ -4,6 +4,7 @@ import { formatBRL, type Category, type Product } from "@shared/types";
 import { useCatalog } from "@/lib/api";
 import { cutFor } from "@/lib/cutouts";
 import { marksFor } from "@/lib/marks";
+import { afterOpening } from "@/lib/moments";
 import { LINES } from "@/lib/traca";
 import { tellTraca, useTracaLine } from "@/lib/tracaStore";
 import { useSway } from "@/lib/useSway";
@@ -14,6 +15,7 @@ import { HangingTag } from "@/components/HangingTag";
 import { Hanger, Piece } from "@/components/Piece";
 import { PriceTag, shortBRL, useOpenPiece } from "@/components/ProductCard";
 import { Seo } from "@/components/Seo";
+import { Torch } from "@/components/Torch";
 
 const photoName = (p: Product) => p.images[0]?.match(/^\/seed\/([a-z-]+)\.jpg$/)?.[1] ?? "";
 const isCloth = (p: Product) => cutFor(p.images)?.kind === "cloth" || (!cutFor(p.images) && p.categoryId === "roupas");
@@ -109,7 +111,8 @@ function Wardrobe({ products, loading }: { products: Product[]; loading: boolean
     if (!images.length || !can3D()) return;
     let on = true;
     let undo = () => {};
-    const off = afterPaint(async () => {
+    let off = () => {};
+    const wait = afterOpening(() => (off = afterPaint(async () => {
       const { mountRail } = await import("@/three/rail");
       if (!on || !host.current || !bar.current || !rail.current) return;
       const stop = await mountRail({
@@ -127,9 +130,10 @@ function Wardrobe({ products, loading }: { products: Product[]; loading: boolean
       };
       if (!on) undo();
       else setCloth(true);
-    });
+    })));
     return () => {
       on = false;
+      wait();
       off();
       undo();
       setCloth(false);
@@ -337,6 +341,7 @@ export default function Home() {
   const available = products.filter((p) => p.status === "available");
   const mirror = available.find((p) => photoName(p) === "bolsa-carteiro") ?? available.find((p) => p.featured && !isCloth(p)) ?? available.find((p) => !isCloth(p));
   // not the first one on the rail, which is already on screen at the top
+  const back = available.filter((p) => p !== mirror).sort((a, b) => Number(a.featured) - Number(b.featured)).filter((p, i, all) => all.filter(isCloth).indexOf(p) < 3 || !isCloth(p)).slice(0, 6);
   const garment = available.filter(isCloth).slice(0, 5).pop();
 
   return (
@@ -355,6 +360,7 @@ export default function Home() {
           <>
             {mirror && <Mirror product={mirror} />}
             <Drawers products={products} categories={data.categories} />
+            <Torch products={back} />
             <CareLabel garment={garment} />
           </>
         )

@@ -198,7 +198,7 @@ function WardrobeFloor() {
 function Footer() {
   const link = "inline-flex min-h-11 items-center underline-offset-4 hover:underline";
   return (
-    <footer className="night mt-24">
+    <footer className="fray-top night relative mt-24">
       <WardrobeFloor />
       <div className="container grid gap-x-12 gap-y-6 pb-10 pt-8 text-[16px] md:grid-cols-[minmax(0,30rem)_1fr]">
         <p>

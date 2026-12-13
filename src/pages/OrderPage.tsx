@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, useLocation, useParams } from "react-router-dom";
 import QRCode from "qrcode";
@@ -9,6 +9,8 @@ import { LINES } from "@/lib/traca";
 import { tellTraca, useTracaLine } from "@/lib/tracaStore";
 import { Seo } from "@/components/Seo";
 import { IconCopy } from "@/components/Icons";
+import { Receipt } from "@/components/Receipt";
+import { Sewing } from "@/components/Sewing";
 
 export function StatusPill({ status }: { status: keyof typeof ORDER_STATUS_LABEL }) {
   const tone = { aguardando: "bg-blue text-night", pago: "bg-[#1c6b45] text-panel", enviado: "bg-night text-panel", cancelado: "bg-[#8e1c10] text-panel", expirado: "bg-[#5b4a55] text-panel" }[status];
@@ -42,6 +44,25 @@ function Pix({ payload }: { payload: string }) {
   );
 }
 
+const stampKey = (id: string) => `garimpario:carimbo:${id}`;
+function wasStamped(id: string): boolean {
+  try {
+    return sessionStorage.getItem(stampKey(id)) === "1";
+  } catch {
+    return true; // storage blocked: the ink is simply dry already
+  }
+}
+function markStamped(id: string) {
+  try {
+    sessionStorage.setItem(stampKey(id), "1");
+  } catch {
+    // storage blocked: nothing to remember
+  }
+}
+
+/** Where the thread of the checkout is: at the PIX, at the parcel, or past it. */
+const SEWN = { aguardando: 2, pago: 3, enviado: 3.5 };
+
 export default function OrderPage() {
   const { id = "" } = useParams();
   const me = useMe();
@@ -50,11 +71,23 @@ export default function OrderPage() {
   const [asking, setAsking] = useState(false);
   const status = order.data?.status;
   const fresh = (useLocation().state as { fresh?: boolean } | null)?.fresh === true;
-  useTracaLine(fresh ? null : status === "aguardando" ? LINES.orderWaiting : status === "pago" ? LINES.orderPaid : null, Boolean(status));
-  const printed = fresh && Boolean(status);
+  // the stamp falls once: when the PIX is confirmed while the page is open, or on the first look after that
+  const [strike, setStrike] = useState<boolean | null>(null);
+  if (strike === null && status) setStrike(status === "pago" && !wasStamped(id));
+  if (strike === false && status === "pago" && !wasStamped(id)) setStrike(true);
+  // the receipt or the stamp has the stage; the moth speaks when it is over
+  const [over, setOver] = useState(false);
+  const staged = fresh || strike === true;
+  useTracaLine(status === "aguardando" && !fresh ? LINES.orderWaiting : status === "pago" ? LINES.orderPaid : null, Boolean(status) && (!staged || over));
+  // she gets out of the way, and takes the line of the last page with her
   useEffect(() => {
-    if (printed) tellTraca({ type: "orderDone", line: LINES.orderDone });
-  }, [printed]);
+    if (staged) tellTraca({ type: "page", line: null });
+  }, [staged]);
+  const done = useCallback(() => {
+    setOver(true);
+    if (status === "pago") markStamped(id);
+    else if (fresh) tellTraca({ type: "orderDone", line: LINES.orderDone });
+  }, [status, fresh, id]);
 
   const giveUp = async () => {
     try {
@@ -95,15 +128,19 @@ export default function OrderPage() {
             <span className="text-[15px] text-ink/80">{new Date(order.data.createdAt).toLocaleString("pt-BR")}</span>
           </div>
 
+          {order.data.status in SEWN && <Sewing at={SEWN[order.data.status as keyof typeof SEWN]} />}
+
+          <div className="mt-14 grid items-start gap-x-10 gap-y-14 md:grid-cols-12">
+          <div className="min-w-0 md:col-span-7">
           {order.data.status === "expirado" && (
-            <div className="panel mt-12 max-w-2xl p-6 md:p-8">
+            <div className="panel p-6 md:p-8">
               <p className="text-[17px]">Passaram 2 horas sem PIX e as peças voltaram pra arara. Se você já pagou, fale com a loja antes de pagar de novo: o pedido ainda pode ser confirmado se ninguém levou as peças.</p>
               <Link to="/arara" className="btn-ink mt-5">Ver se ainda estão lá</Link>
             </div>
           )}
 
           {order.data.status === "aguardando" && (
-            <section data-perch="0.92" className="panel mt-20 max-w-5xl p-6 md:p-8" aria-labelledby="pagar">
+            <section data-perch="0.92" className="panel mt-6 p-6 md:p-8" aria-labelledby="pagar">
               <h2 id="pagar" className="display text-3xl">Pague {formatBRL(order.data.total)} com PIX</h2>
               {order.data.pix ? (
                 <>
@@ -130,22 +167,23 @@ export default function OrderPage() {
             </section>
           )}
 
-          <section className="mt-14 max-w-5xl" aria-labelledby="itens">
-            <h2 id="itens" className="display text-3xl">{["cancelado", "expirado"].includes(order.data.status) ? "O que tinha" : "O que vai"}</h2>
-            <ul className="mt-4 divide-y-2 divide-dashed divide-ink/40 border-y-2 border-ink">
-              {order.data.items.map((i) => (
-                <li key={i.productId} className="flex items-center gap-4 py-3">
-                  {i.image && <img src={i.image} alt="" className="h-16 w-13 object-cover" style={{ width: 52 }} />}
-                  <span className="flex-1">{i.title}</span>
-                  <span className="font-semibold">{formatBRL(i.price)}</span>
-                </li>
-              ))}
-            </ul>
-            <p className="mt-3 flex justify-between text-lg font-bold"><span>Total</span><span>{formatBRL(order.data.total)}</span></p>
-            <p className="mt-6 text-[15px] text-ink/80">
-              Entrega para {order.data.shipping.name}, {order.data.shipping.address}. Telefone {order.data.shipping.phone}.
-            </p>
-          </section>
+          {["pago", "enviado"].includes(order.data.status) && (
+            <div className="panel p-6 md:p-8">
+              <p className="text-[17px]">{order.data.status === "pago" ? "A loja achou o seu PIX no extrato. Agora embrulha e combina o frete com você pelo telefone do pedido." : "As peças já saíram da loja. Se alguma coisa não servir, dá pra desistir até 7 dias depois de receber."}</p>
+              <Link to="/arara" className="btn-ink mt-5">Voltar pra arara</Link>
+            </div>
+          )}
+          {order.data.status === "cancelado" && (
+            <div className="panel p-6 md:p-8">
+              <p className="text-[17px]">As peças voltaram pra arara. Se foi sem querer, elas ainda podem estar lá.</p>
+              <Link to="/arara" className="btn-ink mt-5">Ver a arara</Link>
+            </div>
+          )}
+          </div>
+          <div className="min-w-0 md:col-span-5">
+            <Receipt key={order.data.id} order={order.data} print={fresh && order.data.status === "aguardando"} strike={strike === true} onDone={done} />
+          </div>
+          </div>
         </>
       ) : null}
     </div>

@@ -1,6 +1,7 @@
 // Traça, the clothes moth that lives in the wardrobe. Everything here is pure:
 // what she is doing (state machine), what she says, and where she may land.
 import type { Product } from "@shared/types";
+import { timeToRead } from "./moments";
 
 export type TracaName = "arrive" | "greet" | "perch" | "look" | "point" | "sleep" | "startled" | "carry" | "giveBack" | "stitch" | "search" | "sad" | "lamp" | "receipt" | "dismissed";
 
@@ -36,7 +37,7 @@ export const TIMED: Partial<Record<TracaName, number>> = { greet: 6500, point: 5
 
 export const timeOf = (s: TracaState) => {
   const ms = TIMED[s.name];
-  return ms && s.line ? Math.max(ms, 3200) : ms;
+  return ms && s.line ? Math.max(ms, timeToRead(s.line)) : ms;
 };
 
 const go = (name: TracaName, line: string | null = null): TracaState => ({ name, line });

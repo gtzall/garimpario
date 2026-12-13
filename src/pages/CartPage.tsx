@@ -1,4 +1,4 @@
-import { type FormEvent, useRef, useState } from "react";
+import { type FormEvent, useEffect, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -8,6 +8,7 @@ import { Seo } from "@/components/Seo";
 import { IconTrash } from "@/components/Icons";
 import { Piece } from "@/components/Piece";
 import { PriceTag } from "@/components/ProductCard";
+import { Sewing } from "@/components/Sewing";
 import { hangBackUp, knockBag } from "@/lib/fold";
 import { useRailFlip } from "@/lib/railFlip";
 import { LINES } from "@/lib/traca";
@@ -28,6 +29,16 @@ export default function CartPage() {
 
   const list = useRef<HTMLUListElement>(null);
   useRailFlip(list, (cart.data?.items ?? []).map((i) => i.product.id).join(), false);
+
+  // every field that is ready pulls the thread a bit further
+  const form = useRef<HTMLFormElement>(null);
+  const [sewn, setSewn] = useState(0);
+  const measure = () => {
+    const fields = [...(form.current?.elements ?? [])].filter((f): f is HTMLInputElement => f.matches("input,textarea"));
+    setSewn(fields.length ? (fields.filter((f) => f.validity.valid).length / fields.length) * 0.92 : 0);
+  };
+  const open = Boolean(cart.data?.items.length && me.data?.user);
+  useEffect(measure, [open]);
 
   if (me.isLoading) return <div className="container min-h-dvh pt-16"><div className="skeleton h-16 w-2/3" /></div>;
   if (!me.data?.user) return <Navigate to="/entrar?volta=/sacola" replace />;
@@ -90,6 +101,8 @@ export default function CartPage() {
           <Link to="/arara" className="btn-ink mt-6">Ver a arara</Link>
         </div>
       ) : (
+        <>
+        <Sewing at={busy ? 1 : sewn} />
         <div className="mt-20 grid items-start gap-10 md:mt-16 md:grid-cols-12 md:gap-8">
           <section className="md:col-span-7" aria-label="Peças na sacola">
             <ul ref={list} data-perch="0.9" className="panel relative divide-y-2 divide-dashed divide-ink/30 overflow-x-clip px-4 md:px-6">
@@ -129,14 +142,14 @@ export default function CartPage() {
               </p>
               {unavailable.length > 0 && <p className="mt-3 text-[15px] text-alert">O total já não conta as peças que saíram.</p>}
               <p className="mt-3 text-[15px] text-ink/80">Frete combinado por mensagem depois do pagamento.</p>
-              <form onSubmit={checkout} className="mt-6 space-y-4">
+              <form ref={form} onSubmit={checkout} onInput={measure} className="mt-6 space-y-4">
                 <label className="block">
                   <span className="label">Quem recebe</span>
                   <input className="field" name="name" required minLength={2} maxLength={80} autoComplete="name" defaultValue={me.data.user.name} />
                 </label>
                 <label className="block">
                   <span className="label">Telefone ou WhatsApp</span>
-                  <input className="field" name="phone" required inputMode="tel" autoComplete="tel" pattern="[0-9()+\-\s]{8,20}" />
+                  <input className="field" name="phone" required inputMode="tel" autoComplete="tel" pattern="[0-9\(\)+\-\s]{8,20}" />
                 </label>
                 <label className="block">
                   <span className="label">Endereço completo, com CEP</span>
@@ -150,6 +163,7 @@ export default function CartPage() {
             </div>
           </section>
         </div>
+        </>
       )}
     </div>
   );

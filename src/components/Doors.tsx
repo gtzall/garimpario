@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { calm, clamp, rest, spring, still, wake } from "@/lib/clock";
+import { OPENING, closeDoors, doorsOpened } from "@/lib/moments";
 import { paintLeaf } from "@/lib/wood";
 
 type Side = "left" | "right";
@@ -32,11 +33,11 @@ function turn(leaf: HTMLElement | null, side: Side, degrees: number) {
 }
 
 const OPEN = 116;
-/** It gives, then it swings, then the hinge stops it and it bounces once. t goes from 0 to about 1.3. */
-export function swingOpen(t: number): number {
-  const k = clamp(t, 0, 1);
+/** It gives, then it swings, then the hinge stops it and it bounces once. ms since the push. */
+export function swingOpen(ms: number): number {
+  const k = clamp(ms / OPENING.swing, 0, 1);
   const go = k * k * k * (k * (k * 6 - 15) + 10);
-  return OPEN * (go - (t > 1 ? Math.sin(clamp((t - 1) / 0.28, 0, 1) * Math.PI) * 0.05 : 0));
+  return OPEN * (go - Math.sin(clamp((ms - OPENING.swing) / OPENING.bounce, 0, 1) * Math.PI) * 0.05);
 }
 
 /** The wardrobe opens, once per visit. The page is already behind it, and any touch, key or scroll gets it out of the way. */
@@ -45,20 +46,26 @@ export function OpeningDoors() {
   const left = useRef<HTMLDivElement>(null);
   const right = useRef<HTMLDivElement>(null);
   const [there, setThere] = useState(() => !calm());
+  // before any other effect of the page: what comes next waits for the doors
+  useLayoutEffect(() => {
+    if (!there) return;
+    closeDoors();
+    return doorsOpened;
+  }, [there]);
   useEffect(() => {
     if (!there) return;
-    let t = -0.16;
+    let t = -OPENING.wait;
     let pace = 1;
     const step = (dt: number) => {
-      t += dt * pace;
-      turn(left.current, "left", swingOpen(t / 1.12));
-      turn(right.current, "right", swingOpen((t - 0.07) / 1.12));
-      box.current?.style.setProperty("--spill", (Math.sin(clamp(t / 1.1, 0, 1) * Math.PI) * 0.9).toFixed(3));
-      if (t < 1.5) return true;
+      t += dt * 1000 * pace;
+      turn(left.current, "left", swingOpen(t));
+      turn(right.current, "right", swingOpen(t - OPENING.lag));
+      box.current?.style.setProperty("--spill", (Math.sin(clamp(t / OPENING.swing, 0, 1) * Math.PI) * 0.9).toFixed(3));
+      if (t < OPENING.swing + OPENING.lag + OPENING.bounce) return true;
       setThere(false);
       return false;
     };
-    const hurry = () => void (pace = 7);
+    const hurry = () => void (pace = OPENING.hurry);
     const events = ["pointerdown", "keydown", "wheel", "touchstart"] as const;
     for (const e of events) window.addEventListener(e, hurry, { passive: true });
     wake(step);

@@ -63,7 +63,9 @@ describe("Traça state machine", () => {
 
   it("gives a spoken line time to be read", () => {
     expect(timeOf({ name: "startled", line: null })).toBe(800);
-    expect(timeOf({ name: "startled", line: "x" })).toBe(3200);
+    // the longest line she has: shown word by word, then read aloud
+    const long = LINES.drawers;
+    expect(timeOf({ name: "startled", line: long })).toBeGreaterThan(long.split(" ").length * 400);
     expect(timeOf(perch)).toBeUndefined();
   });
 

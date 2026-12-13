@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { freeSpot, timeOf, type Box } from "@/lib/traca";
 import { clamp, rest, spring, still, wake, type Spring } from "@/lib/clock";
+import { LINE, afterOpening } from "@/lib/moments";
 import { POSES, REST, flyAt, nextBlink, planFlight, wingbeat, type Flight, type Pose } from "@/lib/rig";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 import type { Tow } from "@/lib/fold";
@@ -397,8 +398,12 @@ export function Traca() {
     }
     setGone(false);
     if (s.name === "arrive") {
-      const t = setTimeout(() => settleNow.current(true, () => tellTraca({ type: "landed" })), reduce ? 60 : 300);
-      return () => clearTimeout(t);
+      let t: ReturnType<typeof setTimeout> | undefined;
+      const off = afterOpening(() => (t = setTimeout(() => settleNow.current(true, () => tellTraca({ type: "landed" })), reduce ? 60 : 300)));
+      return () => {
+        off();
+        clearTimeout(t);
+      };
     }
     // startled out of her sleep, she goes back to an edge; so she does for an empty search or a receipt
     if (s.name === "search" || s.name === "receipt" || (was === "sleep" && m.hanging && s.name !== "carry")) settleNow.current(true);
@@ -582,7 +587,7 @@ export function Traca() {
             {line && (
               <div ref={label} aria-hidden className="absolute left-0 top-0 w-max" style={{ transform: `translate(${tag?.x ?? 0}px, ${tag?.y ?? 0}px)` }}>
                 <div className={`speech panel max-w-[205px] px-3 py-2 text-[14px] font-medium leading-[1.25] outline-dashed outline-1 -outline-offset-[3px] outline-ink/45 md:max-w-[250px] md:text-[16px] ${tag ? "is-on" : ""}`} style={{ transformOrigin: at?.side === 1 ? "0 60%" : "100% 60%" }}>
-                  {line.split(" ").map((w, i) => <span key={`${line}${i}`} className="word" style={{ animationDelay: `${300 + i * 85}ms` }}>{i ? " " : ""}{w}</span>)}
+                  {line.split(" ").map((w, i) => <span key={`${line}${i}`} className="word" style={{ animationDelay: `${LINE.gesture + i * LINE.word}ms` }}>{i ? " " : ""}{w}</span>)}
                 </div>
               </div>
             )}

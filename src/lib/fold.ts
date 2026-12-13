@@ -2,6 +2,7 @@
 // the bag, which swings and gets heavier, or it comes out, opens and is hung up.
 // Everything here is an overlay. Nothing waits for it.
 import { calm, clamp, spring, still, wake } from "./clock";
+import { BAG } from "./moments";
 
 interface Ghost {
   el: HTMLElement;
@@ -106,7 +107,7 @@ export function dropInBag(art: Element, box: DOMRect): Tow | null {
     spring(fold, 1, 130, 19, dt);
     pose(g, clamp(fold.x, 0, 1));
     // it waits for the first fold, then goes up and over into the bag
-    const k = clamp((t - 0.2) / 0.52, 0, 1);
+    const k = clamp((t * 1000 - BAG.fold) / BAG.flight, 0, 1);
     const e = k * k * (3 - 2 * k);
     const size = 1 - e * (1 - Math.min(0.2, 26 / box.width));
     const x = x0 + (x1 - x0) * e;
