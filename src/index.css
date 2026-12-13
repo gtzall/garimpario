@@ -215,6 +215,9 @@
 .railed > li[data-key] > * { position: relative; transform-origin: 50% 4px; }
 .railed > [aria-hidden] { transform-origin: 50% 0; }
 
+/* names and prices would cross each other on the way: they wait until their piece hangs still */
+.rail-text { transition: opacity 180ms ease-out; }
+.is-sliding .rail-text { opacity: 0; transition-duration: 60ms; }
 .hung { transform-origin: 50% 0; }
 .flutter { transform-origin: 14px 50%; }
 @media (hover: hover) {

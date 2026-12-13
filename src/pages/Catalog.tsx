@@ -3,7 +3,7 @@ import { useLocation, useSearchParams } from "react-router-dom";
 import { CONDITION_LABEL, type Condition } from "@shared/types";
 import { useCatalog } from "@/lib/api";
 import { SIZES, filterProducts, sizeBucket } from "@/lib/filter";
-import { useRailFlip } from "@/lib/railFlip";
+import { useHeldHeight, useRailFlip } from "@/lib/railFlip";
 import { noResultsLine } from "@/lib/traca";
 import { tellTraca, useTracaLine } from "@/lib/tracaStore";
 import { ProductCard, ProductCardSkeleton } from "@/components/ProductCard";
@@ -78,7 +78,10 @@ export default function Catalog() {
   }, [sadLine]);
 
   const rail = useRef<HTMLUListElement>(null);
-  useRailFlip(rail, list.map((p) => p.id).join());
+  const keys = list.map((p) => p.id).join();
+  useRailFlip(rail, keys);
+  const results = useRef<HTMLDivElement>(null);
+  useHeldHeight(results, keys);
 
   const items = list.map((p, i) => <li key={p.id} data-key={p.id}><ProductCard product={p} eager={i < 4} /></li>);
   if (active.length === 0 && !category && items.length > 6)
@@ -179,7 +182,7 @@ export default function Catalog() {
         </ul>
       )}
 
-      <div className="container">
+      <div ref={results} className="container [overflow-anchor:none]">
         {isError ? (
           <div className="panel mt-16 max-w-xl p-8">
             <p className="display text-4xl">A arara não abriu.</p>

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hang, retarget, stepSlide } from "./railFlip";
+import { hang, landed, retarget, stepSlide } from "./railFlip";
 
 const seen = (s: ReturnType<typeof hang>) => [s.homeX + s.x.x, s.homeY + s.y.x];
 const run = (s: ReturnType<typeof hang>, seconds: number, dt = 1 / 60) => {
@@ -15,6 +15,19 @@ describe("filtering the rail", () => {
     expect(seen(s)).toEqual([0, 0]);
     expect(run(s, 4)).toBeLessThan(2.2);
     expect(seen(s)).toEqual([600, 320]);
+  });
+
+  it("lets the text back in just before it hangs still, never on the way", () => {
+    const s = hang(0, 0);
+    expect(landed(s)).toBe(true);
+    retarget(s, 700, 320);
+    expect(landed(s)).toBe(false);
+    run(s, 0.25);
+    expect(landed(s)).toBe(false);
+    let t = 0;
+    while (!landed(s) && t < 3) t += run(s, 1 / 60) || 1 / 60;
+    expect(t).toBeLessThan(1.2);
+    expect(Math.abs(s.x.x)).toBeLessThan(5);
   });
 
   it("bends when a new filter comes in half way: no jump, no lost speed", () => {

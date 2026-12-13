@@ -107,15 +107,17 @@ export function ProductCard({ product, asLink = true, eager = false }: { product
   const body = (
     <>
       <span className={`relative block aspect-[4/5] ${sold ? "opacity-60 grayscale" : ""}`}>
-        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="absolute left-[14px] w-[calc(50%-14px)]" style={{ top: `${tied}%`, height: `calc(${100 - tied}% + 1.4rem)` }} fill="none" aria-hidden>
+        <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="rail-text absolute left-[14px] w-[calc(50%-14px)]" style={{ top: `${tied}%`, height: `calc(${100 - tied}% + 1.4rem)` }} fill="none" aria-hidden>
           <path d="M100 0C82 62 6 46 0 100" stroke="rgb(var(--ink))" strokeWidth="1.6" vectorEffect="non-scaling-stroke" />
         </svg>
         <Hung product={product} eager={eager} />
         {product.status !== "available" && <span className="display absolute left-1/2 top-[38%] -translate-x-1/2 -rotate-6 bg-night px-3 py-1.5 text-[24px] text-panel">{sold ? "Saiu" : "Reservada"}</span>}
       </span>
+      <span className="rail-text block">
       <span className="flutter relative mt-2 inline-block"><PriceTag price={product.price} original={sold ? null : product.originalPrice} className="tag-night text-[16px] md:text-[19px]" /></span>
       <span className="mt-2 block text-[17px] font-semibold leading-snug underline-offset-4 group-hover:underline md:text-[18px]">{product.title}</span>
       <span className="mt-0.5 block text-[15px] text-ink/85">{pieceFacts(product)}</span>
+      </span>
     </>
   );
   if (!asLink) return <div className="group block">{body}</div>;
@@ -130,7 +132,7 @@ export function ProductCard({ product, asLink = true, eager = false }: { product
       >
         {body}
       </Link>
-      <FavoriteButton product={product} className="absolute -right-1.5 top-2.5" />
+      <FavoriteButton product={product} className="rail-text absolute -right-1.5 top-2.5" />
     </div>
   );
 }

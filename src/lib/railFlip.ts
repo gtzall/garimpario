@@ -34,6 +34,9 @@ export function retarget(s: Slide, homeX: number, homeY: number) {
   s.wait = resting ? Math.min(0.14, Math.hypot(dx, dy) / 6000) : 0;
 }
 
+/** Close enough to its place for its name and price to come back. */
+export const landed = (s: Slide) => s.wait <= 0 && Math.abs(s.x.x) < 5 && Math.abs(s.y.x) < 5 && Math.abs(s.x.v) < 60 && Math.abs(s.y.v) < 60;
+
 /** Returns true while it still moves. */
 export function stepSlide(s: Slide, dt: number): boolean {
   if (s.wait > 0) {
@@ -102,10 +105,13 @@ export function useRailFlip(list: RefObject<HTMLElement>, keys: string, pullOff 
         const copy = el.cloneNode(true) as HTMLElement;
         copy.setAttribute("aria-hidden", "true");
         copy.inert = true;
+        copy.classList.add("is-sliding");
         Object.assign(copy.style, { position: "absolute", left: `${s.homeX + s.x.x}px`, top: `${s.homeY + s.y.x}px`, width: `${state.current.slides.values().next().value?.el.offsetWidth ?? el.offsetWidth}px`, zIndex: "1", pointerEvents: "none" });
         root.append(copy);
         state.current.leaving.push({ el: copy, y: { x: 0, v: -120 }, turn: Math.random() < 0.5 ? -1 : 1, life: 0.45 });
       }
+    // before the first frame, so no text is ever seen on the way
+    for (const { el, s } of slides.values()) el.classList.toggle("is-sliding", !landed(s));
     wakeSlides(state.current);
   }, [list, keys, pullOff]);
 
@@ -144,7 +150,11 @@ function wakeSlides(rail: Rail) {
         if (stepSlide(s, dt)) {
           busy = true;
           el.style.transform = `translate3d(${s.x.x.toFixed(2)}px,${s.y.x.toFixed(2)}px,0) rotate(${s.swing.x.toFixed(2)}deg)`;
-        } else if (el.style.transform) el.style.transform = "";
+          if (landed(s)) el.classList.remove("is-sliding");
+        } else if (el.style.transform) {
+          el.style.transform = "";
+          el.classList.remove("is-sliding");
+        }
       }
       for (const l of rail.leaving) {
         l.life -= dt;
@@ -161,4 +171,26 @@ function wakeSlides(rail: Rail) {
     steps.set(rail, step);
   }
   wake(step);
+}
+
+/**
+ * Fewer results make the page shorter. The box keeps its height while the
+ * pieces move, then gives the rest back slowly, so the footer never jumps in.
+ */
+export function useHeldHeight(box: RefObject<HTMLElement>, keys: string) {
+  const last = useRef(0);
+  useLayoutEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    const natural = el.offsetHeight;
+    const from = last.current;
+    last.current = natural;
+    if (calm() || from <= natural + 1) return;
+    const run = el.animate([{ minHeight: `${from}px` }, { minHeight: `${from}px`, offset: 0.42, easing: "cubic-bezier(0.5, 0, 0.2, 1)" }, { minHeight: `${natural}px` }], 1150);
+    return () => {
+      // filtered again half way: go on from the height that is on screen
+      if (run.playState === "running") last.current = el.offsetHeight;
+      run.cancel();
+    };
+  }, [box, keys]);
 }
