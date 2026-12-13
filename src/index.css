@@ -158,6 +158,10 @@
 
 /* ---------- the wardrobe ---------- */
 
+/* the cloth is drawn by three/rail.ts exactly over the cutouts, which keep their place and their links */
+[data-cloth="true"] [data-hook] [data-art] { opacity: 0; }
+[data-hook] { cursor: grab; }
+
 .door {
   position: absolute;
   inset-block: 0;

@@ -6,6 +6,8 @@ import { cutFor } from "@/lib/cutouts";
 import { LINES } from "@/lib/traca";
 import { tellTraca, useTracaLine } from "@/lib/tracaStore";
 import { useSway } from "@/lib/useSway";
+import { loosenLetters, type Letters } from "@/lib/letters";
+import { afterPaint, can3D, give3DUp } from "@/lib/webgl";
 import { HangingTag } from "@/components/HangingTag";
 import { Hanger, Piece } from "@/components/Piece";
 import { PriceTag, shortBRL, useOpenPiece } from "@/components/ProductCard";
@@ -21,11 +23,11 @@ function OnHanger({ p, eager }: { p: Product; eager: boolean }) {
   const open = useOpenPiece();
   return (
     <Link data-hook to={`/peca/${p.id}`} onClick={open} aria-label={label(p)} className="group block" draggable={false}>
-      <span data-sway className="block origin-[50%_3%] will-change-transform">
-        <span data-art className="sticker block aspect-[264/348] transition-transform duration-300 ease-out group-hover:translate-y-1.5 group-focus-visible:translate-y-1.5">
+      <span data-sway data-slide className="block origin-[50%_3%]">
+        <span data-art className="sticker block aspect-[264/348]">
           <Piece images={p.images} eager={eager} />
         </span>
-        <span className="absolute bottom-[4%] left-1/2 -translate-x-[30%] rotate-[5deg]"><PriceTag price={p.price} className="text-[15px] md:text-[18px]" /></span>
+        <span data-tag className="absolute bottom-[4%] left-1/2 origin-[0_0]"><span className="block -translate-x-[30%] rotate-[5deg]"><PriceTag price={p.price} className="text-[15px] md:text-[18px]" /></span></span>
       </span>
     </Link>
   );
@@ -58,8 +60,17 @@ function OnShelf({ p }: { p: Product }) {
   );
 }
 
+/** The headline in loose letters; readers get it whole. */
+const Loose = ({ text }: { text: string }) => (
+  <>{text.split(" ").map((word, i) => <span key={i} className="inline-block whitespace-nowrap">{i > 0 && <>&nbsp;</>}{[...word].map((c, k) => <span key={k} data-letter className="inline-block origin-[50%_88%]">{c}</span>)}</span>)}</>
+);
+
 function Wardrobe({ products, loading }: { products: Product[]; loading: boolean }) {
   const rail = useRef<HTMLUListElement>(null);
+  const host = useRef<HTMLElement>(null);
+  const bar = useRef<HTMLDivElement>(null);
+  const heading = useRef<HTMLHeadingElement>(null);
+  const [cloth, setCloth] = useState(false);
   const available = products.filter((p) => p.status === "available");
   const clothes = available.filter(isCloth).slice(0, 6);
   const rank = (p: Product) => (SHELF_ORDER.indexOf(photoName(p)) + 1 || 99);
@@ -73,17 +84,65 @@ function Wardrobe({ products, loading }: { products: Product[]; loading: boolean
       return false;
     }
   });
-  useSway(rail, !loading);
+  const letters = useRef<Letters | null>(null);
+  useSway(rail, !loading && !cloth, (...hem) => letters.current?.hit(...hem), host);
+
+  useEffect(() => {
+    if (!heading.current || !host.current) return;
+    const l = (letters.current = loosenLetters(heading.current, host.current));
+    const ro = new ResizeObserver(l.measure);
+    ro.observe(host.current);
+    void document.fonts?.ready.then(l.measure);
+    return () => {
+      ro.disconnect();
+      l.stop();
+      letters.current = null;
+    };
+  }, []);
+
+  // the same clothes as cloth, once the page is up; the drawings stay underneath as the plan B
+  const pieces = JSON.stringify(clothes.map((p) => p.images));
+  useEffect(() => {
+    const images = JSON.parse(pieces) as string[][];
+    if (!images.length || !can3D()) return;
+    let on = true;
+    let undo = () => {};
+    const off = afterPaint(async () => {
+      const { mountRail } = await import("@/three/rail");
+      if (!on || !host.current || !bar.current || !rail.current) return;
+      const stop = await mountRail({
+        host: host.current, bar: bar.current, list: rail.current, pieces: [...images, null],
+        onHem: (...hem) => letters.current?.hit(...hem),
+        onLost: () => {
+          give3DUp();
+          undo();
+          setCloth(false);
+        },
+      });
+      undo = () => {
+        undo = () => {};
+        stop();
+      };
+      if (!on) undo();
+      else setCloth(true);
+    });
+    return () => {
+      on = false;
+      off();
+      undo();
+      setCloth(false);
+    };
+  }, [pieces]);
 
   return (
-    <section aria-label="O armário" className="relative flex min-h-[min(calc(100dvh-5.8rem),58rem)] flex-col overflow-hidden [perspective:1600px]">
+    <section ref={host} aria-label="O armário" data-cloth={cloth} className="relative flex min-h-[min(calc(100dvh-5.8rem),58rem)] flex-col overflow-hidden [perspective:1600px]">
       {doors && <><span className="door door-l" aria-hidden /><span className="door door-r" aria-hidden /></>}
 
       {/* the rail, with room above it for whoever wants to sit there */}
-      <div data-perch="0.9" className="relative z-10 mt-[68px] h-2.5 bg-night md:mt-[84px] md:h-3" aria-hidden />
+      <div ref={bar} data-perch="0.9" className="relative z-[5] mt-[68px] h-2.5 bg-night md:mt-[84px] md:h-3" aria-hidden />
 
-      <h1 data-behind className="display absolute inset-x-0 top-[37%] z-0 whitespace-nowrap px-[4vw] text-[19.4vw] leading-[0.86] tracking-[-0.035em] md:top-[27%] md:px-[3vw] md:text-[min(18.4vw,37dvh)]">
-        Uma peça <span className="block md:text-right">de cada.</span>
+      <h1 ref={heading} data-behind aria-label="Uma peça de cada." className="display absolute inset-x-0 top-[37%] z-0 whitespace-nowrap px-[4vw] text-[19.4vw] leading-[0.86] tracking-[-0.035em] md:top-[27%] md:px-[3vw] md:text-[min(18.4vw,37dvh)]">
+        <span aria-hidden><Loose text="Uma peça" /><span className="block md:text-right"><Loose text="de cada." /></span></span>
       </h1>
 
       <ul ref={rail} className="relative z-10 -mt-[18px] flex snap-x items-start gap-1 overflow-x-auto overflow-y-hidden px-3 pb-4 [scrollbar-width:none] md:-mt-[22px] md:justify-end md:gap-0 md:overflow-visible md:px-[3vw] [&::-webkit-scrollbar]:hidden">
@@ -95,7 +154,7 @@ function Wardrobe({ products, loading }: { products: Product[]; loading: boolean
         ))}
         {!loading && (
           <li className="relative w-[33vw] shrink-0 snap-center md:w-[min(14.5%,30dvh)]">
-            <span data-sway className="block origin-[50%_5%] will-change-transform">
+            <span data-sway data-slide className="block origin-[50%_5%]">
               <Hanger className="mx-[4%] mt-1 w-[92%]" />
               <span className="panel mx-auto -mt-2 block w-fit rotate-[-3deg] px-3 py-2 text-center font-type text-[14px] font-bold leading-tight md:text-[17px]">Quando sai,<br />saiu.</span>
             </span>

@@ -50,7 +50,11 @@ export function useOpenPiece() {
     e.preventDefault();
     const to = e.currentTarget.getAttribute("href")!;
     const art = e.currentTarget.querySelector<HTMLElement>("[data-art]");
-    if (art) art.style.setProperty("view-transition-name", "piece");
+    if (art) {
+      art.style.setProperty("view-transition-name", "piece");
+      art.style.opacity = "1"; // it may be standing in for a 3D piece
+      art.dispatchEvent(new CustomEvent("piece:open", { bubbles: true }));
+    }
     doc.startViewTransition(() => {
       art?.style.removeProperty("view-transition-name");
       flushSync(() => navigate(to));
