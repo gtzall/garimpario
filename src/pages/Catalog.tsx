@@ -106,7 +106,7 @@ export default function Catalog() {
       <div className="container flex flex-wrap items-end justify-between gap-x-8 pt-8 md:pt-12">
         <h1 className="display pb-5 text-[clamp(3.6rem,17vw,11rem)] leading-[0.8]">{name ?? "Arara"}</h1>
         <p className="pb-6 pr-24 text-[18px] font-semibold md:pr-40" aria-live="polite">
-          {isLoading ? "Contando as peças..." : isError ? "" : `${list.length} ${list.length === 1 ? "peça" : "peças"}`}
+          {isLoading ? "Contando as peças…" : isError ? "" : `${list.length} ${list.length === 1 ? "peça" : "peças"}`}
         </p>
       </div>
 

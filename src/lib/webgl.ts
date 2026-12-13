@@ -13,8 +13,11 @@ export function can3D(): boolean {
   if (n.connection?.saveData || (n.deviceMemory ?? 8) < 4 || (n.hardwareConcurrency ?? 8) < 4) return (answer = false);
   try {
     const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: true });
+    // a renderer that runs on the processor says yes to WebGL and then crawls
+    const info = gl?.getExtension("WEBGL_debug_renderer_info");
+    const name = info ? String(gl!.getParameter(info.UNMASKED_RENDERER_WEBGL)) : "";
     gl?.getExtension("WEBGL_lose_context")?.loseContext();
-    return (answer = Boolean(gl));
+    return (answer = Boolean(gl) && !/swiftshader|llvmpipe|basic render/i.test(name));
   } catch {
     return (answer = false);
   }

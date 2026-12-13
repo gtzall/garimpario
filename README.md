@@ -7,7 +7,8 @@ Site: https://brecho-brown.vercel.app
 ## Stack
 
 - React 18, TypeScript, Vite, Tailwind, TanStack Query
-- Animação e etiqueta 3D só com CSS e SVG
+- three.js para os tecidos da arara, a peça na mão e a lâmpada, em um chunk separado, pedido depois da primeira pintura
+- Portas, etiqueta, recibo, carimbo e Traça em CSS 3D, SVG e canvas, com molas próprias em um único relógio de animação
 - Uma função Vercel em `api/index.ts` (assinatura `fetch`) que roteia toda a API de `server/app.ts`
 - Vercel Blob privado como banco chave/valor; contas, sacolas, pedidos e admin são criptografados com AES-256-GCM antes do upload
 - Vitest
@@ -27,10 +28,18 @@ Sem `BLOB_READ_WRITE_TOKEN`, a API grava em `.data/` (ignorado pelo git). O cat�
 
 Sacola não reserva. Fechar o pedido guarda as peças por 2 horas; sem PIX confirmado, elas voltam para a arara. Cada conta pode ter no máximo 2 pedidos em aberto e 4 peças guardadas. Quem marca o pedido como pago é o administrador, depois de conferir o banco.
 
+## Movimento
+
+- `src/lib/clock.ts` é o único `requestAnimationFrame` do site; para quando nada se mexe.
+- `src/lib/moments.ts` guarda os tempos, em ms, de cada cena: abertura, sacola, fala da Traça, recibo e carimbo.
+- Sem WebGL, com economia de dados, em aparelho fraco ou com renderização por software, as peças ficam nos recortes em SVG.
+- Com `prefers-reduced-motion`, nada balança, voa ou abre. A lâmpada continua ligando e desligando a luz da loja.
+- A corrente da lâmpada, a peça em 3D e a lanterna funcionam com arraste, toque e teclado.
+
 ## Imagens e fontes
 
 - `public/seed/mesa.jpg` é a única foto do projeto. Já estava no repositório (commit f1d6614), parece gerada por IA e não tem origem nem licença registradas. Troque antes de qualquer uso comercial.
-- As outras imagens em `public/seed/` são recortes e montagens feitos a partir dessa foto, com as silhuetas de `src/lib/cutouts.ts` e `src/components/Piece.tsx`. Não são fotos de peças reais.
+- As outras imagens em `public/seed/` são recortes e montagens feitos a partir dessa foto, com as silhuetas de `src/lib/cutouts.ts` e `src/lib/garments.ts`. Os `pano-*.webp` são amostras crescidas a partir dos trechos limpos de cada tecido da foto. Não são fotos de peças reais.
 - A Traça, os ícones, o favicon e a imagem de compartilhamento foram desenhados para o projeto.
 - Caprasimo, Literata e Courier Prime vêm do pacote `@fontsource` (licença SIL Open Font) e são servidas pelo próprio site.
 
@@ -41,5 +50,7 @@ api/index.ts       entrada da função na Vercel
 server/            rotas, criptografia, store (Blob ou .data/), seed
 shared/            tipos, total da sacola, gerador do PIX copia e cola
 src/pages/         telas
-src/components/    layout, card, recortes das peças, Traça, ícones
+src/components/    layout, card, recortes das peças, portas, lâmpada, lanterna, recibo, Traça, ícones
+src/lib/           estado, física e tempos das animações, filtros, API do cliente
+src/three/         cenas 3D: arara de tecido, peça na mão, lâmpada
 ```

@@ -26,6 +26,12 @@
     --ground: 46 14 34;
     --ink: 255 226 200;
     --alert: 255 176 140;
+    color-scheme: dark;
+  }
+
+  a, button, label, select, input, summary {
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: rgb(var(--ink) / 0.14);
   }
 
   html {
@@ -149,6 +155,7 @@
 
   /* cardboard price tag with a punched hole, always on the clean panel colour */
   .tag {
+    font-variant-numeric: tabular-nums;
     @apply relative inline-flex items-center whitespace-nowrap bg-panel py-[0.4em] pl-[1.75em] pr-[0.75em] font-type font-bold leading-none text-night;
     /* handled card: corners gone soft, edges not quite straight */
     clip-path: polygon(11px 0, 46% 0.7px, 98% 0, 100% 9%, calc(100% - 0.8px) 52%, 100% 90%, 98.4% 100%, 58% calc(100% - 0.8px), 12px 100%, 1.5px 58%, 0 49%);
@@ -271,6 +278,8 @@
 .leaf-handle i:nth-child(n + 2) { width: 30px; height: 15px; border-radius: 2px; filter: brightness(0.7); transform-origin: 0 50%; transform: rotateY(-90deg); }
 .leaf-handle i:nth-child(2) { top: 10px; }
 .leaf-handle i:nth-child(3) { bottom: 10px; }
+.beam { position: absolute; left: 50%; top: 0; width: calc(680 / 240 * max(300px, 20vw)); height: 94.2%; transform: translateX(-50%); transform-origin: 50% 0; background: rgb(244 112 31); clip-path: polygon(41.2% 39.8%, 58.8% 39.8%, 100% 100%, 0 100%); will-change: transform; }
+@media (max-width: 767px) { .beam { width: calc(680 / 240 * 220px); } }
 .doors-floor { perspective: 1100px; }
 .doors-floor .leaf { width: 37%; }
 

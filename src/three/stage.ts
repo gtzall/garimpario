@@ -28,6 +28,8 @@ export function makeStage(host: HTMLElement, className: string, onLost: () => vo
   const canvas = document.createElement("canvas");
   canvas.className = className;
   canvas.setAttribute("aria-hidden", "true");
+  // not there until it has a size, or growing into it would count as a layout shift
+  canvas.style.display = "none";
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "low-power" });
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.setClearAlpha(0);
@@ -70,6 +72,7 @@ export function makeStage(host: HTMLElement, className: string, onLost: () => vo
       stage.height = height;
       renderer.setPixelRatio(Math.min(devicePixelRatio, innerWidth < NARROW ? 1.5 : 2));
       renderer.setSize(width, height);
+      canvas.style.display = "";
       camera.fov = (2 * Math.atan(height / 2 / FAR) * 180) / Math.PI;
       camera.aspect = width / height;
       camera.position.set(width / 2, -height / 2, FAR);

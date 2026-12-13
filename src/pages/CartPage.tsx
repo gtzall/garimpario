@@ -157,7 +157,7 @@ export default function CartPage() {
                 </label>
                 {error && <p role="alert" className="error-note">{error}</p>}
                 <button className="btn-ink w-full" disabled={busy || items.every((i) => !i.available)}>
-                  {busy ? "Fechando..." : "Fechar e pagar com PIX"}
+                  {busy ? "Fechando…" : "Fechar e pagar com PIX"}
                 </button>
               </form>
             </div>

@@ -56,8 +56,11 @@ export function OpeningDoors() {
     if (!there) return;
     let t = -OPENING.wait;
     let pace = 1;
-    const step = (dt: number) => {
-      t += dt * 1000 * pace;
+    let last = performance.now();
+    const step = (_: number, now: number) => {
+      // real time, not the capped step of the clock: a slow device sees fewer frames, never a longer wait
+      t += Math.max(0, now - last) * pace;
+      last = now;
       turn(left.current, "left", swingOpen(t));
       turn(right.current, "right", swingOpen(t - OPENING.lag));
       box.current?.style.setProperty("--spill", (Math.sin(clamp(t / OPENING.swing, 0, 1) * Math.PI) * 0.9).toFixed(3));

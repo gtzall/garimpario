@@ -301,11 +301,14 @@ export async function mountHand(o: HandOptions): Promise<Hand> {
     }
     stage.nudge();
   };
-  const up = () => {
+  const up = (e: PointerEvent) => {
     if (!held) return;
+    const tap = e.type === "pointerup" && Math.hypot(e.clientX - held.x, e.clientY - held.y) < 6;
     held = null;
-    free = cloth;
-    if (!cloth) goal = 0;
+    // a tap shows the other side of a garment, or an object from the side and back
+    if (tap) goal = cloth ? (Math.round(turn.x / Math.PI) + 1) * Math.PI : Math.abs(goal) > 0.2 ? 0 : 0.85;
+    else if (cloth) free = true;
+    else goal = 0;
     stage.nudge();
   };
   let lastY = scrollY;

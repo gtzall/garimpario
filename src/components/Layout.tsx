@@ -15,7 +15,7 @@ import { Traca } from "./Traca";
 import { TracaFigure } from "./TracaFigure";
 
 export function Wordmark({ className = "" }: { className?: string }) {
-  return <span className={`font-display lowercase leading-none tracking-[-0.02em] ${className}`}>garimpário</span>;
+  return <span translate="no" className={`font-display lowercase leading-none tracking-[-0.02em] ${className}`}>garimpário</span>;
 }
 
 const iconLink = "relative inline-flex h-11 w-11 items-center justify-center rounded-[6px] transition-colors hover:bg-ink hover:text-ground";
@@ -132,7 +132,7 @@ function Header() {
       </header>
 
       {open && (
-        <div ref={menu} className="night fixed inset-0 z-50 flex min-h-dvh flex-col overflow-y-auto lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
+        <div ref={menu} className="night fixed inset-0 z-50 flex min-h-dvh flex-col overflow-y-auto overscroll-contain lg:hidden" role="dialog" aria-modal="true" aria-label="Menu">
           <div className="container flex h-16 shrink-0 items-center justify-between">
             <Wordmark className="text-[26px]" />
             <button className={iconLink} onClick={() => setOpen(false)} aria-label="Fechar menu"><IconClose /></button>
@@ -170,10 +170,10 @@ function WardrobeFloor() {
         e.currentTarget.style.setProperty("--ey", `${(((e.clientY - r.top) / r.height) * 8 - 4).toFixed(1)}px`);
       }}
     >
-      <svg viewBox="0 0 1200 240" preserveAspectRatio="xMidYMax slice" className="block h-full w-full" aria-hidden>
-        <rect width="1200" height="240" fill="rgb(var(--night))" />
-        <g style={{ opacity: "var(--glow, 1)" }}>
-          <path d="M540 90H660L940 226H260Z" fill="rgb(244 112 31)" style={{ transform: "rotate(var(--swing, 0deg))", transformOrigin: "600px 0" }} />
+      {/* the beam is a layer of its own: it swings with the lamp and nothing else has to be painted again */}
+      <div className="beam" aria-hidden />
+      <svg viewBox="0 0 1200 240" preserveAspectRatio="xMidYMax slice" className="relative block h-full w-full" aria-hidden>
+        <g className="by-lamp">
           <ellipse cx="600" cy="222" rx="372" ry="17" fill="rgb(244 112 31)" />
           {/* boots, a box and an umbrella someone forgot */}
           <g fill="rgb(38 10 28)">

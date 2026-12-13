@@ -65,7 +65,7 @@ function Credentials({ title, intro, endpoint, cta }: { title: string; intro: st
           </label>
         )}
         {error && <p role="alert" className="error-note">{error}</p>}
-        <button className="btn-ink w-full" disabled={busy}>{busy ? "Um segundo..." : cta}</button>
+        <button className="btn-ink w-full" disabled={busy}>{busy ? "Um segundo…" : cta}</button>
       </form>
     </div>
   );
@@ -490,7 +490,7 @@ function Editor({ product, categories, onClose, onSave }: { product: Product | n
             <Photos images={f.images} onChange={(images) => set("images", images)} />
             {error && <p role="alert" className="error-note">{error}</p>}
             <div className="flex gap-3 pb-6">
-              <button className="btn-ink" disabled={busy}>{busy ? "Salvando..." : product ? "Salvar" : "Cadastrar"}</button>
+              <button className="btn-ink" disabled={busy}>{busy ? "Salvando…" : product ? "Salvar" : "Cadastrar"}</button>
               <button type="button" className="btn-line" onClick={onClose}>Cancelar</button>
             </div>
           </div>
@@ -624,7 +624,7 @@ function CategoriesPanel() {
       <p className="mt-3 text-[15px] text-ink/80">Categoria com peça dentro não pode ser apagada; mude as peças de gaveta antes.</p>
       {dirty && (
         <div className="mt-6 flex gap-3">
-          <button className="btn-ink" onClick={persist} disabled={busy}>{busy ? "Salvando..." : "Salvar categorias"}</button>
+          <button className="btn-ink" onClick={persist} disabled={busy}>{busy ? "Salvando…" : "Salvar categorias"}</button>
           <button className="btn-quiet" onClick={() => setList(null)}>Descartar</button>
         </div>
       )}
@@ -671,7 +671,7 @@ function PixPanel() {
           <input className="field" name="pixCity" required defaultValue={settings.data.pixCity} maxLength={15} />
         </label>
       </div>
-      <button className="btn-ink" disabled={busy}>{busy ? "Salvando..." : "Salvar PIX"}</button>
+      <button className="btn-ink" disabled={busy}>{busy ? "Salvando…" : "Salvar PIX"}</button>
       <p className="text-[15px] text-ink/80">
         A chave vai dentro do código PIX que o cliente vê no pedido. Pedidos antigos continuam com a chave de quando foram feitos. <Link to="/termos" className="underline">Termos</Link>
       </p>

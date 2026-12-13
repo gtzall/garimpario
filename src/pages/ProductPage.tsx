@@ -89,7 +89,7 @@ function Details({ product }: { product: Product }) {
   ) : inCart ? (
     <Link to="/sacola" className="btn-ink w-full">Já está na sacola, fechar pedido</Link>
   ) : (
-    <button className="btn-ink w-full" onClick={onAdd} disabled={add.isPending}>{add.isPending ? "Colocando..." : "Pôr na sacola"}</button>
+    <button className="btn-ink w-full" onClick={onAdd} disabled={add.isPending}>{add.isPending ? "Colocando…" : "Pôr na sacola"}</button>
   );
 
   const facts: [string, string][] = [
@@ -139,8 +139,8 @@ function Details({ product }: { product: Product }) {
               <InHand product={product} faded={sold} />
             )}
             {!view && (
-              <div className="pointer-events-none absolute -right-2 -top-[16%] z-20 h-[34%] md:-right-[3%] md:-top-[4%] md:h-[54%] [&_button]:pointer-events-auto">
-                <HangingTag price={shortBRL(product.price)} title={product.title} back={{ title: CONDITION_LABEL[product.condition], notes: flaws.length ? flaws : ["Sem defeito anotado"] }} className="[--w:86px] md:[--w:158px]" />
+              <div className="pointer-events-none absolute -right-2 -top-1 z-20 h-[34%] md:-right-[3%] md:-top-[4%] md:h-[54%] [&_button]:pointer-events-auto">
+                <HangingTag price={shortBRL(product.price)} title={product.title} back={{ title: CONDITION_LABEL[product.condition], notes: flaws.length ? flaws : ["Sem defeito anotado"] }} className="[--w:80px] md:[--w:158px]" />
               </div>
             )}
             {(sold || reserved) && <p className="display absolute bottom-6 left-4 bg-night px-4 py-2 text-5xl text-panel md:left-[3vw] md:text-7xl">{sold ? "Saiu" : "Reservada"}</p>}

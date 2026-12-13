@@ -51,13 +51,20 @@ export function Lamp() {
     let unit = 1;
     let model: ReturnType<typeof mountLamp> | null = null;
     let gone = false;
+    const beam = floor.querySelector<HTMLElement>(".beam");
+    const things = floor.querySelector<SVGElement>(".by-lamp");
+    let shown = "";
 
     const draw = () => {
       const p = cord.now;
       // the filament catches on the second try
       const g = flicker > 0 && Math.sin(flicker * 60) > 0.3 ? 0.15 : clamp(glow.x, 0, 1);
-      floor.style.setProperty("--swing", `${degrees(-swing.x).toFixed(2)}deg`);
-      floor.style.setProperty("--glow", g.toFixed(2));
+      if (beam) beam.style.transform = `translateX(-50%) rotate(${degrees(-swing.x).toFixed(2)}deg)`;
+      if (shown !== g.toFixed(2)) {
+        shown = g.toFixed(2);
+        if (beam) beam.style.opacity = shown;
+        if (things) things.style.opacity = shown;
+      }
       if (model) return model.draw({ swing: swing.x, chain: p, glow: g });
       shade.current?.setAttribute("transform", `rotate(${degrees(-swing.x).toFixed(2)})`);
       let d = `M${p[0].toFixed(1)} ${p[1].toFixed(1)}`;

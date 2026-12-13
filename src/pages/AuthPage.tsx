@@ -82,7 +82,7 @@ export default function AuthPage() {
             </p>
           )}
           <button className="btn-ink w-full" disabled={busy}>
-            {busy ? "Um segundo..." : mode === "criar" ? "Criar conta" : "Entrar"}
+            {busy ? "Um segundo…" : mode === "criar" ? "Criar conta" : "Entrar"}
           </button>
         </form>
         <p className="mt-6 text-[15px]">

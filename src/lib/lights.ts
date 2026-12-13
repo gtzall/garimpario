@@ -17,6 +17,8 @@ export function setLights(on: boolean) {
   lit = on;
   if (on) delete document.documentElement.dataset.light;
   else document.documentElement.dataset.light = "off";
+  const bar = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+  if (bar) bar.content = on ? "#f4701f" : "#2e0e22";
   try {
     if (on) localStorage.removeItem(KEY);
     else localStorage.setItem(KEY, "apagada");
