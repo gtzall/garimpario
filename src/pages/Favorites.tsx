@@ -1,6 +1,8 @@
 import { Link } from "react-router-dom";
 import { useCatalog } from "@/lib/api";
+import { useRef } from "react";
 import { useFavorites } from "@/lib/favorites";
+import { useRailFlip } from "@/lib/railFlip";
 import { LINES } from "@/lib/traca";
 import { useTracaLine } from "@/lib/tracaStore";
 import { ProductCard, ProductCardSkeleton } from "@/components/ProductCard";
@@ -12,6 +14,8 @@ export default function Favorites() {
   // newest favourite first; pieces the shop deleted simply drop out
   const pieces = ids.flatMap((id) => data?.products.find((p) => p.id === id) ?? []);
   const empty = Boolean(data) && pieces.length === 0;
+  const rail = useRef<HTMLUListElement>(null);
+  useRailFlip(rail, pieces.map((p) => p.id).join());
   useTracaLine(empty ? LINES.favoritesEmpty : null, Boolean(data));
 
   return (
@@ -34,9 +38,9 @@ export default function Favorites() {
       ) : (
         <>
           <p className="mt-5 max-w-lg text-[17px]">Guardadas neste navegador. Favoritar não reserva, e peça única some rápido.</p>
-          <div data-perch="0.93" className="mt-12 h-3 bg-night" aria-hidden />
-          <ul className="mt-9 grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-3 md:gap-x-6 xl:grid-cols-4">
-            {isLoading ? ids.slice(0, 8).map((id) => <li key={id}><ProductCardSkeleton /></li>) : pieces.map((p) => <li key={p.id}><ProductCard product={p} /></li>)}
+          <div data-perch="0.93" className="mt-12" aria-hidden />
+          <ul ref={rail} className="railed relative grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-3 md:gap-x-6 xl:grid-cols-4">
+            {isLoading ? ids.slice(0, 8).map((id) => <li key={id} data-key={`vazio-${id}`}><ProductCardSkeleton /></li>) : pieces.map((p) => <li key={p.id} data-key={p.id}><ProductCard product={p} /></li>)}
           </ul>
         </>
       )}

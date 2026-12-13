@@ -22,9 +22,11 @@
   }
 
   body {
-    @apply bg-ground font-body text-ink antialiased;
+    @apply font-body text-ink antialiased;
+    /* --bed is the old colour while lib/dye.ts soaks the new one in */
+    background: rgb(var(--bed, var(--ground)));
     font-optical-sizing: auto;
-    transition: background-color 500ms cubic-bezier(0.22, 1, 0.36, 1), color 500ms cubic-bezier(0.22, 1, 0.36, 1);
+    transition: color 300ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   h1, h2, h3 {
@@ -156,6 +158,18 @@
   }
 }
 
+/* Every row of the shop hangs from its own rail, right across the screen. */
+.railed > li[data-key] { position: relative; padding-top: 38px; }
+.railed > li[data-key]::before {
+  content: "";
+  position: absolute;
+  inset: 0 -100vw auto;
+  height: 8px;
+  background: linear-gradient(rgb(var(--ink)) 0 2px, color-mix(in srgb, rgb(var(--ink)) 72%, rgb(var(--ground))) 2px 3px, rgb(var(--ink)) 3px);
+}
+.railed > li[data-key] > * { transform-origin: 50% -34px; }
+.railed > [aria-hidden] { transform-origin: 50% 0; }
+
 /* ---------- the wardrobe ---------- */
 
 /* the cloth is drawn by three/rail.ts exactly over the cutouts, which keep their place and their links */
@@ -204,6 +218,11 @@
 
 /* ---------- small moments ---------- */
 
+.roll-up { animation: roll 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes roll { from { transform: none; } to { transform: translateY(-19px); } }
+.roll-down { animation: unroll 420ms cubic-bezier(0.22, 1, 0.36, 1) both; }
+@keyframes unroll { from { transform: translateY(-19px); } to { transform: none; } }
+
 .bump { animation: bump 420ms cubic-bezier(0.22, 1, 0.36, 1); }
 @keyframes bump {
   30% { transform: scale(1.22, 0.8); }
@@ -211,8 +230,8 @@
 }
 
 ::view-transition-group(piece) {
-  animation-duration: 420ms;
-  animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+  animation-duration: 460ms;
+  animation-timing-function: cubic-bezier(0.3, 1.12, 0.4, 1);
 }
 ::view-transition-old(root), ::view-transition-new(root) {
   animation-duration: 220ms;

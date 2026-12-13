@@ -5,6 +5,7 @@ import { CONDITION_LABEL, formatBRL, type Product } from "@shared/types";
 import { toggleFavorite, useFavorites } from "@/lib/favorites";
 import { LINES } from "@/lib/traca";
 import { sayOnce, tellTraca } from "@/lib/tracaStore";
+import type { TransitionDocument } from "@/lib/travel";
 import { IconHeart } from "./Icons";
 
 export const shortBRL = (cents: number) => formatBRL(cents).replace(",00", "");
@@ -37,8 +38,6 @@ export function FavoriteButton({ product, className = "" }: { product: Product; 
     </button>
   );
 }
-
-type TransitionDocument = Document & { startViewTransition?: (cb: () => void) => { finished: Promise<void> } };
 
 /** Opens a piece with the picture travelling from where it was to its own page. */
 export function useOpenPiece() {
@@ -88,11 +87,21 @@ export function ProductCard({ product, asLink = true, eager = false }: { product
   if (!asLink) return <div className="group block">{body}</div>;
   return (
     <div className="relative">
+      <CardHook />
       <Link to={`/peca/${product.id}`} onClick={open} className="group block">{body}</Link>
       <FavoriteButton product={product} className="panel absolute right-1 top-1" />
     </div>
   );
 }
+
+/** The wire and the two clips a card hangs from, between its rail and its top edge. */
+const CardHook = () => (
+  <svg viewBox="0 0 120 46" className="pointer-events-none absolute -top-[39px] left-1/2 z-10 h-[46px] w-[120px] -translate-x-1/2" fill="none" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+    <path d="M60 20V14C60 10 67 9 67 4.500C67 -.5 54 -1.500 53.500 4.500M60 20L20 34H100Z" stroke="rgb(var(--ink))" strokeWidth="5.4" />
+    <path d="M60 20V14C60 10 67 9 67 4.500C67 -.5 54 -1.500 53.500 4.500M60 20L20 34H100Z" stroke="rgb(var(--blue))" strokeWidth="2.4" />
+    <path d="M26 32h9v12h-9zM85 32h9v12h-9z" fill="rgb(var(--ink))" stroke="rgb(var(--ink))" strokeWidth="1.6" />
+  </svg>
+);
 
 export function ProductCardSkeleton() {
   return (

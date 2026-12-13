@@ -179,7 +179,7 @@ export async function mountHand(o: HandOptions): Promise<Hand> {
     g.fillRect(0, 0, c.width, c.height);
     plain.canvas = c;
   }
-  const U = { turn: { value: 0 }, lag: { value: 0 }, bend: { value: 0 }, pitch: { value: 0 }, swing: { value: 0 }, high: { value: bh }, lights: { value: 1 }, volume: { value: cloth ? 0.75 : 0.6 } };
+  const U = { turn: { value: 0 }, lag: { value: 0 }, bend: { value: 0 }, pitch: { value: 0 }, swing: { value: 0 }, high: { value: bh }, lights: { value: 1 }, volume: { value: cloth ? 0.75 : o.relief === "round" ? 0.34 : 0.6 } };
   const base = { vertexShader: VERT, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false };
   const frontMap = paintedTexture(front.canvas);
   // the uniforms in U are the same objects in all three, so one write moves them together

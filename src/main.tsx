@@ -4,6 +4,8 @@ import "@fontsource/courier-prime/latin-400.css";
 import "@fontsource/courier-prime/latin-700.css";
 import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
+import { rememberPlaces } from "./lib/travel";
 import "./index.css";
 
+rememberPlaces();
 createRoot(document.getElementById("root")!).render(<App />);

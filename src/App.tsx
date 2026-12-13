@@ -1,8 +1,9 @@
-import { lazy, Suspense, useEffect } from "react";
+import { lazy, Suspense, useLayoutEffect, useRef } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes, useLocation, useNavigationType, useParams } from "react-router-dom";
 import { Toaster } from "sonner";
 import Layout from "@/components/Layout";
+import { returnToPlace } from "@/lib/travel";
 import Home from "./pages/Home";
 import Catalog from "./pages/Catalog";
 import ProductPage from "./pages/ProductPage";
@@ -20,12 +21,15 @@ const Terms = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Terms
 const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1, refetchOnWindowFocus: false } } });
 
 function ScrollToTop() {
-  const { pathname } = useLocation();
+  const { pathname, key } = useLocation();
   const back = useNavigationType() === "POP";
-  useEffect(() => {
-    // going back keeps the place the browser remembers
-    if (!back) window.scrollTo(0, 0);
-  }, [pathname, back]);
+  const last = useRef(pathname);
+  useLayoutEffect(() => {
+    if (back) returnToPlace();
+    // a filter only changes the query: the visitor stays where they are
+    else if (pathname !== last.current) window.scrollTo(0, 0);
+    last.current = pathname;
+  }, [key, pathname, back]);
   return null;
 }
 

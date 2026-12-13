@@ -3,6 +3,7 @@ import { useLocation, useSearchParams } from "react-router-dom";
 import { CONDITION_LABEL, type Condition } from "@shared/types";
 import { useCatalog } from "@/lib/api";
 import { SIZES, filterProducts, sizeBucket } from "@/lib/filter";
+import { useRailFlip } from "@/lib/railFlip";
 import { noResultsLine } from "@/lib/traca";
 import { tellTraca, useTracaLine } from "@/lib/tracaStore";
 import { ProductCard, ProductCardSkeleton } from "@/components/ProductCard";
@@ -76,10 +77,13 @@ export default function Catalog() {
     return () => clearTimeout(t);
   }, [sadLine]);
 
-  const items = list.map((p, i) => <li key={p.id}><ProductCard product={p} eager={i < 4} /></li>);
+  const rail = useRef<HTMLUListElement>(null);
+  useRailFlip(rail, list.map((p) => p.id).join());
+
+  const items = list.map((p, i) => <li key={p.id} data-key={p.id}><ProductCard product={p} eager={i < 4} /></li>);
   if (active.length === 0 && !category && items.length > 6)
     items.splice(5, 0, (
-      <li key="nota" className="panel flex rotate-[-1.5deg] flex-col justify-center self-center px-5 py-6 outline-dashed outline-1 -outline-offset-8 outline-ink/50">
+      <li key="nota" className="panel mt-[38px] flex rotate-[-1.5deg] flex-col justify-center self-center px-5 py-6 outline-dashed outline-1 -outline-offset-8 outline-ink/50">
         <p className="display text-[28px] md:text-[34px]">Coração guarda.</p>
         <p className="mt-2 text-[16px] leading-snug">Favorita fica neste navegador, sem conta. Mas não reserva: a peça continua na arara pra todo mundo.</p>
       </li>
@@ -185,8 +189,8 @@ export default function Catalog() {
             </div>
           </div>
         ) : (
-          <ul className="mt-9 grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-3 md:gap-x-6 md:gap-y-12 xl:grid-cols-4">
-            {isLoading ? Array.from({ length: 8 }, (_, i) => <li key={i}><ProductCardSkeleton /></li>) : items}
+          <ul ref={rail} className="railed relative mt-10 grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-3 md:gap-x-6 md:gap-y-12 xl:grid-cols-4">
+            {isLoading ? Array.from({ length: 8 }, (_, i) => <li key={i} data-key={`vazio-${i}`}><ProductCardSkeleton /></li>) : items}
           </ul>
         )}
       </div>

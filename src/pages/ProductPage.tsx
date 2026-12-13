@@ -4,6 +4,7 @@ import { toast } from "sonner";
 import { CONDITION_LABEL, formatBRL, type Product } from "@shared/types";
 import { useCart, useCartMutations, useCatalog, useMe } from "@/lib/api";
 import { cutFor } from "@/lib/cutouts";
+import { dropInBag } from "@/lib/fold";
 import { marksFor } from "@/lib/marks";
 import { LINES, productLine } from "@/lib/traca";
 import { tellTraca, tracaCarries, useTracaLine } from "@/lib/tracaStore";
@@ -71,7 +72,9 @@ function Details({ product }: { product: Product }) {
     if (!me.data?.user) return navigate(`/entrar?volta=${encodeURIComponent(`/peca/${product.id}`)}`);
     add.mutate(product.id, {
       onSuccess: () => {
-        const r = stage.current?.getBoundingClientRect();
+        const art = stage.current?.querySelector("svg[viewBox],img");
+        const r = art?.getBoundingClientRect();
+        if (art && r) dropInBag(art, r);
         tracaCarries(r ? { x: r.left + r.width / 2, y: r.top + r.height / 2 } : null, LINES.added);
         toast.success("Tá na sacola.", { description: "A peça segue na arara até você fechar o pedido.", action: { label: "Ver sacola", onClick: () => navigate("/sacola") } });
       },
@@ -128,7 +131,7 @@ function Details({ product }: { product: Product }) {
 
       <div className="container mt-2 grid gap-x-10 md:grid-cols-12">
         <div className="md:col-span-7 md:-ml-[3vw]">
-          <div ref={stage} className={`relative flex items-center justify-center ${view ? "aspect-[4/3] md:aspect-auto md:h-[min(72dvh,46rem)]" : cut?.kind === "cloth" ? "h-[108vw] max-h-[70dvh] md:h-[min(80dvh,50rem)] md:max-h-none" : "h-[78vw] md:h-[min(72dvh,46rem)]"}`}>
+          <div ref={stage} data-dye className={`relative flex items-center justify-center ${view ? "aspect-[4/3] md:aspect-auto md:h-[min(72dvh,46rem)]" : cut?.kind === "cloth" ? "h-[108vw] max-h-[70dvh] md:h-[min(80dvh,50rem)] md:max-h-none" : "h-[78vw] md:h-[min(72dvh,46rem)]"}`}>
             {view ? (
               <div className={`h-full w-full py-4 [view-transition-name:piece] md:pl-[3vw] ${sold ? "opacity-60 grayscale" : ""}`}>
                 <img src={view} alt={`${product.title}, foto ${product.images.indexOf(view) + 1}`} className="h-full w-full border-[8px] border-panel object-cover" />
@@ -196,9 +199,9 @@ function Details({ product }: { product: Product }) {
       {related.length > 0 && (
         <section className="container mt-28 md:mt-36" aria-labelledby="mais">
           <h2 id="mais" className="display text-[clamp(2.4rem,6vw,5.4rem)]">Da mesma gaveta</h2>
-          <div data-perch="0.92" className="mt-6 h-3 bg-ink" aria-hidden />
-          <ul className="mt-8 grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-4 md:gap-x-6">
-            {related.map((p) => <li key={p.id}><ProductCard product={p} /></li>)}
+          <div data-perch="0.92" className="mt-6" aria-hidden />
+          <ul className="railed relative grid grid-cols-2 gap-x-3 gap-y-9 md:grid-cols-4 md:gap-x-6">
+            {related.map((p) => <li key={p.id} data-key={p.id}><ProductCard product={p} /></li>)}
           </ul>
         </section>
       )}

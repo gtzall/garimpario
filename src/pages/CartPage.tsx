@@ -1,4 +1,4 @@
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useRef, useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -8,6 +8,8 @@ import { Seo } from "@/components/Seo";
 import { IconTrash } from "@/components/Icons";
 import { Piece } from "@/components/Piece";
 import { PriceTag } from "@/components/ProductCard";
+import { hangBackUp, knockBag } from "@/lib/fold";
+import { useRailFlip } from "@/lib/railFlip";
 import { LINES } from "@/lib/traca";
 import { tellTraca, useTracaLine } from "@/lib/tracaStore";
 
@@ -24,11 +26,27 @@ export default function CartPage() {
   if (cart.data && !opened) setOpened(cart.data.items.length ? LINES.cartFull : LINES.cartEmpty);
   useTracaLine(opened, Boolean(opened));
 
+  const list = useRef<HTMLUListElement>(null);
+  useRailFlip(list, (cart.data?.items ?? []).map((i) => i.product.id).join(), false);
+
   if (me.isLoading) return <div className="container min-h-dvh pt-16"><div className="skeleton h-16 w-2/3" /></div>;
   if (!me.data?.user) return <Navigate to="/entrar?volta=/sacola" replace />;
 
   const items = cart.data?.items ?? [];
   const unavailable = items.filter((i) => !i.available);
+
+  const takeOut = (id: string, button: HTMLElement) => {
+    const art = button.closest("li")?.querySelector("svg,img");
+    const box = art?.getBoundingClientRect();
+    remove.mutate(id, {
+      onSuccess: () => {
+        if (art && box) hangBackUp(art, box);
+        knockBag(150);
+        tellTraca({ type: "removed", line: LINES.removed });
+      },
+      onError: (e) => toast.error(e.message),
+    });
+  };
 
   const checkout = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
@@ -74,9 +92,9 @@ export default function CartPage() {
       ) : (
         <div className="mt-20 grid items-start gap-10 md:mt-16 md:grid-cols-12 md:gap-8">
           <section className="md:col-span-7" aria-label="Peças na sacola">
-            <ul data-perch="0.9" className="panel divide-y-2 divide-dashed divide-ink/30 px-4 md:px-6">
+            <ul ref={list} data-perch="0.9" className="panel relative divide-y-2 divide-dashed divide-ink/30 overflow-x-clip px-4 md:px-6">
               {items.map(({ product, available }) => (
-                <li key={product.id} className="flex gap-4 py-4">
+                <li key={product.id} data-key={product.id}><div className="flex gap-4 py-4">
                   <Link to={`/peca/${product.id}`} className={`block h-28 w-24 shrink-0 md:h-36 md:w-32 ${available ? "" : "opacity-50 grayscale"}`} tabIndex={-1} aria-hidden>
                     <Piece images={product.images} edge={false} />
                   </Link>
@@ -90,11 +108,11 @@ export default function CartPage() {
                     className="inline-flex h-11 w-11 items-center justify-center self-start text-ink/80 hover:text-alert"
                     aria-label={`Tirar ${product.title} da sacola`}
                     disabled={remove.isPending}
-                    onClick={() => remove.mutate(product.id, { onSuccess: () => tellTraca({ type: "removed", line: LINES.removed }), onError: (e) => toast.error(e.message) })}
+                    onClick={(e) => takeOut(product.id, e.currentTarget)}
                   >
                     <IconTrash />
                   </button>
-                </li>
+                </div></li>
               ))}
             </ul>
             <p className="mt-4 text-[15px] text-ink/80">

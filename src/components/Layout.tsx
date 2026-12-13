@@ -2,6 +2,7 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { useCart, useCatalog, useMe } from "@/lib/api";
 import { useFavorites } from "@/lib/favorites";
+import { weighBag, whenLanded } from "@/lib/fold";
 import { LINES } from "@/lib/traca";
 import { tellTraca, useTracaState } from "@/lib/tracaStore";
 import { IconBag, IconClose, IconHeart, IconMenu, IconSearch, IconUser } from "./Icons";
@@ -23,14 +24,38 @@ function Count({ n }: { n: number }) {
   ) : null;
 }
 
+/** Old and new numbers pass by each other, like on a till. */
+function RollingCount({ n }: { n: number }) {
+  const [shown, setShown] = useState(n);
+  const [last, setLast] = useState(n);
+  useEffect(() => {
+    if (n === shown) return;
+    return whenLanded(() => {
+      setLast(shown);
+      setShown(n);
+    });
+  }, [n, shown]);
+  useEffect(() => weighBag(shown), [shown]);
+  if (!shown && !last) return null;
+  return (
+    <span className={`absolute right-0 top-0.5 h-[19px] min-w-[19px] overflow-hidden rounded-[4px] bg-blue px-1 text-center text-[12px] font-bold leading-[19px] text-night transition-transform duration-300 ${shown ? "" : "scale-0"}`} aria-hidden>
+      <span key={shown} className={`block ${shown === last ? "" : shown > last ? "roll-up" : "roll-down"}`}>
+        {shown > last && <span className="block">{last}</span>}
+        <span className="block">{shown}</span>
+        {shown < last && <span className="block">{last}</span>}
+      </span>
+    </span>
+  );
+}
+
 function BagLink() {
   const me = useMe();
   const cart = useCart(Boolean(me.data?.user));
   const n = cart.data?.items.length ?? 0;
   return (
     <Link id="sacola" to="/sacola" className={iconLink} aria-label={n ? `Sacola, ${n} ${n === 1 ? "peça" : "peças"}` : "Sacola"}>
-      <IconBag />
-      <Count n={n} />
+      <span className="block [&>svg]:origin-[50%_22%]"><IconBag /></span>
+      <RollingCount n={n} />
     </Link>
   );
 }

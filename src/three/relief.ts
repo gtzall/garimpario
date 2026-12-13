@@ -35,18 +35,20 @@ export function heights(solid: Uint8Array, w: number, h: number, kind: Relief): 
   const deepest = d.reduce((a, b) => Math.max(a, b), 0) || 1;
   const bulge = (v: number, reach: number) => Math.sqrt(1 - (1 - Math.min(1, v / reach)) ** 2);
   if (kind === "round") {
+    const rows: ([number, number] | null)[] = Array.from({ length: h }, (_, y) => {
+      const row = solid.subarray(y * w, (y + 1) * w);
+      return row.includes(1) ? [row.indexOf(1), row.lastIndexOf(1)] : null;
+    });
     for (let y = 0; y < h; y++) {
-      let l = -1;
-      let r = -1;
-      for (let x = 0; x < w; x++)
-        if (solid[y * w + x]) {
-          if (l < 0) l = x;
-          r = x;
-        }
-      if (l < 0) continue;
-      const half = (r - l + 1) / 2;
+      const own = rows[y];
+      if (!own) continue;
+      // neighbouring rows are averaged, so the side is smooth instead of stepped
+      const near = rows.slice(Math.max(0, y - 4), y + 5).filter((r): r is [number, number] => Boolean(r));
+      const l = near.reduce((s, r) => s + r[0], 0) / near.length;
+      const r = near.reduce((s, v) => s + v[1], 0) / near.length;
+      const half = (r - l + 2) / 2;
       const mid = (l + r) / 2;
-      for (let x = l; x <= r; x++) out[y * w + x] = Math.sqrt(Math.max(0, 1 - ((x - mid) / half) ** 2)) * half * 0.62;
+      for (let x = own[0]; x <= own[1]; x++) out[y * w + x] = Math.max(0, 1 - ((x - mid) / half) ** 2) ** 0.7 * half * 0.5;
     }
   } else {
     const [height, reach] = { cloth: [0.16, 0.75], pillow: [0.42, 0.8], slab: [0.16, 0.14] }[kind];
