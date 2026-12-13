@@ -6,8 +6,10 @@ import { createRoot } from "react-dom/client";
 import App from "./App.tsx";
 import { restoreLights } from "./lib/lights";
 import { rememberPlaces } from "./lib/travel";
+import { guardHistory } from "./lib/unsaved";
 import "./index.css";
 
+guardHistory();
 rememberPlaces();
 restoreLights();
 createRoot(document.getElementById("root")!).render(<App />);

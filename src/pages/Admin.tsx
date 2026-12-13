@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { CONDITION_LABEL, ORDER_STATUS_LABEL, ORDER_MOVES, formatBRL, type Category, type Condition, type Order, type OrderStatus, type Product } from "@shared/types";
 import { parseReais } from "@/lib/parse";
+import { answer, guard, listenForLeaving, useUnsaved } from "@/lib/unsaved";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { api, useAdminOrders, useAdminSettings, useCatalog, useMe } from "@/lib/api";
 import { ProductCard } from "@/components/ProductCard";
@@ -109,6 +110,43 @@ const TABS = [
   { id: "pix", label: "PIX" },
 ] as const;
 
+/** One question for every way out of a form. It lives above the editor, which is a dialog too. */
+function LeaveDialog() {
+  const box = useRef<HTMLDialogElement>(null);
+  const go = useRef<() => void>(() => undefined);
+  useEffect(
+    () =>
+      listenForLeaving((next) => {
+        go.current = next;
+        box.current?.showModal();
+      }),
+    [],
+  );
+  const close = (leave: boolean) => {
+    box.current?.close();
+    answer(leave, go.current);
+  };
+  return (
+    <dialog
+      ref={box}
+      aria-labelledby="sair-titulo"
+      className="panel m-auto w-[min(92vw,30rem)] border-2 border-ink p-6 backdrop:bg-night/70 md:p-8"
+      onKeyDown={(e) => e.stopPropagation()}
+      onCancel={(e) => {
+        e.preventDefault();
+        close(false);
+      }}
+    >
+      <h2 id="sair-titulo" className="display text-4xl">Sair sem salvar?</h2>
+      <p className="mt-3 text-[17px]">O que você mudou aqui ainda não foi salvo e vai se perder.</p>
+      <div className="mt-6 flex flex-wrap gap-3">
+        <button type="button" className="btn-ink" autoFocus onClick={() => close(false)}>Continuar editando</button>
+        <button type="button" className="btn-line" onClick={() => close(true)}>Sair sem salvar</button>
+      </div>
+    </dialog>
+  );
+}
+
 function Dashboard() {
   const [tab, setTab] = useState<(typeof TABS)[number]["id"]>("pecas");
   const qc = useQueryClient();
@@ -118,9 +156,10 @@ function Dashboard() {
   };
   return (
     <div className="container pt-8">
+      <LeaveDialog />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="display text-5xl md:text-7xl">Bastidor</h1>
-        <button className="btn-quiet" onClick={logout}>Sair do admin</button>
+        <button className="btn-quiet" onClick={() => guard(() => void logout())}>Sair do admin</button>
       </div>
       <div role="tablist" aria-label="Seções" className="mt-6 flex gap-6 overflow-x-auto overflow-y-hidden border-b-2 border-ink">
         {TABS.map((t) => (
@@ -130,7 +169,7 @@ function Dashboard() {
             id={`tab-${t.id}`}
             aria-selected={tab === t.id}
             aria-controls={`painel-${t.id}`}
-            onClick={() => setTab(t.id)}
+            onClick={() => t.id !== tab && guard(() => setTab(t.id))}
             className={`min-h-11 border-b-[5px] text-lg font-semibold ${tab === t.id ? "border-ink" : "border-transparent text-ink/80 hover:text-ink"}`}
           >
             {t.label}
@@ -394,7 +433,7 @@ function Photos({ images, onChange }: { images: string[]; onChange: (next: strin
   );
 }
 
-function Editor({ product, categories, onClose, onSave }: { product: Product | null; categories: Category[]; onClose: () => void; onSave: (i: ProductInput) => Promise<void> }) {
+function Editor({ product, categories, onClose: close, onSave }: { product: Product | null; categories: Category[]; onClose: () => void; onSave: (i: ProductInput) => Promise<void> }) {
   const [f, setF] = useState<ProductInput>(
     product
       ? toInput(product)
@@ -405,6 +444,11 @@ function Editor({ product, categories, onClose, onSave }: { product: Product | n
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const set = <K extends keyof ProductInput>(k: K, v: ProductInput[K]) => setF((s) => ({ ...s, [k]: v }));
+
+  const now = JSON.stringify([f, price, original]);
+  const [opened] = useState(now);
+  useUnsaved(now !== opened);
+  const onClose = () => guard(close);
 
   const box = useRef<HTMLDivElement>(null);
   useFocusTrap(true, box, onClose);
@@ -579,6 +623,7 @@ function CategoriesPanel() {
   const [busy, setBusy] = useState(false);
   const cats = list ?? data?.categories ?? [];
   const dirty = list !== null;
+  useUnsaved(dirty);
 
   const persist = async () => {
     setBusy(true);
@@ -638,6 +683,8 @@ function PixPanel() {
   const settings = useAdminSettings();
   const qc = useQueryClient();
   const [busy, setBusy] = useState(false);
+  const [dirty, setDirty] = useState(false);
+  useUnsaved(dirty);
   if (settings.isLoading) return <div className="skeleton h-60 max-w-xl" />;
   if (settings.isError || !settings.data) return <p className="panel p-6">Não deu pra carregar a configuração.</p>;
   const submit = async (e: FormEvent<HTMLFormElement>) => {
@@ -647,6 +694,7 @@ function PixPanel() {
     try {
       await api("/admin/settings", { method: "PUT", json: { pixKey: String(f.get("pixKey")), pixName: String(f.get("pixName")), pixCity: String(f.get("pixCity")) } });
       await qc.invalidateQueries({ queryKey: ["admin-settings"] });
+      setDirty(false);
       toast.success("PIX salvo. Os próximos pedidos já usam essa chave.");
     } catch (err) {
       toast.error((err as Error).message);
@@ -655,7 +703,7 @@ function PixPanel() {
     }
   };
   return (
-    <form onSubmit={submit} className="panel max-w-xl space-y-5 p-5 md:p-8">
+    <form onSubmit={submit} onInput={(e) => setDirty([...e.currentTarget.querySelectorAll("input")].some((i) => i.value !== i.defaultValue))} className="panel max-w-xl space-y-5 p-5 md:p-8">
       <label className="block">
         <span className="label">Chave PIX</span>
         <input className="field" name="pixKey" defaultValue={settings.data.pixKey} maxLength={77} placeholder="e-mail, CPF, CNPJ, +55 celular ou chave aleatória" />

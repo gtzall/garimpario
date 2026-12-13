@@ -9,7 +9,11 @@ export function useFocusTrap(open: boolean, box: RefObject<HTMLElement>, onClose
     const back = document.activeElement as HTMLElement | null;
     if (!box.current?.contains(back)) box.current?.querySelector<HTMLElement>("a,button")?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") return close.current();
+      if (e.key === "Escape") {
+        // or the same key press would also cancel a question that closing opens
+        e.preventDefault();
+        return close.current();
+      }
       if (e.key !== "Tab" || !box.current) return;
       const items = [...box.current.querySelectorAll<HTMLElement>("a,button,input,select,textarea")].filter((el) => el.offsetWidth > 0 && !el.matches(":disabled"));
       const edge = e.shiftKey ? items[0] : items[items.length - 1];
