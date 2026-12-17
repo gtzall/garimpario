@@ -4,8 +4,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { api, useMe } from "@/lib/api";
 import { Seo } from "@/components/Seo";
 import { safeReturn } from "@/lib/parse";
-import { LINES } from "@/lib/traca";
-import { tellTraca, useTracaLine } from "@/lib/tracaStore";
+import { LINES } from "@/lib/filo";
+import { tellFilo, useFiloLine } from "@/lib/filoStore";
 
 export default function AuthPage() {
   const [params] = useSearchParams();
@@ -15,7 +15,7 @@ export default function AuthPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const me = useMe();
-  useTracaLine(LINES.login);
+  useFiloLine(LINES.login);
   const back = safeReturn(params.get("volta"));
 
   if (me.data?.user) return <Navigate to={back} replace />;
@@ -73,7 +73,7 @@ export default function AuthPage() {
           </label>
           <label className="block">
             <span className="label">Senha</span>
-            <input className="field" name="password" type="password" onFocus={() => tellTraca({ type: "idle" })} onBlur={() => tellTraca({ type: "wake" })} autoComplete={mode === "criar" ? "new-password" : "current-password"} required minLength={mode === "criar" ? 8 : 1} />
+            <input className="field" name="password" type="password" onFocus={() => tellFilo({ type: "idle" })} onBlur={() => tellFilo({ type: "wake" })} autoComplete={mode === "criar" ? "new-password" : "current-password"} required minLength={mode === "criar" ? 8 : 1} />
             {mode === "criar" && <span className="mt-1.5 block text-[15px] text-ink/80">Pelo menos 8 caracteres.</span>}
           </label>
           {error && (

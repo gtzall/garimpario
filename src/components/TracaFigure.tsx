@@ -1,6 +1,6 @@
 import { useId, useLayoutEffect, useRef } from "react";
 import { POSES, type Pose } from "@/lib/rig";
-import type { TracaName } from "@/lib/traca";
+import type { FiloName } from "@/lib/filo";
 
 /** Everything the drawing needs for one frame. */
 export interface Live extends Omit<Pose, "prop" | "stiffness" | "damping"> {
@@ -121,7 +121,7 @@ function partsOf(svg: SVGSVGElement) {
  * Wings cut from four different cloths; heavy lids; nothing cute about her.
  * Alone it is a still drawing of one state. The live moth draws over it.
  */
-export function TracaFigure({ state = "perch", className = "", style, figure }: { state?: TracaName; className?: string; style?: React.CSSProperties; figure?: React.RefObject<SVGSVGElement> }) {
+export function TracaFigure({ state = "perch", className = "", style, figure }: { state?: FiloName; className?: string; style?: React.CSSProperties; figure?: React.RefObject<SVGSVGElement> }) {
   const id = useId();
   const own = useRef<SVGSVGElement>(null);
   const ref = figure ?? own;

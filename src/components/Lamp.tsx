@@ -2,7 +2,7 @@ import { useEffect, useRef } from "react";
 import { calm, clamp, rest, spring, still, wake, type Spring } from "@/lib/clock";
 import { NODES, newCord, newSwitch, stepCord, stretch } from "@/lib/cord";
 import { isLit, setLights, useLights } from "@/lib/lights";
-import { tellTraca } from "@/lib/tracaStore";
+import { tellFilo } from "@/lib/filoStore";
 import { can3D, give3DUp } from "@/lib/webgl";
 import type { mountLamp } from "@/three/lamp";
 
@@ -17,7 +17,7 @@ const TUG = 0.22;
 function flip() {
   const on = !isLit();
   setLights(on);
-  tellTraca({ type: on ? "lamp" : "spook" });
+  tellFilo({ type: on ? "lamp" : "spook" });
 }
 
 const degrees = (radians: number) => (radians * 180) / Math.PI;

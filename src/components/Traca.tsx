@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { freeSpot, timeOf, type Box } from "@/lib/traca";
+import { freeSpot, timeOf, type Box } from "@/lib/filo";
 import { clamp, rest, spring, still, wake, type Spring } from "@/lib/clock";
 import { LINE, afterOpening } from "@/lib/moments";
 import { POSES, REST, flyAt, nextBlink, planFlight, wingbeat, type Flight, type Pose } from "@/lib/rig";
 import { useReducedMotion } from "@/lib/useReducedMotion";
 import type { Tow } from "@/lib/fold";
-import { tellTraca, tracaCargo, useTracaState } from "@/lib/tracaStore";
+import { tellFilo, filoCargo, useFiloState } from "@/lib/filoStore";
 import { TracaFigure, drawTraca, liveFrom, type Live } from "./TracaFigure";
 
 const BLOCKERS = "a,button,input,select,textarea,label,img,table,dt,dd,li,[data-solid]";
@@ -130,7 +130,7 @@ const QUIRKS: [Partial<Pose>, number][] = [
 ];
 
 export function Traca() {
-  const s = useTracaState();
+  const s = useFiloState();
   const reduce = useReducedMotion();
   const root = useRef<HTMLDivElement>(null);
   const mover = useRef<HTMLDivElement>(null);
@@ -399,7 +399,7 @@ export function Traca() {
     setGone(false);
     if (s.name === "arrive") {
       let t: ReturnType<typeof setTimeout> | undefined;
-      const off = afterOpening(() => (t = setTimeout(() => settleNow.current(true, () => tellTraca({ type: "landed" })), reduce ? 60 : 300)));
+      const off = afterOpening(() => (t = setTimeout(() => settleNow.current(true, () => tellFilo({ type: "landed" })), reduce ? 60 : 300)));
       return () => {
         off();
         clearTimeout(t);
@@ -425,14 +425,14 @@ export function Traca() {
     }
     if (s.name === "carry") {
       const bag = document.getElementById("sacola")?.getBoundingClientRect();
-      const from = tracaCargo();
+      const from = filoCargo();
       if (from && !reduce) m.tail = { tow: from, k: 0, sag: 10 };
       if (bag) place({ left: bag.left + bag.width / 2 - size / 2, right: 0, top: headerBottom() - size * 0.12, bottom: 0, side: -1 });
     }
     const ms = timeOf(s);
     if (!ms) return;
     const t = setTimeout(() => {
-      tellTraca({ type: "settled" });
+      tellFilo({ type: "settled" });
       motion.current.hover = null;
       if (s.name === "carry" || s.name === "lamp") settleNow.current(true);
     }, ms);
@@ -446,7 +446,7 @@ export function Traca() {
     const later = () => {
       clearTimeout(t);
       t = setTimeout(() => {
-        if (now.current.name === "sleep") tellTraca({ type: "wake" });
+        if (now.current.name === "sleep") tellFilo({ type: "wake" });
         else settleNow.current(false);
       }, 260);
     };
@@ -501,7 +501,7 @@ export function Traca() {
     let last = { x: 0, y: 0, t: 0 };
     const awake = () => {
       clearTimeout(idle);
-      idle = setTimeout(() => tellTraca({ type: "idle" }), 20_000);
+      idle = setTimeout(() => tellFilo({ type: "idle" }), 20_000);
     };
     const move = (e: PointerEvent) => {
       awake();
@@ -514,8 +514,8 @@ export function Traca() {
       const speed = Math.hypot(e.clientX - last.x, e.clientY - last.y) / Math.max(1, e.timeStamp - last.t);
       last = { x: e.clientX, y: e.clientY, t: e.timeStamp };
       wake(step);
-      if (m.aim.d < 150 && speed > 3.2) tellTraca({ type: "spook" });
-      else tellTraca({ type: m.aim.d < 220 ? "near" : "far" });
+      if (m.aim.d < 150 && speed > 3.2) tellFilo({ type: "spook" });
+      else tellFilo({ type: m.aim.d < 220 ? "near" : "far" });
     };
     awake();
     window.addEventListener("pointermove", move, { passive: true });
@@ -553,7 +553,7 @@ export function Traca() {
 
 
   const dismiss = (e: React.MouseEvent) => {
-    tellTraca({ type: "dismiss" });
+    tellFilo({ type: "dismiss" });
     // keyboard users land on the control that brings her back
     if (e.detail === 0) setTimeout(() => document.getElementById("chamar-traca")?.focus(), 50);
   };

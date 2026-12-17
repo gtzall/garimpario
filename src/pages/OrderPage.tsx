@@ -5,8 +5,8 @@ import QRCode from "qrcode";
 import { toast } from "sonner";
 import { ORDER_STATUS_LABEL, formatBRL } from "@shared/types";
 import { ApiError, api, useMe, useOrder } from "@/lib/api";
-import { LINES } from "@/lib/traca";
-import { tellTraca, useTracaLine } from "@/lib/tracaStore";
+import { LINES } from "@/lib/filo";
+import { tellFilo, useFiloLine } from "@/lib/filoStore";
 import { Seo } from "@/components/Seo";
 import { IconCopy } from "@/components/Icons";
 import { Receipt } from "@/components/Receipt";
@@ -78,15 +78,15 @@ export default function OrderPage() {
   // the receipt or the stamp has the stage; the moth speaks when it is over
   const [over, setOver] = useState(false);
   const staged = fresh || strike === true;
-  useTracaLine(status === "aguardando" && !fresh ? LINES.orderWaiting : status === "pago" ? LINES.orderPaid : null, Boolean(status) && (!staged || over));
+  useFiloLine(status === "aguardando" && !fresh ? LINES.orderWaiting : status === "pago" ? LINES.orderPaid : null, Boolean(status) && (!staged || over));
   // she gets out of the way, and takes the line of the last page with her
   useEffect(() => {
-    if (staged) tellTraca({ type: "page", line: null });
+    if (staged) tellFilo({ type: "page", line: null });
   }, [staged]);
   const done = useCallback(() => {
     setOver(true);
     if (status === "pago") markStamped(id);
-    else if (fresh) tellTraca({ type: "orderDone", line: LINES.orderDone });
+    else if (fresh) tellFilo({ type: "orderDone", line: LINES.orderDone });
   }, [status, fresh, id]);
 
   const giveUp = async () => {

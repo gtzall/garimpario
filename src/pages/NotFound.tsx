@@ -2,12 +2,12 @@ import { useRef } from "react";
 import { Link } from "react-router-dom";
 import { Hanger } from "@/components/Piece";
 import { Seo } from "@/components/Seo";
-import { LINES } from "@/lib/traca";
-import { useTracaLine } from "@/lib/tracaStore";
+import { LINES } from "@/lib/filo";
+import { useFiloLine } from "@/lib/filoStore";
 import { useSway } from "@/lib/useSway";
 
 export default function NotFound() {
-  useTracaLine(LINES.notFound);
+  useFiloLine(LINES.notFound);
   const rail = useRef<HTMLDivElement>(null);
   useSway(rail, true);
   return (

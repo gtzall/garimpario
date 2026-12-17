@@ -4,8 +4,8 @@ import { Link, useNavigate } from "react-router-dom";
 import { CONDITION_LABEL, formatBRL, type Product } from "@shared/types";
 import { cutFor } from "@/lib/cutouts";
 import { toggleFavorite, useFavorites } from "@/lib/favorites";
-import { LINES } from "@/lib/traca";
-import { sayOnce, tellTraca } from "@/lib/tracaStore";
+import { LINES } from "@/lib/filo";
+import { sayOnce, tellFilo } from "@/lib/filoStore";
 import type { TransitionDocument } from "@/lib/travel";
 import { IconHeart } from "./Icons";
 import { Piece } from "./Piece";
@@ -32,7 +32,7 @@ export function FavoriteButton({ product, className = "" }: { product: Product; 
       aria-label={on ? `Tirar ${product.title} das favoritas` : `Favoritar ${product.title}`}
       onClick={() => {
         toggleFavorite(product.id);
-        if (!on) tellTraca({ type: "favorite", line: sayOnce(LINES.favorite) });
+        if (!on) tellFilo({ type: "favorite", line: sayOnce(LINES.favorite) });
       }}
       className={`inline-flex h-11 w-11 items-center justify-center rounded-[6px] text-ink transition-transform duration-200 ease-out hover:scale-110 active:scale-90 ${className}`}
     >

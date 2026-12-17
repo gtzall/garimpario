@@ -4,8 +4,8 @@ import { useCart, useCatalog, useMe } from "@/lib/api";
 import { useFavorites } from "@/lib/favorites";
 import { weighBag, whenLanded } from "@/lib/fold";
 import { useLights, useRegionLights } from "@/lib/lights";
-import { LINES } from "@/lib/traca";
-import { tellTraca, useTracaState } from "@/lib/tracaStore";
+import { LINES } from "@/lib/filo";
+import { tellFilo, useFiloState } from "@/lib/filoStore";
 import { IconBag, IconClose, IconHeart, IconMenu, IconSearch, IconUser } from "./Icons";
 import { useFocusTrap } from "@/lib/useFocusTrap";
 import { ClosingDoors } from "./Doors";
@@ -76,11 +76,11 @@ function FavoritesLink({ className = "" }: { className?: string }) {
 
 /** Only there while she is away. */
 function CallTraca({ className = "", children }: { className?: string; children?: ReactNode }) {
-  const dismissed = useTracaState().name === "dismissed";
+  const dismissed = useFiloState().name === "dismissed";
   const { pathname } = useLocation();
   if (!dismissed || pathname === "/admin") return null;
   return (
-    <button id={children ? undefined : "chamar-traca"} type="button" className={className} aria-label={children ? undefined : "Chamar a Traça de volta"} title="Chamar a Traça" onClick={() => tellTraca({ type: "recall", line: LINES.recall })}>
+    <button id={children ? undefined : "chamar-traca"} type="button" className={className} aria-label={children ? undefined : "Chamar a Traça de volta"} title="Chamar a Traça" onClick={() => tellFilo({ type: "recall", line: LINES.recall })}>
       <TracaFigure state="sleep" style={{ width: 30 }} />
       {children}
     </button>

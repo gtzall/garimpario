@@ -11,8 +11,8 @@ import { PriceTag } from "@/components/ProductCard";
 import { Sewing } from "@/components/Sewing";
 import { hangBackUp, knockBag } from "@/lib/fold";
 import { useRailFlip } from "@/lib/railFlip";
-import { LINES } from "@/lib/traca";
-import { tellTraca, useTracaLine } from "@/lib/tracaStore";
+import { LINES } from "@/lib/filo";
+import { tellFilo, useFiloLine } from "@/lib/filoStore";
 
 export default function CartPage() {
   const me = useMe();
@@ -25,7 +25,7 @@ export default function CartPage() {
   // decided once, when the bag opens: what happens in it afterwards has its own lines
   const [opened, setOpened] = useState<string | null>(null);
   if (cart.data && !opened) setOpened(cart.data.items.length ? LINES.cartFull : LINES.cartEmpty);
-  useTracaLine(opened, Boolean(opened));
+  useFiloLine(opened, Boolean(opened));
 
   const list = useRef<HTMLUListElement>(null);
   useRailFlip(list, (cart.data?.items ?? []).map((i) => i.product.id).join(), false);
@@ -53,7 +53,7 @@ export default function CartPage() {
       onSuccess: () => {
         if (art && box) hangBackUp(art, box);
         knockBag(150);
-        tellTraca({ type: "removed", line: LINES.removed });
+        tellFilo({ type: "removed", line: LINES.removed });
       },
       onError: (e) => toast.error(e.message),
     });
@@ -72,7 +72,7 @@ export default function CartPage() {
       await qc.invalidateQueries();
       navigate(`/pedido/${order.id}`, { state: { fresh: true } });
     } catch (err) {
-      tellTraca({ type: "error", line: LINES.error });
+      tellFilo({ type: "error", line: LINES.error });
       setError((err as Error).message);
       qc.invalidateQueries({ queryKey: ["cart"] });
     } finally {

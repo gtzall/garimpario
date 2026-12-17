@@ -1,18 +1,18 @@
-// Traça, the clothes moth that lives in the wardrobe. Everything here is pure:
-// what she is doing (state machine), what she says, and where she may land.
+// Filó, the girl who lives in the wardrobe. Everything here is pure: what she
+// is doing (state machine), what she says, and where she may stand.
 import type { Product } from "@shared/types";
 import { timeToRead } from "./moments";
 
-export type TracaName = "arrive" | "greet" | "perch" | "look" | "point" | "sleep" | "startled" | "carry" | "giveBack" | "stitch" | "search" | "sad" | "lamp" | "receipt" | "dismissed";
+export type FiloName = "arrive" | "greet" | "perch" | "look" | "point" | "sleep" | "startled" | "carry" | "giveBack" | "stitch" | "search" | "sad" | "lamp" | "receipt" | "dismissed";
 
-export interface TracaState {
-  name: TracaName;
+export interface FiloState {
+  name: FiloName;
   /** what is being said right now, null when quiet */
   line: string | null;
 }
 
-export type TracaEvent =
-  | { type: "landed" } // flight finished
+export type FiloEvent =
+  | { type: "landed" } // she came up at her edge
   | { type: "settled" } // a short state ran its time
   | { type: "page"; line: string | null } // the route or its content changed
   | { type: "near" }
@@ -33,16 +33,16 @@ export type TracaEvent =
   | { type: "recall"; line: string };
 
 /** States that end by themselves, in ms. A line always gets time to be read. */
-export const TIMED: Partial<Record<TracaName, number>> = { greet: 6500, point: 5500, startled: 800, carry: 3200, giveBack: 2600, stitch: 1900, search: 2600, lamp: 4200, receipt: 5200 };
+export const TIMED: Partial<Record<FiloName, number>> = { greet: 6500, point: 5500, startled: 800, carry: 3200, giveBack: 2600, stitch: 1900, search: 2600, lamp: 4200, receipt: 5200 };
 
-export const timeOf = (s: TracaState) => {
+export const timeOf = (s: FiloState) => {
   const ms = TIMED[s.name];
   return ms && s.line ? Math.max(ms, timeToRead(s.line)) : ms;
 };
 
-const go = (name: TracaName, line: string | null = null): TracaState => ({ name, line });
+const go = (name: FiloName, line: string | null = null): FiloState => ({ name, line });
 
-export function tracaReducer(s: TracaState, e: TracaEvent): TracaState {
+export function filoReducer(s: FiloState, e: FiloEvent): FiloState {
   if (s.name === "dismissed") return e.type === "recall" ? go("arrive", e.line) : s;
   switch (e.type) {
     case "dismiss":
@@ -92,7 +92,7 @@ export function tracaReducer(s: TracaState, e: TracaEvent): TracaState {
 
 // ---------- remembered dismissal ----------
 
-const KEY = "garimpario:traca-dispensada";
+const KEY = "garimpario:filo-dispensada";
 type Store = Pick<Storage, "getItem" | "setItem" | "removeItem">;
 
 export function wasDismissed(store: Store): boolean {
@@ -112,46 +112,49 @@ export function rememberDismissed(store: Store, dismissed: boolean) {
   }
 }
 
-export const initialTraca = (store: Store): TracaState => go(wasDismissed(store) ? "dismissed" : "arrive");
+export const initialFilo = (store: Store): FiloState => go(wasDismissed(store) ? "dismissed" : "arrive");
 
 // ---------- lines, at most 12 words, only facts the page already shows ----------
 
 const BY_CONDITION: Record<Product["condition"], string> = {
-  nova: "Nunca usada. Nem eu encostei.",
-  otima: "Ótimo estado. Deu trabalho resistir.",
-  boa: "Bom estado. Já vi coisa pior no meu prato.",
-  marcas: "Tem marcas de uso. Não fui eu.",
+  nova: "Nunca usada. Tem até o vinco da loja.",
+  otima: "Ótimo estado. Conferi costura por costura.",
+  boa: "Bom estado. O defeito está escrito ali, sem segredo.",
+  marcas: "Tem marcas de uso. Anotei todas.",
 };
 
+/** The working name: the owner may still change it, so it lives here only. */
+export const NAME = "Filó";
+
 export const LINES = {
-  home: "Sou a Traça. Conheço cada peça e não comi nenhuma.",
+  home: `Sou a ${NAME}. Moro no armário e conheço cada peça.`,
   drawers: "Cada gaveta é uma categoria. A etiqueta diz quanto tem dentro.",
-  recall: "Voltei. Estava no bolso do casaco.",
-  added: "Levei pra sacola. Inteirinha, pode conferir.",
-  removed: "Devolvi pra arara. Sem ressentimento.",
-  favorite: "Ponto dado. Fica guardada neste navegador.",
-  error: "Opa. Isso não fui eu.",
+  recall: "Voltei. Estava atrás do casaco.",
+  added: "Dobrei e pus na sacola.",
+  removed: "Pendurei de volta na arara.",
+  favorite: "Marquei. Fica guardada neste navegador.",
+  error: "Opa. Deu um nó aqui, tenta de novo.",
   orderDone: "Nota tirada. Agora falta só o PIX.",
-  cartEmpty: "Sacola vazia. Nem um fiapo.",
+  cartEmpty: "Sacola vazia. Nem um botão.",
   cartFull: "Sacola não reserva. Quem fecha primeiro, leva.",
   favoritesEmpty: "Toque no coração de uma peça e ela aparece aqui.",
   login: "Pode digitar a senha. Eu fecho os olhos.",
-  orderWaiting: "Falta o PIX. Já tentei pagar com botão, não aceitam.",
+  orderWaiting: "Falta o PIX. A peça espera guardada.",
   orderPaid: "PIX conferido. Agora é só embrulhar.",
-  notFound: "Procurei até no forro. Não está aqui.",
-  noResults: "Procurei até no forro. Nada com esses filtros.",
+  notFound: "Revirei o armário inteiro. Essa página não está aqui.",
+  noResults: "Revirei tudo. Nada com esses filtros.",
 };
 
 export function productLine(p: Product): string {
-  if (p.status === "sold") return "Essa já foi. Chegaram antes de nós dois.";
+  if (p.status === "sold") return "Essa já foi. Chegaram antes de nós duas.";
   if (p.status === "reserved") return "Alguém reservou. Se o PIX não cair, ela volta.";
-  if (p.categoryId === "livros") return "Livro não é comigo. Isso é com o cupim.";
-  if (p.categoryId === "decoracao") return "Louça eu respeito. Não dá pra mastigar.";
+  if (p.categoryId === "livros") return "Folheei. Nenhuma página solta.";
+  if (p.categoryId === "decoracao") return "Louça eu pego com as duas mãos.";
   return BY_CONDITION[p.condition];
 }
 
 export function noResultsLine(active: string[]): string {
-  return active.length === 1 ? `Procurei até no forro. Tenta sem ${active[0]}.` : LINES.noResults;
+  return active.length === 1 ? `Revirei tudo. Tenta sem ${active[0]}.` : LINES.noResults;
 }
 
 // ---------- landing ----------

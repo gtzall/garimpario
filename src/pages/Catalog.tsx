@@ -4,8 +4,8 @@ import { CONDITION_LABEL, type Condition } from "@shared/types";
 import { useCatalog } from "@/lib/api";
 import { SIZES, filterProducts, sizeBucket } from "@/lib/filter";
 import { useHeldHeight, useRailFlip } from "@/lib/railFlip";
-import { noResultsLine } from "@/lib/traca";
-import { tellTraca, useTracaLine } from "@/lib/tracaStore";
+import { noResultsLine } from "@/lib/filo";
+import { tellFilo, useFiloLine } from "@/lib/filoStore";
 import { ProductCard, ProductCardSkeleton } from "@/components/ProductCard";
 import { Seo } from "@/components/Seo";
 import { IconClose } from "@/components/Icons";
@@ -68,12 +68,12 @@ export default function Catalog() {
   const empty = Boolean(data) && list.length === 0;
   const clear = () => setParams(category ? { categoria: category } : {}, { replace: true });
 
-  useTracaLine(null, Boolean(data));
+  useFiloLine(null, Boolean(data));
   const sadLine = empty ? noResultsLine(active.map((a) => a.said)) : null;
   useEffect(() => {
-    if (!sadLine) return tellTraca({ type: "results" });
+    if (!sadLine) return tellFilo({ type: "results" });
     // wait for the typing to pause
-    const t = setTimeout(() => tellTraca({ type: "noResults", line: sadLine }), 700);
+    const t = setTimeout(() => tellFilo({ type: "noResults", line: sadLine }), 700);
     return () => clearTimeout(t);
   }, [sadLine]);
 

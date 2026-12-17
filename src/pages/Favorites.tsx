@@ -3,8 +3,8 @@ import { useCatalog } from "@/lib/api";
 import { useRef } from "react";
 import { useFavorites } from "@/lib/favorites";
 import { useRailFlip } from "@/lib/railFlip";
-import { LINES } from "@/lib/traca";
-import { useTracaLine } from "@/lib/tracaStore";
+import { LINES } from "@/lib/filo";
+import { useFiloLine } from "@/lib/filoStore";
 import { ProductCard, ProductCardSkeleton } from "@/components/ProductCard";
 import { Seo } from "@/components/Seo";
 
@@ -16,7 +16,7 @@ export default function Favorites() {
   const empty = Boolean(data) && pieces.length === 0;
   const rail = useRef<HTMLUListElement>(null);
   useRailFlip(rail, pieces.map((p) => p.id).join());
-  useTracaLine(empty ? LINES.favoritesEmpty : null, Boolean(data));
+  useFiloLine(empty ? LINES.favoritesEmpty : null, Boolean(data));
 
   return (
     <div className="container pt-10 md:pt-14">

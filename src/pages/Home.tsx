@@ -5,8 +5,8 @@ import { useCatalog } from "@/lib/api";
 import { cutFor } from "@/lib/cutouts";
 import { marksFor } from "@/lib/marks";
 import { afterOpening } from "@/lib/moments";
-import { LINES } from "@/lib/traca";
-import { tellTraca, useTracaLine } from "@/lib/tracaStore";
+import { LINES } from "@/lib/filo";
+import { tellFilo, useFiloLine } from "@/lib/filoStore";
 import { useSway } from "@/lib/useSway";
 import { loosenLetters, type Letters } from "@/lib/letters";
 import { afterPaint, can3D, give3DUp } from "@/lib/webgl";
@@ -279,7 +279,7 @@ function Drawers({ products, categories }: { products: Product[]; categories: Ca
       if (!e.isIntersecting) return;
       io.disconnect();
       // let her find an edge here first
-      setTimeout(() => tellTraca({ type: "point", line: LINES.drawers }), 1500);
+      setTimeout(() => tellFilo({ type: "point", line: LINES.drawers }), 1500);
     }, { threshold: 0.3 });
     if (ref.current) io.observe(ref.current);
     return () => io.disconnect();
@@ -341,7 +341,7 @@ function CareLabel({ garment }: { garment?: Product }) {
 
 export default function Home() {
   const { data, isLoading, isError, refetch } = useCatalog();
-  useTracaLine(LINES.home, Boolean(data) || isError);
+  useFiloLine(LINES.home, Boolean(data) || isError);
   const products = data?.products ?? [];
   const available = products.filter((p) => p.status === "available");
   const mirror = available.find((p) => photoName(p) === "bolsa-carteiro") ?? available.find((p) => p.featured && !isCloth(p)) ?? available.find((p) => !isCloth(p));

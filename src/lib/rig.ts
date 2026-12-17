@@ -1,6 +1,6 @@
 // Traça's skeleton: one pose per state, and the path she flies. Pure numbers,
 // drawn by components/TracaFigure.tsx. Units are those of her 100x100 drawing.
-import type { TracaName } from "./traca";
+import type { FiloName } from "./filo";
 
 export interface Pose {
   /** fore and hind wings: angle (up is positive) and how open they are */
@@ -39,7 +39,7 @@ export const REST: Pose = {
   lx: 44, ly: 66, rx: 56, ry: 66, hang: 0, prop: "", stiffness: 130, damping: 15,
 };
 
-export const POSES: Record<TracaName, Pose> = {
+export const POSES: Record<FiloName, Pose> = {
   perch: REST,
   arrive: { ...REST, fore: 16, hind: 8, ant: -16, lid: 0.1, lx: 40, ly: 74, rx: 60, ry: 74, stiffness: 190, damping: 17 },
   greet: { ...REST, fore: 9, hind: 4, lean: -5, ant: 10, lid: 0.16, mouth: "smile", rx: 79, ry: 30, stiffness: 170, damping: 13 },

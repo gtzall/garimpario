@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
-import { useTracaLine } from "@/lib/tracaStore";
+import { useFiloLine } from "@/lib/filoStore";
 import { Seo } from "@/components/Seo";
 
 function Doc({ title, path, description, children }: { title: string; path: string; description: string; children: ReactNode }) {
-  useTracaLine(null);
+  useFiloLine(null);
   return (
     <article className="container pt-12">
       <Seo title={title} description={description} path={path} />

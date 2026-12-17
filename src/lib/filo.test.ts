@@ -1,20 +1,20 @@
 import { describe, expect, it } from "vitest";
 import type { Product } from "@shared/types";
-import { LINES, freeSpot, initialTraca, noResultsLine, productLine, rememberDismissed, timeOf, tracaReducer, wasDismissed, type TracaEvent, type TracaState } from "./traca";
+import { LINES, freeSpot, initialFilo, noResultsLine, productLine, rememberDismissed, timeOf, filoReducer, wasDismissed, type FiloEvent, type FiloState } from "./filo";
 
-const run = (from: TracaState, ...events: TracaEvent[]) => events.reduce(tracaReducer, from);
-const perch: TracaState = { name: "perch", line: null };
+const run = (from: FiloState, ...events: FiloEvent[]) => events.reduce(filoReducer, from);
+const perch: FiloState = { name: "perch", line: null };
 
 const memory = () => {
   const m = new Map<string, string>();
   return { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v), removeItem: (k: string) => void m.delete(k) };
 };
 
-describe("Traça state machine", () => {
+describe("Filó state machine", () => {
   it("arrives, greets with the page line, then perches", () => {
-    const landed = run(initialTraca(memory()), { type: "page", line: LINES.home }, { type: "landed" });
+    const landed = run(initialFilo(memory()), { type: "page", line: LINES.home }, { type: "landed" });
     expect(landed).toEqual({ name: "greet", line: LINES.home });
-    expect(tracaReducer(landed, { type: "settled" })).toEqual(perch);
+    expect(filoReducer(landed, { type: "settled" })).toEqual(perch);
   });
 
   it("lands quietly when the page has nothing to say", () => {
@@ -22,43 +22,43 @@ describe("Traça state machine", () => {
   });
 
   it("looks at a close pointer, sleeps when idle and is startled awake", () => {
-    expect(tracaReducer(perch, { type: "near" }).name).toBe("look");
+    expect(filoReducer(perch, { type: "near" }).name).toBe("look");
     const asleep = run(perch, { type: "near" }, { type: "idle" });
     expect(asleep.name).toBe("sleep");
-    expect(tracaReducer(asleep, { type: "wake" }).name).toBe("perch");
-    const startled = tracaReducer(asleep, { type: "near" });
+    expect(filoReducer(asleep, { type: "wake" }).name).toBe("perch");
+    const startled = filoReducer(asleep, { type: "near" });
     expect(startled.name).toBe("startled");
-    expect(tracaReducer(startled, { type: "settled" }).name).toBe("perch");
+    expect(filoReducer(startled, { type: "settled" }).name).toBe("perch");
   });
 
   it("carries an added piece from any state and points only when awake", () => {
-    expect(tracaReducer({ name: "sleep", line: null }, { type: "added", line: LINES.added })).toEqual({ name: "carry", line: LINES.added });
-    expect(tracaReducer(perch, { type: "point", line: "x" }).name).toBe("point");
-    expect(tracaReducer({ name: "sleep", line: null }, { type: "point", line: "x" }).name).toBe("sleep");
+    expect(filoReducer({ name: "sleep", line: null }, { type: "added", line: LINES.added })).toEqual({ name: "carry", line: LINES.added });
+    expect(filoReducer(perch, { type: "point", line: "x" }).name).toBe("point");
+    expect(filoReducer({ name: "sleep", line: null }, { type: "point", line: "x" }).name).toBe("sleep");
   });
 
   it("stays sad until the search finds something", () => {
-    const looking = tracaReducer(perch, { type: "noResults", line: LINES.noResults });
+    const looking = filoReducer(perch, { type: "noResults", line: LINES.noResults });
     expect(looking).toEqual({ name: "search", line: LINES.noResults });
-    expect(tracaReducer(looking, { type: "results" }).name).toBe("perch");
-    const sad = tracaReducer(looking, { type: "settled" });
+    expect(filoReducer(looking, { type: "results" }).name).toBe("perch");
+    const sad = filoReducer(looking, { type: "settled" });
     expect(run(sad, { type: "settled" }, { type: "near" }, { type: "idle" }).name).toBe("sad");
-    expect(tracaReducer(sad, { type: "results" }).name).toBe("perch");
+    expect(filoReducer(sad, { type: "results" }).name).toBe("perch");
   });
 
   it("reacts to what happens in the shop, then goes back to her edge", () => {
-    const events: [TracaEvent, string][] = [
+    const events: [FiloEvent, string][] = [
       [{ type: "removed", line: "x" }, "giveBack"], [{ type: "favorite", line: null }, "stitch"], [{ type: "error", line: "x" }, "startled"],
       [{ type: "orderDone", line: "x" }, "receipt"], [{ type: "lamp" }, "lamp"],
     ];
     for (const [event, name] of events) {
-      const s = tracaReducer(perch, event);
+      const s = filoReducer(perch, event);
       expect(s.name).toBe(name);
       expect(timeOf(s)).toBeGreaterThan(0);
-      expect(tracaReducer(s, { type: "settled" }).name).toBe("perch");
+      expect(filoReducer(s, { type: "settled" }).name).toBe("perch");
     }
-    // a heart tapped in mid flight does not drop the piece she carries
-    expect(tracaReducer({ name: "carry", line: null }, { type: "favorite", line: null }).name).toBe("carry");
+    // a heart tapped while she throws does not drop the piece she carries
+    expect(filoReducer({ name: "carry", line: null }, { type: "favorite", line: null }).name).toBe("carry");
   });
 
   it("gives a spoken line time to be read", () => {
@@ -70,22 +70,22 @@ describe("Traça state machine", () => {
   });
 
   it("ignores everything while dismissed, except being called back", () => {
-    const gone = tracaReducer(perch, { type: "dismiss" });
-    const noise: TracaEvent[] = [{ type: "page", line: "x" }, { type: "near" }, { type: "added", line: "x" }, { type: "noResults", line: "x" }, { type: "landed" }];
+    const gone = filoReducer(perch, { type: "dismiss" });
+    const noise: FiloEvent[] = [{ type: "page", line: "x" }, { type: "near" }, { type: "added", line: "x" }, { type: "noResults", line: "x" }, { type: "landed" }];
     expect(run(gone, ...noise)).toEqual({ name: "dismissed", line: null });
-    expect(tracaReducer(gone, { type: "recall", line: LINES.recall })).toEqual({ name: "arrive", line: LINES.recall });
+    expect(filoReducer(gone, { type: "recall", line: LINES.recall })).toEqual({ name: "arrive", line: LINES.recall });
   });
 });
 
 describe("remembered dismissal", () => {
   it("survives a reload and can be undone", () => {
     const store = memory();
-    expect(initialTraca(store).name).toBe("arrive");
+    expect(initialFilo(store).name).toBe("arrive");
     rememberDismissed(store, true);
     expect(wasDismissed(store)).toBe(true);
-    expect(initialTraca(store).name).toBe("dismissed");
+    expect(initialFilo(store).name).toBe("dismissed");
     rememberDismissed(store, false);
-    expect(initialTraca(store).name).toBe("arrive");
+    expect(initialFilo(store).name).toBe("arrive");
   });
 
   it("does not break when storage is blocked", () => {

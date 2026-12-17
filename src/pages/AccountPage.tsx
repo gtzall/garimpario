@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { formatBRL } from "@shared/types";
 import { api, useMe, useOrders } from "@/lib/api";
 import { Seo } from "@/components/Seo";
-import { useTracaLine } from "@/lib/tracaStore";
+import { useFiloLine } from "@/lib/filoStore";
 import { StatusPill } from "./OrderPage";
 
 export default function AccountPage() {
@@ -11,7 +11,7 @@ export default function AccountPage() {
   const orders = useOrders(Boolean(me.data?.user));
   const qc = useQueryClient();
   const navigate = useNavigate();
-  useTracaLine(null, Boolean(orders.data));
+  useFiloLine(null, Boolean(orders.data));
 
   if (me.isLoading) return <div className="container min-h-dvh pt-16"><div className="skeleton h-16 w-1/2" /></div>;
   if (!me.data?.user) return <Navigate to="/entrar?volta=/minha-conta" replace />;

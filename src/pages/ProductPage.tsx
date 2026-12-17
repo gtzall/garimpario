@@ -6,8 +6,8 @@ import { useCart, useCartMutations, useCatalog, useMe } from "@/lib/api";
 import { cutFor } from "@/lib/cutouts";
 import { dropInBag } from "@/lib/fold";
 import { marksFor } from "@/lib/marks";
-import { LINES, productLine } from "@/lib/traca";
-import { tellTraca, tracaCarries, useTracaLine } from "@/lib/tracaStore";
+import { LINES, productLine } from "@/lib/filo";
+import { tellFilo, filoCarries, useFiloLine } from "@/lib/filoStore";
 import { useItemTint } from "@/lib/useItemTint";
 import { Piece } from "@/components/Piece";
 import { HangingTag } from "@/components/HangingTag";
@@ -58,7 +58,7 @@ function Details({ product }: { product: Product }) {
   const [shown, setShown] = useState(0);
   const stage = useRef<HTMLDivElement>(null);
   useItemTint(product.images[0]);
-  useTracaLine(productLine(product));
+  useFiloLine(productLine(product));
 
   const sold = product.status === "sold";
   const reserved = product.status === "reserved";
@@ -74,11 +74,11 @@ function Details({ product }: { product: Product }) {
       onSuccess: () => {
         const art = stage.current?.querySelector("svg[viewBox],img");
         const r = art?.getBoundingClientRect();
-        tracaCarries(art && r ? dropInBag(art, r) : null, LINES.added);
+        filoCarries(art && r ? dropInBag(art, r) : null, LINES.added);
         toast.success("Tá na sacola.", { description: "A peça segue na arara até você fechar o pedido.", action: { label: "Ver sacola", onClick: () => navigate("/sacola") } });
       },
       onError: (e) => {
-        tellTraca({ type: "error", line: LINES.error });
+        tellFilo({ type: "error", line: LINES.error });
         toast.error(e.message);
       },
     });
