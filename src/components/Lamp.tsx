@@ -13,7 +13,7 @@ const TIE = { x: 30, y: 88 };
 const LENGTH = 56;
 const TUG = 0.22;
 
-/** Light off or on for the whole shop, with the moth doing what moths do. */
+/** Light off or on for the whole shop, and Filó looking up at it. */
 function flip() {
   const on = !isLit();
   setLights(on);

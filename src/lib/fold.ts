@@ -82,14 +82,14 @@ export function whenLanded(f: () => void): () => void {
   return () => void landed.delete(f);
 }
 
-/** What the thread of the moth is tied to, in client pixels, while it moves. */
+/** Where a flying piece is, in client pixels. */
 export interface Tow {
   x: number;
   y: number;
   landed: boolean;
 }
 
-/** Folds the drawing `art` (seen in `box`) and drops it into the bag in the header. Returns the piece on its way, null when nothing flies. */
+/** Folds the drawing `art` (seen in `box`) and drops it into the bag in the header. Returns where the piece is while it flies, null when nothing flies. */
 export function dropInBag(art: Element, box: DOMRect): Tow | null {
   const target = document.querySelector("#sacola")?.getBoundingClientRect();
   if (calm() || !target || !box.width) return null;

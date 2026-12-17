@@ -2,6 +2,7 @@
 // is doing (state machine), what she says, and where she may stand.
 import type { Product } from "@shared/types";
 import { timeToRead } from "./moments";
+import { WEARS, type TopName } from "@/filo/draw";
 
 export type FiloName = "arrive" | "greet" | "perch" | "look" | "point" | "sleep" | "startled" | "carry" | "giveBack" | "stitch" | "search" | "sad" | "lamp" | "receipt" | "dismissed";
 
@@ -176,3 +177,17 @@ export function freeSpot<T extends Box>(candidates: T[], obstacles: Box[], frame
     ) ?? null
   );
 }
+
+// ---------- what she can wear ----------
+
+/** The drawing made from a photographed piece of the shop, or null when there is none. */
+export function wornAs(images: string[]): TopName | "jeans" | null {
+  const name = images[0]?.match(/^\/seed\/([a-z-]+)\.jpg$/)?.[1];
+  return (name && WEARS[name]) || null;
+}
+
+/** Only tops change her drawing; jeans she already wears. */
+export const topOf = (images: string[]): TopName | null => {
+  const w = wornAs(images);
+  return w && w !== "jeans" ? w : null;
+};

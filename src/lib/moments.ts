@@ -2,19 +2,19 @@
 // lands and holds, and what may come next. One object per moment, so a correction
 // touches one place. Only one thing owns the screen at a time.
 
-/** First visit: the doors. The moth and the 3D clothes wait behind them. */
+/** First visit: the doors. Filó and the 3D clothes wait behind them. */
 export const OPENING = { wait: 160, swing: 1120, lag: 70, bounce: 220, hurry: 7 };
 
-/** A piece goes into the bag: it folds (gathers), flies on the moth's thread, lands, and only then the count rolls. */
+/** A piece goes into the bag: it folds (gathers), flies over, lands, and only then the count rolls. */
 export const BAG = { fold: 200, flight: 520 };
 
-/** A line of the moth: the gesture first, then word by word, then time to read it aloud. */
+/** A line of Filó: the gesture first, then word by word, then time to read it aloud. */
 export const LINE = { gesture: 300, word: 85, read: 390, rest: 700 };
 
-/** The receipt comes out of its slot line by line. The moth lands on it when it is all there. */
+/** The receipt comes out of its slot line by line. Filó speaks when it is all there. */
 export const RECEIPT = { wait: 350, line: 58, pause: 22, next: 350 };
 
-/** PIX confirmed: the stamp is lifted over the receipt, falls, presses, and leaves its ink. The moth speaks last. */
+/** PIX confirmed: the stamp is lifted over the receipt, falls, presses, and leaves its ink. Filó speaks last. */
 export const STAMP = { wait: 600, raise: 260, fall: 120, press: 110, lift: 280, next: 500 };
 
 /** How long a line has to stay still: until its last word is there, and then long enough to be read aloud. */

@@ -75,7 +75,7 @@ export default function OrderPage() {
   const [strike, setStrike] = useState<boolean | null>(null);
   if (strike === null && status) setStrike(status === "pago" && !wasStamped(id));
   if (strike === false && status === "pago" && !wasStamped(id)) setStrike(true);
-  // the receipt or the stamp has the stage; the moth speaks when it is over
+  // the receipt or the stamp has the stage; Filó speaks when it is over
   const [over, setOver] = useState(false);
   const staged = fresh || strike === true;
   useFiloLine(status === "aguardando" && !fresh ? LINES.orderWaiting : status === "pago" ? LINES.orderPaid : null, Boolean(status) && (!staged || over));

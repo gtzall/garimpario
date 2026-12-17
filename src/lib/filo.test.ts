@@ -120,3 +120,13 @@ describe("landing", () => {
     expect(freeSpot([at(10)], [{ left: 0, top: 0, right: 100, bottom: 100 }], frame)).toBeNull();
   });
 });
+
+describe("what she can wear", () => {
+  it("maps a photographed piece of the shop to its drawing, and nothing else", async () => {
+    const { wornAs, topOf } = await import("./filo");
+    expect(wornAs(["/seed/camisa-verde.jpg"])).toBe("henley");
+    expect(wornAs(["/seed/calca-jeans.jpg"])).toBe("jeans");
+    expect(topOf(["/seed/calca-jeans.jpg"])).toBeNull();
+    expect(wornAs(["https://blob/x.jpg"])).toBeNull();
+  });
+});

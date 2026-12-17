@@ -1,6 +1,6 @@
 # Garimpário
 
-Brechó online de demonstração (projeto de portfólio): arara com peças únicas, sacola por usuário, pedido pago por PIX com peças reservadas por 2 horas, e um bastidor para o administrador. A Traça, uma mariposa feita de retalhos, é a mascote: pousa nas bordas da página, comenta o que está na tela e some com um toque.
+Brechó online de demonstração (projeto de portfólio): arara com peças únicas, sacola por usuário, pedido pago por PIX com peças reservadas por 2 horas, e um bastidor para o administrador. A Filó, a menina que mora no armário e conhece cada peça, é a anfitriã: espia por cima das bordas da página, se abaixa atrás de uma e aparece em outra, comenta o que está na tela e some com um toque.
 
 Site: https://brecho-brown.vercel.app
 
@@ -8,7 +8,7 @@ Site: https://brecho-brown.vercel.app
 
 - React 18, TypeScript, Vite, Tailwind, TanStack Query
 - three.js para os tecidos da arara, a peça na mão e a lâmpada, em um chunk separado, pedido depois da primeira pintura
-- Portas, etiqueta, recibo, carimbo e Traça em CSS 3D, SVG e canvas, com molas próprias em um único relógio de animação
+- Portas, etiqueta, recibo, carimbo e Filó em CSS 3D, SVG e canvas, com molas próprias em um único relógio de animação
 - Uma função Vercel em `api/index.ts` (assinatura `fetch`) que roteia toda a API de `server/app.ts`
 - Vercel Blob privado como banco chave/valor; contas, sacolas, pedidos e admin são criptografados com AES-256-GCM antes do upload
 - Vitest
@@ -31,7 +31,7 @@ Sacola não reserva. Fechar o pedido guarda as peças por 2 horas; sem PIX confi
 ## Movimento
 
 - `src/lib/clock.ts` é o único `requestAnimationFrame` do site; para quando nada se mexe.
-- `src/lib/moments.ts` guarda os tempos, em ms, de cada cena: abertura, sacola, fala da Traça, recibo e carimbo.
+- `src/lib/moments.ts` guarda os tempos, em ms, de cada cena: abertura, sacola, fala da Filó, recibo e carimbo.
 - Sem WebGL, com economia de dados, em aparelho fraco ou com renderização por software, as peças ficam nos recortes em SVG.
 - Com `prefers-reduced-motion`, nada balança, voa ou abre. A lâmpada continua ligando e desligando a luz da loja.
 - A corrente da lâmpada, a peça em 3D e a lanterna funcionam com arraste, toque e teclado.
@@ -40,7 +40,7 @@ Sacola não reserva. Fechar o pedido guarda as peças por 2 horas; sem PIX confi
 
 - `public/seed/mesa.jpg` é a única foto do projeto. Já estava no repositório (commit f1d6614), parece gerada por IA e não tem origem nem licença registradas. Troque antes de qualquer uso comercial.
 - As outras imagens em `public/seed/` são recortes e montagens feitos a partir dessa foto, com as silhuetas de `src/lib/cutouts.ts` e `src/lib/garments.ts`. Os `pano-*.webp` são amostras crescidas a partir dos trechos limpos de cada tecido da foto. Não são fotos de peças reais.
-- A Traça, os ícones, o favicon e a imagem de compartilhamento foram desenhados para o projeto.
+- A Filó (`src/filo/`, desenhada à mão em curvas SVG), os ícones, o favicon e a imagem de compartilhamento foram desenhados para o projeto.
 - Caprasimo, Literata e Courier Prime vêm do pacote `@fontsource` (licença SIL Open Font) e são servidas pelo próprio site.
 
 ## Estrutura
@@ -50,7 +50,8 @@ api/index.ts       entrada da função na Vercel
 server/            rotas, criptografia, store (Blob ou .data/), seed
 shared/            tipos, total da sacola, gerador do PIX copia e cola
 src/pages/         telas
-src/components/    layout, card, recortes das peças, portas, lâmpada, lanterna, recibo, Traça, ícones
+src/components/    layout, card, recortes das peças, portas, lâmpada, lanterna, recibo, Filó, ícones
 src/lib/           estado, física e tempos das animações, filtros, API do cliente
+src/filo/          a Filó: desenho, poses, mistura de poses e o boneco que pinta o SVG
 src/three/         cenas 3D: arara de tecido, peça na mão, lâmpada
 ```

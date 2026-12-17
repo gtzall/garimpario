@@ -6,7 +6,7 @@ import { useCart, useCartMutations, useCatalog, useMe } from "@/lib/api";
 import { cutFor } from "@/lib/cutouts";
 import { dropInBag } from "@/lib/fold";
 import { marksFor } from "@/lib/marks";
-import { LINES, productLine } from "@/lib/filo";
+import { LINES, productLine, topOf } from "@/lib/filo";
 import { tellFilo, filoCarries, useFiloLine } from "@/lib/filoStore";
 import { useItemTint } from "@/lib/useItemTint";
 import { Piece } from "@/components/Piece";
@@ -74,7 +74,8 @@ function Details({ product }: { product: Product }) {
       onSuccess: () => {
         const art = stage.current?.querySelector("svg[viewBox],img");
         const r = art?.getBoundingClientRect();
-        filoCarries(art && r ? dropInBag(art, r) : null, LINES.added);
+        if (art && r) dropInBag(art, r);
+        filoCarries(topOf(product.images), LINES.added);
         toast.success("Tá na sacola.", { description: "A peça segue na arara até você fechar o pedido.", action: { label: "Ver sacola", onClick: () => navigate("/sacola") } });
       },
       onError: (e) => {
