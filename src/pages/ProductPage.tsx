@@ -13,6 +13,7 @@ import { Piece } from "@/components/Piece";
 import { HangingTag } from "@/components/HangingTag";
 import { InHand } from "@/components/InHand";
 import { FavoriteButton, PriceTag, ProductCard, shortBRL } from "@/components/ProductCard";
+import { TryOn } from "@/components/TryOn";
 import { Seo } from "@/components/Seo";
 import NotFound from "./NotFound";
 
@@ -186,6 +187,7 @@ function Details({ product }: { product: Product }) {
             {reserved && <p className="mt-6 text-[17px] font-semibold">Está num pedido esperando o PIX. Se não for pago, volta pra arara em até 2 horas.</p>}
             <div className="mt-7 hidden md:block">{buy}</div>
             <p className="mt-5 text-[15px] md:mt-4">Pagamento por PIX. Envio combinado depois da confirmação.</p>
+            <TryOn images={product.images} available={!sold && !reserved} />
           </div>
         </div>
       </div>

@@ -11,6 +11,8 @@ import { useSway } from "@/lib/useSway";
 import { loosenLetters, type Letters } from "@/lib/letters";
 import { afterPaint, can3D, give3DUp } from "@/lib/webgl";
 import { OpeningDoors } from "@/components/Doors";
+import { topOf } from "@/lib/filo";
+import type { TopName } from "@/filo/draw";
 import { HangingTag } from "@/components/HangingTag";
 import { Hanger, Piece } from "@/components/Piece";
 import { PriceTag, shortBRL, useOpenPiece } from "@/components/ProductCard";
@@ -143,7 +145,7 @@ function Wardrobe({ products, loading }: { products: Product[]; loading: boolean
 
   return (
     <section ref={host} aria-label="O armário" data-cloth={cloth} className="relative flex min-h-[min(calc(100dvh-5.8rem),58rem)] flex-col overflow-hidden [perspective:1600px]">
-      {doors && <OpeningDoors />}
+      {doors && <OpeningDoors tops={clothes.map((p) => topOf(p.images)).filter((t): t is TopName => Boolean(t))} />}
       <WindowLight />
 
       {/* the rail, with room above it for whoever wants to sit there */}

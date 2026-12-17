@@ -2,6 +2,17 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "re
 import { calm, clamp, rest, spring, still, wake } from "@/lib/clock";
 import { OPENING, closeDoors, doorsOpened } from "@/lib/moments";
 import { paintLeaf } from "@/lib/wood";
+import type { TopName } from "@/filo/draw";
+import { FiloScene, type Cue } from "./FiloScene";
+
+/** Inside the wardrobe: she pushes the hangers aside, holds one up, makes a face, throws it back, takes another and nods. */
+const choosing = (a: TopName, b: TopName): Cue[] => [
+  { at: 0, pose: "reach" },
+  { at: 330, pose: "holdUp", top: a },
+  { at: 820, pose: "toss", face: { mood: "implicante" } },
+  { at: 1120, pose: "reach" },
+  { at: 1420, pose: "nod", top: b },
+];
 
 type Side = "left" | "right";
 
@@ -41,7 +52,7 @@ export function swingOpen(ms: number): number {
 }
 
 /** The wardrobe opens, once per visit. The page is already behind it, and any touch, key or scroll gets it out of the way. */
-export function OpeningDoors() {
+export function OpeningDoors({ tops = [] }: { tops?: TopName[] }) {
   const box = useRef<HTMLDivElement>(null);
   const left = useRef<HTMLDivElement>(null);
   const right = useRef<HTMLDivElement>(null);
@@ -64,7 +75,9 @@ export function OpeningDoors() {
       turn(left.current, "left", swingOpen(t));
       turn(right.current, "right", swingOpen(t - OPENING.lag));
       box.current?.style.setProperty("--spill", (Math.sin(clamp(t / OPENING.swing, 0, 1) * Math.PI) * 0.9).toFixed(3));
-      if (t < OPENING.swing + OPENING.lag + OPENING.bounce) return true;
+      // she has the stage until she nods; a touch hurries her too
+      box.current?.style.setProperty("--filo", String(clamp((OPENING.filo - t) / 200, 0, 1)));
+      if (t < Math.max(OPENING.swing + OPENING.lag + OPENING.bounce, OPENING.filo)) return true;
       setThere(false);
       return false;
     };
@@ -81,6 +94,9 @@ export function OpeningDoors() {
   return (
     <div ref={box} className="doors z-30" aria-hidden>
       <span className="doors-light" />
+      <div className="absolute bottom-0 left-1/2 w-[min(46vw,15rem)] -translate-x-1/2" style={{ opacity: "var(--filo, 1)" }}>
+        <FiloScene script={choosing(tops[0] ?? "shirt", tops[1] ?? "henley")} top={tops[0] ?? "shirt"} stage={false} />
+      </div>
       <Leaf side="left" leaf={left} />
       <Leaf side="right" leaf={right} />
     </div>

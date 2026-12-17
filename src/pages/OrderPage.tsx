@@ -5,12 +5,28 @@ import QRCode from "qrcode";
 import { toast } from "sonner";
 import { ORDER_STATUS_LABEL, formatBRL } from "@shared/types";
 import { ApiError, api, useMe, useOrder } from "@/lib/api";
-import { LINES } from "@/lib/filo";
+import { LINES, NAME, topOf } from "@/lib/filo";
+import { STAMP } from "@/lib/moments";
+import { FiloScene, walkOff, type Cue } from "@/components/FiloScene";
+import type { TopName } from "@/filo/draw";
+
+/** At the PIX: her phone up at the code, and a foot tapping. She never hurries anyone with words. */
+const PAYING: Cue[] = [{ at: 0, pose: { ...POSES.phone, flip: true } }, ...Array.from({ length: 70 }, (_, i) => ({ at: 900 + i * 430, pose: { ...POSES[i % 2 ? "phone" : "tap"], flip: true } }))];
+
+/** Paid: she lifts the stamp, slams it with the stamp of the receipt, then walks off with the bag in a piece she bought. */
+const paid = (top: TopName): Cue[] => [
+  { at: 0, pose: "perch" },
+  { at: STAMP.wait - 120, pose: "stampUp" },
+  { at: STAMP.wait + STAMP.raise + STAMP.fall - 70, pose: "stampDown", feel: { stiffness: 900, damping: 30 } },
+  { at: STAMP.wait + STAMP.raise + STAMP.fall + 700, pose: "receipt", top },
+  ...walkOff(STAMP.wait + STAMP.raise + STAMP.fall + 1300, 0, 330, 9),
+];
 import { tellFilo, useFiloLine } from "@/lib/filoStore";
 import { Seo } from "@/components/Seo";
 import { IconCopy } from "@/components/Icons";
 import { Receipt } from "@/components/Receipt";
 import { Sewing } from "@/components/Sewing";
+import { POSES } from "@/filo/poses";
 
 export function StatusPill({ status }: { status: keyof typeof ORDER_STATUS_LABEL }) {
   const tone = { aguardando: "bg-blue text-night", pago: "bg-[#1c6b45] text-panel", enviado: "bg-night text-panel", cancelado: "bg-[#8e1c10] text-panel", expirado: "bg-[#5b4a55] text-panel" }[status];
@@ -31,8 +47,11 @@ function Pix({ payload }: { payload: string }) {
     }
   };
   return (
-    <div className="grid gap-6 md:grid-cols-[240px_1fr] md:items-start">
-      {qr ? <img src={qr} alt="QR code PIX do pedido" className="w-full max-w-[240px] panel" /> : <div className="skeleton aspect-square w-[240px]" />}
+    <div className="grid gap-6 md:grid-cols-[300px_1fr] md:items-start">
+      <div className="flex items-end gap-1">
+        {qr ? <img src={qr} alt="QR code PIX do pedido" className="w-[min(100%,200px)] min-w-0 panel md:w-[200px]" /> : <div className="skeleton aspect-square w-[200px]" />}
+        <FiloScene script={PAYING} className="w-[88px] shrink-0" label={`A ${NAME} aponta o celular para o QR code`} still={0} />
+      </div>
       <div>
         <p className="label">PIX copia e cola</p>
         <textarea readOnly value={payload} className="field h-28 break-all font-type text-[15px]" onFocus={(e) => e.currentTarget.select()} aria-label="Código PIX copia e cola" />
@@ -182,6 +201,11 @@ export default function OrderPage() {
           </div>
           <div className="min-w-0 md:col-span-5">
             <Receipt key={order.data.id} order={order.data} print={fresh && order.data.status === "aguardando"} strike={strike === true} onDone={done} />
+            {strike === true && (
+              <div className="relative mx-auto mt-2 h-[150px] w-full max-w-[20rem] overflow-hidden" aria-hidden>
+                <FiloScene script={paid(order.data.items.map((i) => topOf(i.image ? [i.image] : [])).find(Boolean) ?? "tee")} className="absolute bottom-0 left-[30%] h-full" still={3} />
+              </div>
+            )}
           </div>
           </div>
         </>
