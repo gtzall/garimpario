@@ -9,9 +9,9 @@ import { FiloScene, type Cue } from "./FiloScene";
 const choosing = (a: TopName, b: TopName): Cue[] => [
   { at: 0, pose: "reach" },
   { at: 330, pose: "holdUp", top: a },
-  { at: 820, pose: "toss", face: { mood: "implicante" } },
-  { at: 1120, pose: "reach" },
-  { at: 1420, pose: "nod", top: b },
+  { at: 640, pose: "toss", face: { mood: "implicante" } },
+  { at: 860, pose: "reach" },
+  { at: 1060, pose: "nod", top: b },
 ];
 
 type Side = "left" | "right";

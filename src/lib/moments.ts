@@ -3,7 +3,7 @@
 // touches one place. Only one thing owns the screen at a time.
 
 /** First visit: the doors. Filó and the 3D clothes wait behind them. */
-export const OPENING = { wait: 160, swing: 1120, lag: 70, bounce: 220, hurry: 7, filo: 2200 };
+export const OPENING = { wait: 160, swing: 1120, lag: 70, bounce: 220, hurry: 7, filo: 1450 };
 
 /** A piece goes into the bag: it folds (gathers), flies over, lands, and only then the count rolls. */
 export const BAG = { fold: 200, flight: 520 };
