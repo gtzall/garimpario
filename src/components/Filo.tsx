@@ -36,6 +36,8 @@ interface Spot extends Box {
   side: 1 | -1;
   /** how much of her comes up: 1 to the jeans, less under a low ceiling, where only her head and hands show */
   rise: number;
+  /** the edge itself: when it goes, she goes */
+  edge: HTMLElement;
 }
 
 const headerBottom = () => document.querySelector("header")?.getBoundingClientRect().bottom ?? 0;
@@ -56,7 +58,7 @@ function findSpot(w: number, h: number, own: Element | null): Spot | null {
     const places = [wanted, 0.94, 0.8, 0.66, 0.5, 0.34, 0.2, 0.06].map((f) => {
       const x = clamp(r.left + r.width * f, frame.left + w / 2, frame.right - w / 2);
       // the hair is round: its top corners are free, so only the middle of the box has to be
-      return { left: x - w * 0.44, right: x + w * 0.44, top: r.top - room, bottom: r.top - 1, side: (x > innerWidth / 2 ? -1 : 1) as 1 | -1, rise: room / (h * 0.96) };
+      return { left: x - w * 0.44, right: x + w * 0.44, top: r.top - room, bottom: r.top - 1, side: (x > innerWidth / 2 ? -1 : 1) as 1 | -1, rise: room / (h * 0.96), edge };
     });
     const spot = freeSpot(places, blocked, frame);
     if (spot) return { ...spot, left: spot.left - w * 0.06, right: spot.right + w * 0.06 };
@@ -287,7 +289,8 @@ export function Filo() {
       const o = root.current.getBoundingClientRect();
       const p = m.placed;
       const here = { left: p.left + o.left + W * 0.1, right: p.right + o.left - W * 0.1, top: p.top + o.top + 4, bottom: p.bottom + o.top - 2 };
-      if (freeSpot([here], obstacles(root.current), { left: 0, top: headerBottom(), right: innerWidth, bottom: innerHeight })) return then?.();
+      const held = p.edge.isConnected && Math.abs(p.edge.getBoundingClientRect().top - 1 - p.bottom - o.top) < 4;
+      if (held && freeSpot([here], obstacles(root.current), { left: 0, top: headerBottom(), right: innerWidth, bottom: innerHeight })) return then?.();
     }
     const spot = findSpot(W, H, root.current);
     if (spot) place(spot, then);
@@ -323,6 +326,8 @@ export function Filo() {
     // a startled jump: up from behind the edge, and down again
     if (s.name === "startled" && !reduce) m.dip.v -= 3.2;
     if (s.name === "search" || s.name === "receipt") settleNow.current(true);
+    // the last piece out of the bag takes the list she stood behind with it
+    if (s.name === "giveBack") settleNow.current(false);
     const ms = timeOf(s);
     if (!ms) return;
     const t = setTimeout(() => tellFilo({ type: "settled" }), ms);

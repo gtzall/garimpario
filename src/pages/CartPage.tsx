@@ -53,7 +53,8 @@ export default function CartPage() {
       onSuccess: () => {
         if (art && box) hangBackUp(art, box);
         knockBag(150);
-        tellFilo({ type: "removed", line: LINES.removed });
+        // once the list is drawn again: the edge she stands behind may have left with the last piece
+        setTimeout(() => tellFilo({ type: "removed", line: LINES.removed }), 60);
       },
       onError: (e) => toast.error(e.message),
     });

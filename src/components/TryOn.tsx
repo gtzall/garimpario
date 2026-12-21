@@ -3,12 +3,15 @@ import { NAME, wornAs } from "@/lib/filo";
 import { flatTop, type TopName } from "@/filo/draw";
 import { FiloScene, walkOff, type Cue } from "./FiloScene";
 
+/** The walk is drawn with the shopping bag; nothing is bought yet here. */
+const unhand = (c: Cue): Cue => (typeof c.pose === "string" ? c : { ...c, pose: { ...c.pose, far: { ...c.pose.far, hold: undefined } } });
+
 /** Behind the coat in the old top, the old top flies over it, out in the new one. */
 const changing = (from: TopName, to: TopName): Cue[] => [
-  ...walkOff(0, -120, 0, 4, 130),
+  ...walkOff(0, -120, 0, 4, 130).map(unhand),
   { at: 560, pose: "reach", x: 0, top: from },
   { at: 1050, pose: "reach", x: 0, top: to },
-  ...walkOff(1250, 0, 120, 4, 130).map((c) => ({ ...c, top: to })),
+  ...walkOff(1250, 0, 120, 4, 130).map((c) => ({ ...unhand(c), top: to })),
   { at: 1850, pose: "hip", x: 120, top: to, face: { mood: "aprova" } },
 ];
 

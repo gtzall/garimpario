@@ -19,7 +19,7 @@ const paid = (top: TopName): Cue[] => [
   { at: STAMP.wait - 120, pose: "stampUp" },
   { at: STAMP.wait + STAMP.raise + STAMP.fall - 70, pose: "stampDown", feel: { stiffness: 900, damping: 30 } },
   { at: STAMP.wait + STAMP.raise + STAMP.fall + 700, pose: "receipt", top },
-  ...walkOff(STAMP.wait + STAMP.raise + STAMP.fall + 1300, 0, 330, 9),
+  ...walkOff(STAMP.wait + STAMP.raise + STAMP.fall + 1300, 0, 740, 16, 120),
 ];
 import { tellFilo, useFiloLine } from "@/lib/filoStore";
 import { Seo } from "@/components/Seo";
