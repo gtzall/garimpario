@@ -20,13 +20,6 @@ function obstacles(own: Element | null): Box[] {
   document.querySelectorAll(`${BLOCKERS.split(",").map((s) => `#conteudo ${s}`).join(",")},header`).forEach((el) => {
     // list items are layout here, only their content blocks
     if (el.tagName === "LI" || own?.contains(el)) return;
-    if (el.matches("[data-hook]")) {
-      // a garment: the cloth blocks, and above it only the hook, so she fits between two hangers
-      const r = el.getBoundingClientRect();
-      const mid = r.left + r.width / 2;
-      if (r.bottom > 0 && r.top < innerHeight) out.push({ left: r.left, right: r.right, top: r.top + 24, bottom: r.bottom }, { left: mid - 9, right: mid + 9, top: r.top, bottom: r.top + 24 });
-      return;
-    }
     push(el.getClientRects());
   });
   const range = document.createRange();

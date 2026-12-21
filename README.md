@@ -19,6 +19,7 @@ Site: https://brecho-brown.vercel.app
 npm install
 npm run dev        # http://localhost:5181, a API roda no mesmo servidor
 npm run verify     # typecheck, lint, testes e build
+npm run test:overlap  # Edge/Chrome de verdade: a Filó não cobre peça, preço, link nem botão
 npm run preview    # o build final com os cabeçalhos de segurança de vercel.json
 ```
 

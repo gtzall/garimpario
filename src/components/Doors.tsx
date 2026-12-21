@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "re
 import { calm, clamp, rest, spring, still, wake } from "@/lib/clock";
 import { OPENING, closeDoors, doorsOpened } from "@/lib/moments";
 import { paintLeaf } from "@/lib/wood";
-import type { TopName } from "@/filo/draw";
+import { flatTop, hanger, type TopName } from "@/filo/draw";
+import { VIEW } from "@/filo/puppet";
 import { FiloScene, type Cue } from "./FiloScene";
 
 /** Inside the wardrobe: she pushes the hangers aside, holds one up, makes a face, throws it back, takes another and nods. */
@@ -13,6 +14,10 @@ const choosing = (a: TopName, b: TopName): Cue[] => [
   { at: 860, pose: "reach" },
   { at: 1060, pose: "nod", top: b },
 ];
+
+/** What else hangs in there, drawn in her units on both sides of her. */
+const HUNG = (["blouse", "tee", "polo", "shirt", "henley"] as TopName[]).flatMap((top, i, all) =>
+  [-60, 280].map((from, side) => `<g transform="translate(${from + (side ? 1 : -1) * i * 132} 40) scale(1.5)">${hanger()}<g transform="translate(0 -1)">${flatTop(side ? top : all[4 - i])}</g></g>`)).join("");
 
 type Side = "left" | "right";
 
@@ -75,8 +80,8 @@ export function OpeningDoors({ tops = [] }: { tops?: TopName[] }) {
       turn(left.current, "left", swingOpen(t));
       turn(right.current, "right", swingOpen(t - OPENING.lag));
       box.current?.style.setProperty("--spill", (Math.sin(clamp(t / OPENING.swing, 0, 1) * Math.PI) * 0.9).toFixed(3));
-      // she has the stage until she nods; a touch hurries her too
-      box.current?.style.setProperty("--filo", String(clamp((OPENING.filo - t) / 200, 0, 1)));
+      // she has the stage until she nods, then the back of the wardrobe drops with her and the shop is there
+      box.current?.style.setProperty("--drop", (clamp((t - OPENING.filo + OPENING.drop) / OPENING.drop, 0, 1) ** 2).toFixed(3));
       if (t < Math.max(OPENING.swing + OPENING.lag + OPENING.bounce, OPENING.filo)) return true;
       setThere(false);
       return false;
@@ -93,9 +98,15 @@ export function OpeningDoors({ tops = [] }: { tops?: TopName[] }) {
   if (!there) return null;
   return (
     <div ref={box} className="doors z-30" aria-hidden>
-      <span className="doors-light" />
-      <div className="absolute bottom-0 left-1/2 w-[min(46vw,15rem)] -translate-x-1/2" style={{ opacity: "var(--filo, 1)" }}>
-        <FiloScene script={choosing(tops[0] ?? "shirt", tops[1] ?? "henley")} top={tops[0] ?? "shirt"} stage={false} />
+      <div className="doors-back">
+        <span className="doors-light" />
+        <div className="absolute bottom-0 left-1/2 w-[min(62vw,22rem)] -translate-x-1/2">
+          <svg viewBox={VIEW.whole.join(" ")} className="absolute inset-0 block h-full w-full overflow-visible">
+            <path d="M-1400 6H1600" stroke="#c9963f" strokeWidth="9" />
+            <g dangerouslySetInnerHTML={{ __html: HUNG }} />
+          </svg>
+          <FiloScene script={choosing(tops[0] ?? "shirt", tops[1] ?? "henley")} top={tops[0] ?? "shirt"} stage={false} />
+        </div>
       </div>
       <Leaf side="left" leaf={left} />
       <Leaf side="right" leaf={right} />
