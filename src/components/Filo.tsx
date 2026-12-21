@@ -69,7 +69,7 @@ function findSpot(w: number, h: number, own: Element | null): Spot | null {
 /** Which pose each state starts in, and what follows on its own: [pose, ms after the state began]. */
 const SCRIPT: Record<FiloName, [PoseName, number][]> = {
   arrive: [["perch", 0]], greet: [["greet", 0], ["perch", 2600]], perch: [["perch", 0]], look: [["look", 0]], point: [["point", 0]],
-  sleep: [["sleep", 0]], startled: [["startled", 0]], stitch: [["stitch", 0]], search: [["search", 0]], sad: [["sad", 0]], lamp: [["lamp", 0]],
+  sleep: [["sleep", 0]], startled: [["startled", 0]], stitch: [["stitch", 0]], mend: [["stitch", 0]], search: [["search", 0]], sad: [["sad", 0]], lamp: [["lamp", 0]],
   // folds it against her chest, then over the shoulder into the bag
   carry: [["carry", 0], ["throw", 520], ["perch", 1150]],
   giveBack: [["giveBack", 0], ["perch", 1600]],
@@ -100,9 +100,12 @@ function alive(name: FiloName, p: Pose, t: number, aim: { x: number; y: number; 
       q.tilt += s(t * 0.8) * 2;
       return q;
     case "stitch":
-      // the needle goes in and out of the heart she just sewed
-      nudge("near", s(t * 11) * 6, Math.cos(t * 11) * 5, s(t * 11) * 8);
+    case "mend": {
+      const pace = name === "mend" ? 5 : 11;
+      // the needle goes in and out of the heart she just sewed, slower on her own sock
+      nudge("near", s(t * pace) * 6, Math.cos(t * pace) * 5, s(t * pace) * 8);
       return q;
+    }
     case "search":
       q.tilt += s(t * 3.1) * 8;
       q.head = [q.head[0] + s(t * 3.1) * 4, q.head[1]];
@@ -127,7 +130,7 @@ function alive(name: FiloName, p: Pose, t: number, aim: { x: number; y: number; 
 }
 
 /** Every state that keeps moving by itself after its pose is reached. */
-const MOVING = new Set<FiloName>(["greet", "look", "sleep", "stitch", "search", "sad", "lamp", "point", "startled"]);
+const MOVING = new Set<FiloName>(["greet", "look", "sleep", "stitch", "mend", "search", "sad", "lamp", "point", "startled"]);
 
 function newMotion() {
   return {
@@ -392,9 +395,13 @@ export function Filo() {
     if (reduce || s.name === "dismissed") return;
     let idle: ReturnType<typeof setTimeout>;
     let last = { x: 0, y: 0, t: 0 };
-    const awake = () => {
+    const countDown = () => {
       clearTimeout(idle);
       idle = setTimeout(() => tellFilo({ type: "idle" }), 20_000);
+    };
+    const awake = () => {
+      if (now.current.name === "mend") tellFilo({ type: "wake" });
+      countDown();
     };
     const aimAt = (e: PointerEvent) => {
       const m = motion.current;
@@ -423,7 +430,7 @@ export function Filo() {
       if (m.dipTo === m.up && !m.next) m.dip.v -= 0.7;
       wake(step);
     };
-    awake();
+    countDown();
     window.addEventListener("pointermove", move, { passive: true });
     window.addEventListener("pointerdown", tap, { passive: true });
     window.addEventListener("scroll", awake, { passive: true });

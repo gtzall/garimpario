@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { CONDITION_LABEL, type Condition } from "@shared/types";
 import { useCatalog } from "@/lib/api";
@@ -7,6 +7,7 @@ import { useHeldHeight, useRailFlip } from "@/lib/railFlip";
 import { noResultsLine } from "@/lib/filo";
 import { tellFilo, useFiloLine } from "@/lib/filoStore";
 import { ProductCard, ProductCardSkeleton } from "@/components/ProductCard";
+import { flatTop } from "@/filo/draw";
 import { Seo } from "@/components/Seo";
 import { IconClose } from "@/components/Icons";
 
@@ -21,6 +22,17 @@ function SizeRing({ size, on, onClick }: { size: string; on: boolean; onClick: (
         <text x="33" y="54" textAnchor="middle" fontFamily="Caprasimo" fontSize="25" fill={on ? "rgb(var(--tangerine))" : "rgb(var(--night))"}>{size}</text>
       </svg>
     </button>
+  );
+}
+
+/** What Filó throws out while she looks behind the edge: up, over, and down behind it again. */
+function FlyingOut() {
+  return (
+    <div className="pointer-events-none absolute inset-x-0 bottom-full h-24 overflow-hidden" aria-hidden>
+      {(["tee", "polo", "blouse"] as const).map((top, i) => (
+        <svg key={top} viewBox="-60 0 120 104" className="flung absolute left-[14%] top-full h-12 w-14" style={{ "--far": `${90 + i * 75}px`, animationDelay: `${500 + i * 240}ms` } as CSSProperties} dangerouslySetInnerHTML={{ __html: flatTop(top) }} />
+      ))}
+    </div>
   );
 }
 
@@ -191,7 +203,8 @@ export default function Catalog() {
           </div>
         ) : empty ? (
           <div className="pt-24">
-            <div data-perch="0.14" data-perch-first className="panel max-w-2xl px-6 py-9 md:px-10 md:py-12">
+            <div data-perch="0.14" data-perch-first className="panel relative max-w-2xl px-6 py-9 md:px-10 md:py-12">
+              <FlyingOut />
               <p className="display text-[2.6rem] md:text-6xl">Nada pendurado assim.</p>
               <p className="mt-4 max-w-md text-[17px]">{active.length ? "Tire um filtro e veja o que aparece:" : "Essa gaveta está vazia agora."}</p>
               <div className="mt-5 flex flex-wrap items-center gap-2">

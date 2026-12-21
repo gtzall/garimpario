@@ -4,7 +4,7 @@ import type { Product } from "@shared/types";
 import { timeToRead } from "./moments";
 import { WEARS, type TopName } from "@/filo/draw";
 
-export type FiloName = "arrive" | "greet" | "perch" | "look" | "point" | "sleep" | "startled" | "carry" | "giveBack" | "stitch" | "search" | "sad" | "lamp" | "receipt" | "dismissed";
+export type FiloName = "arrive" | "greet" | "perch" | "look" | "point" | "sleep" | "startled" | "carry" | "giveBack" | "stitch" | "mend" | "search" | "sad" | "lamp" | "receipt" | "dismissed";
 
 export interface FiloState {
   name: FiloName;
@@ -34,7 +34,7 @@ export type FiloEvent =
   | { type: "recall"; line: string };
 
 /** States that end by themselves, in ms. A line always gets time to be read. */
-export const TIMED: Partial<Record<FiloName, number>> = { greet: 6500, point: 5500, startled: 800, carry: 3200, giveBack: 2600, stitch: 1900, search: 2600, lamp: 4200, receipt: 5200 };
+export const TIMED: Partial<Record<FiloName, number>> = { greet: 6500, point: 5500, startled: 800, carry: 3200, giveBack: 2600, stitch: 1900, mend: 9000, search: 2600, lamp: 4200, receipt: 5200 };
 
 export const timeOf = (s: FiloState) => {
   const ms = TIMED[s.name];
@@ -57,6 +57,8 @@ export function filoReducer(s: FiloState, e: FiloEvent): FiloState {
     case "settled":
       // the lantern found nothing: now she is sorry about it
       if (s.name === "search") return go("sad", s.line);
+      // the sock is mended and still nobody moves: she dozes off
+      if (s.name === "mend") return go("sleep");
       return TIMED[s.name] ? go("perch") : s;
     case "near":
       if (s.name === "sleep") return go("startled");
@@ -64,9 +66,9 @@ export function filoReducer(s: FiloState, e: FiloEvent): FiloState {
     case "far":
       return s.name === "look" ? go("perch") : s;
     case "idle":
-      return s.name === "perch" || s.name === "look" || s.name === "greet" ? go("sleep") : s;
+      return s.name === "perch" || s.name === "look" || s.name === "greet" ? go("mend") : s;
     case "wake":
-      return s.name === "sleep" ? go("perch") : s;
+      return s.name === "sleep" || s.name === "mend" ? go("perch") : s;
     case "spook":
       return s.name === "perch" || s.name === "look" || s.name === "sleep" ? go("startled") : s;
     case "point":
@@ -142,7 +144,6 @@ export const LINES = {
   login: "Pode digitar a senha. Eu fecho os olhos.",
   orderWaiting: "Falta o PIX. A peça espera guardada.",
   orderPaid: "PIX conferido. Agora é só embrulhar.",
-  notFound: "Revirei o armário inteiro. Essa página não está aqui.",
   noResults: "Revirei tudo. Nada com esses filtros.",
 };
 

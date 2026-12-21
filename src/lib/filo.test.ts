@@ -21,9 +21,12 @@ describe("Filó state machine", () => {
     expect(run(perch, { type: "page", line: null }, { type: "landed" })).toEqual(perch);
   });
 
-  it("looks at a close pointer, sleeps when idle and is startled awake", () => {
+  it("looks at a close pointer, mends a sock when idle, then sleeps and is startled awake", () => {
     expect(filoReducer(perch, { type: "near" }).name).toBe("look");
-    const asleep = run(perch, { type: "near" }, { type: "idle" });
+    const mending = run(perch, { type: "near" }, { type: "idle" });
+    expect(mending.name).toBe("mend");
+    expect(filoReducer(mending, { type: "wake" }).name).toBe("perch");
+    const asleep = filoReducer(mending, { type: "settled" });
     expect(asleep.name).toBe("sleep");
     expect(filoReducer(asleep, { type: "wake" }).name).toBe("perch");
     const startled = filoReducer(asleep, { type: "near" });
