@@ -37,7 +37,7 @@ void main() {
   float sheen = pow(max(0.0, dot(n, normalize(L + vec3(0.0, 0.0, 1.0)))), 24.0) * 0.07 * down;
   vec3 c = tex.rgb * light + sheen * tex.a;
   if (!gl_FrontFacing) c *= 0.6;
-  gl_FragColor = vec4(c * mix(0.45, 1.0, lights), tex.a);
+  gl_FragColor = vec4(c * mix(0.76, 1.0, lights), tex.a);
 }`;
 
 const SHADOW = /* glsl */ `
@@ -421,5 +421,6 @@ export async function mountRail(o: RailOptions): Promise<() => void> {
     return busy;
   };
   stage.run(step);
+  await stage.warm();
   return dispose;
 }

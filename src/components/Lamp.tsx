@@ -178,8 +178,11 @@ export function Lamp() {
             delete el.dataset.model;
             draw();
           });
-          el.dataset.model = "true";
           fit();
+          await model.ready;
+          if (gone || !model) return;
+          el.dataset.model = "true";
+          draw();
         } catch {
           // the drawing is still there
         }

@@ -17,7 +17,7 @@ const BEADS = 30;
 const SHADE: [number, number][] = [[8, 40], [13, 43], [17, 49], [34, 55], [52, 68], [61, 84], [63, 91]];
 
 /** `width` and `height` are in drawing units; the lamp hangs from the middle of the top edge. */
-export function mountLamp(host: HTMLElement, width: number, height: number, onLost: () => void): { draw: (h: Hanging) => void; fit: (unit: number) => void; dispose: () => void } {
+export function mountLamp(host: HTMLElement, width: number, height: number, onLost: () => void): { ready: Promise<void>; draw: (h: Hanging) => void; fit: (unit: number) => void; dispose: () => void } {
   const stage = makeStage(host, "pointer-events-none absolute inset-0", onLost);
   const lathe = (points: [number, number][]) => new LatheGeometry(points.map(([r, y]) => new Vector2(r, -y)), 44);
   const brass = new MeshStandardMaterial({ color: 0xd9a44a, roughness: 0.28, metalness: 0.4, side: DoubleSide });
@@ -82,6 +82,7 @@ export function mountLamp(host: HTMLElement, width: number, height: number, onLo
     return false;
   });
   return {
+    ready: stage.warm(),
     draw(h) {
       last = h;
       stage.nudge();

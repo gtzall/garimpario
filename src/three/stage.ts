@@ -19,6 +19,8 @@ export interface Stage {
   /** runs while `step` returns true and the canvas is on screen */
   run: (step: (dt: number) => boolean) => void;
   nudge: () => void;
+  /** prepares every shader without holding the page. Nothing is drawn before this is done: wait for it before hiding the 2D drawing */
+  warm: () => Promise<void>;
   dispose: () => void;
 }
 
@@ -32,6 +34,8 @@ export function makeStage(host: HTMLElement, className: string, onLost: () => vo
   canvas.style.display = "none";
   const renderer = new WebGLRenderer({ canvas, alpha: true, antialias: true, powerPreference: "low-power" });
   renderer.outputColorSpace = SRGBColorSpace;
+  // asking for the errors makes the browser wait for the graphics card, once per shader
+  renderer.debug.checkShaderErrors = import.meta.env.DEV;
   renderer.setClearAlpha(0);
   const scene = new Scene();
   const camera = new PerspectiveCamera(50, 1, 100, 6000);
@@ -53,8 +57,9 @@ export function makeStage(host: HTMLElement, className: string, onLost: () => vo
   let step: ((dt: number) => boolean) | null = null;
   let seen = true;
   let slow = 0;
+  let warm = false;
   const loop = (dt: number) => {
-    if (!step || !seen) return false;
+    if (!warm || !step || !seen) return false;
     // a device that cannot keep up gets the 2D drawings back
     slow = dt >= 1 / 31 ? slow + 1 : Math.max(0, slow - 2);
     if (slow > 50) {
@@ -83,6 +88,14 @@ export function makeStage(host: HTMLElement, className: string, onLost: () => vo
       wake(loop);
     },
     nudge: () => wake(loop),
+    async warm() {
+      await renderer.compileAsync(scene, camera);
+      warm = true;
+      // the first picture is there before the drawing under it goes, on screen or not
+      step?.(1 / 60);
+      renderer.render(scene, camera);
+      wake(loop);
+    },
     dispose() {
       step = null;
       forget();

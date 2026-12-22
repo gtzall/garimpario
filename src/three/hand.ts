@@ -51,7 +51,7 @@ void main() {
   float shine = pow(max(0.0, dot(n, normalize(L + vec3(0.0, 0.0, 1.0)))), 30.0) * 0.1 * volume;
   // cloth catches light where it turns away, which also keeps it off a page of its own colour
   float turned = pow(1.0 - clamp(n.z, 0.0, 1.0), 2.6) * fuzz;
-  gl_FragColor = vec4((tex.rgb * light + (shine + vec3(0.62, 0.74, 0.8) * turned) * tex.a) * shade * mix(0.5, 1.0, lights), tex.a);
+  gl_FragColor = vec4((tex.rgb * light + (shine + vec3(0.62, 0.74, 0.8) * turned) * tex.a) * shade * mix(0.8, 1.0, lights), tex.a);
 }`;
 
 // The white die-cut edge belongs to the flat picture: it goes as soon as the piece turns.
@@ -65,7 +65,7 @@ varying vec2 vUv;
 void main() {
   // a vessel that is tipped no longer lies on its picture either
   float tipped = stay.z * smoothstep(0.004, 0.03, abs(pitch));
-  gl_FragColor = texture2D(map, vUv) * smoothstep(stay.x, stay.y, cos(turn)) * (1.0 - tipped) * vec4(vec3(mix(0.5, 1.0, lights)), 1.0);
+  gl_FragColor = texture2D(map, vUv) * smoothstep(stay.x, stay.y, cos(turn)) * (1.0 - tipped) * vec4(vec3(mix(0.8, 1.0, lights)), 1.0);
 }`;
 
 const SHADOW = /* glsl */ `
@@ -405,6 +405,7 @@ export async function mountHand(o: HandOptions): Promise<Hand> {
     return Boolean(held) || free || !still(turn, aim, 0.002, 0.01) || !still(swing, 0, 0.001, 0.005) || !still(lag, 0, 0.003, 0.02) || !still(pitch, aimY * 0.22, 0.002, 0.01);
   });
 
+  await stage.warm();
   return {
     turn(degrees) {
       free = false;

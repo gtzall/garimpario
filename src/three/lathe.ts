@@ -140,5 +140,5 @@ uniform float lights;
 uniform float within;
 varying vec2 vUv;
 void main() {
-  gl_FragColor = vec4(texture2D(map, vUv).rgb * mix(0.5, 1.0, lights), 1.0);
+  gl_FragColor = vec4(texture2D(map, vUv).rgb * mix(0.8, 1.0, lights), 1.0);
 }`;
