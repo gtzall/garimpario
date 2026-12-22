@@ -1,8 +1,33 @@
 {
+  "functions": {
+    "api/index.ts": {
+      "includeFiles": "dist/index.html"
+    }
+  },
   "redirects": [
     {
       "source": "/garimpo",
       "destination": "/arara",
+      "permanent": true
+    },
+    {
+      "source": "/produtos",
+      "destination": "/arara",
+      "permanent": true
+    },
+    {
+      "source": "/produto/:id",
+      "destination": "/peca/:id",
+      "permanent": true
+    },
+    {
+      "source": "/carrinho",
+      "destination": "/sacola",
+      "permanent": true
+    },
+    {
+      "source": "/auth",
+      "destination": "/entrar",
       "permanent": true
     }
   ],
@@ -12,8 +37,8 @@
       "destination": "/api?route=:path*"
     },
     {
-      "source": "/((?!api/|api$).*)",
-      "destination": "/index.html"
+      "source": "/:path*",
+      "destination": "/api?page=/:path*"
     }
   ],
   "headers": [

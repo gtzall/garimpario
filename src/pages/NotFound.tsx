@@ -1,5 +1,6 @@
 import { useRef } from "react";
 import { Link } from "react-router-dom";
+import { LOST_PAGE } from "@shared/pages";
 import { Hanger } from "@/components/Piece";
 import { Seo } from "@/components/Seo";
 import { NAME } from "@/lib/filo";
@@ -18,7 +19,7 @@ export default function NotFound() {
   useSway(rail, true);
   return (
     <div ref={rail} className="flex min-h-[78dvh] flex-col">
-      <Seo title="Não achamos" description="Essa página não existe ou a peça já saiu da arara." path="/404" noindex />
+      <Seo {...LOST_PAGE} path="/404" />
       <div data-perch="0.14" className="rail mt-[84px] h-3" aria-hidden />
       <div data-sway className="-mt-5 ml-[38vw] w-[52vw] max-w-[34rem] origin-[50%_4%] md:ml-[52vw]"><Hanger /></div>
       <div className="container relative -mt-2 pb-10 md:-mt-10">

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
 import { CONDITION_LABEL, type Condition } from "@shared/types";
+import { PAGES } from "@shared/pages";
 import { useCatalog } from "@/lib/api";
 import { SIZES, filterProducts, sizeBucket } from "@/lib/filter";
 import { useHeldHeight, useRailFlip } from "@/lib/railFlip";
@@ -114,8 +115,8 @@ export default function Catalog() {
   return (
     <div>
       <Seo
-        title={name ? `${name} na arara` : "Arara completa"}
-        description="Todas as peças do brechó: roupa, acessório, livro e decoração de segunda mão, uma de cada, com estado e defeitos descritos."
+        {...PAGES["/arara"]}
+        {...(name ? { title: `${name} na arara` } : {})}
         path={category ? `/arara?categoria=${category}` : "/arara"}
       />
       <div className="container flex flex-wrap items-end justify-between gap-x-8 pt-8 md:pt-12">

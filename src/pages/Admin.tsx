@@ -6,6 +6,7 @@ import { CONDITION_LABEL, ORDER_STATUS_LABEL, ORDER_MOVES, formatBRL, type Categ
 import { parseReais } from "@/lib/parse";
 import { answer, guard, listenForLeaving, useUnsaved } from "@/lib/unsaved";
 import { useFocusTrap } from "@/lib/useFocusTrap";
+import { PAGES } from "@shared/pages";
 import { api, useAdminOrders, useAdminSettings, useCatalog, useMe } from "@/lib/api";
 import { ProductCard } from "@/components/ProductCard";
 import { Seo } from "@/components/Seo";
@@ -23,7 +24,7 @@ const reais = (cents: number | null) => (cents == null ? "" : (cents / 100).toFi
 
 // ---------- auth gate ----------
 
-function Credentials({ title, intro, endpoint, cta }: { title: string; intro: string; endpoint: string; cta: string }) {
+function Credentials({ title, intro, endpoint, cta, code = false }: { title: string; intro: string; endpoint: string; cta: string; code?: boolean }) {
   const qc = useQueryClient();
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -35,7 +36,7 @@ function Credentials({ title, intro, endpoint, cta }: { title: string; intro: st
     setBusy(true);
     setError("");
     try {
-      await api(endpoint, { method: "POST", json: { email: String(f.get("email")), password: String(f.get("password")) } });
+      await api(endpoint, { method: "POST", json: { email: String(f.get("email")), password: String(f.get("password")), ...(code ? { code: String(f.get("code")) } : {}) } });
       await qc.invalidateQueries();
     } catch (err) {
       setError((err as Error).message);
@@ -65,6 +66,13 @@ function Credentials({ title, intro, endpoint, cta }: { title: string; intro: st
             <input className="field" name="confirm" type="password" required autoComplete="new-password" />
           </label>
         )}
+        {code && (
+          <label className="block">
+            <span className="label">Código de criação</span>
+            <input className="field" name="code" type="password" required maxLength={200} autoComplete="off" />
+            <span className="mt-1.5 block text-[15px] text-ink/80">É o valor de ADMIN_SETUP_CODE, configurado no servidor.</span>
+          </label>
+        )}
         {error && <p role="alert" className="error-note">{error}</p>}
         <button className="btn-ink w-full" disabled={busy}>{busy ? "Um segundo…" : cta}</button>
       </form>
@@ -73,17 +81,25 @@ function Credentials({ title, intro, endpoint, cta }: { title: string; intro: st
 }
 
 export default function Admin() {
-  const status = useQuery({ queryKey: ["admin-status"], queryFn: () => api<{ adminExists: boolean }>("/admin/status") });
+  const status = useQuery({ queryKey: ["admin-status"], queryFn: () => api<{ adminExists: boolean; setup: "free" | "code" | "closed" }>("/admin/status") });
   const me = useMe();
-  const seo = <Seo title="Administração" description="Área do administrador." path="/admin" noindex />;
+  const seo = <Seo {...PAGES["/admin"]} path="/admin" />;
 
   if (status.isLoading || me.isLoading) return <div className="container pt-16">{seo}<div className="skeleton h-20 w-1/2" /></div>;
   if (status.isError) return <div className="container pt-16">{seo}<p className="display text-4xl">Não deu pra falar com o servidor.</p></div>;
+  if (!status.data?.adminExists && status.data?.setup === "closed")
+    return (
+      <div className="container pt-16">
+        {seo}
+        <h1 className="display text-[clamp(2.9rem,9vw,7.6rem)] leading-[0.88]">Falta o código.</h1>
+        <p className="mt-5 max-w-md text-[17px]">A loja ainda não tem administrador. Pra criar, configure ADMIN_SETUP_CODE no servidor e publique de novo.</p>
+      </div>
+    );
   if (!status.data?.adminExists)
     return (
       <>
         {seo}
-        <Credentials title="Criar administrador" intro="Primeira visita. Cria a conta de quem cuida da loja. Depois disso, essa tela fecha e só entra quem tiver essa senha." endpoint="/admin/setup" cta="Criar administrador" />
+        <Credentials title="Criar administrador" intro="Primeira visita. Cria a conta de quem cuida da loja. Depois disso, essa tela fecha e só entra quem tiver essa senha." endpoint="/admin/setup" cta="Criar administrador" code={status.data?.setup === "code"} />
       </>
     );
   if (!me.data?.admin)

@@ -278,3 +278,91 @@ describe("admin guard", () => {
     expect((await call("GET", "/image?pathname=admin.json")).status).toBe(400);
   });
 });
+
+describe("first administrator", () => {
+  const setup = (code?: string, email = "dono@example.com") => call("POST", "/admin/setup", { email, password: "senha-do-dono-1", code });
+  afterEach(() => {
+    delete process.env.VERCEL;
+    delete process.env.ADMIN_SETUP_CODE;
+  });
+
+  it("is refused in production while no code is configured", async () => {
+    process.env.VERCEL = "1";
+    expect((await setup("qualquer")).status).toBe(503);
+    expect(await (await call("GET", "/admin/status")).json()).toEqual({ adminExists: false, setup: "closed" });
+  });
+
+  it("needs the configured code", async () => {
+    process.env.ADMIN_SETUP_CODE = "codigo-de-teste";
+    expect((await setup()).status).toBe(403);
+    expect((await setup("codigo-de-test")).status).toBe(403);
+    expect((await setup("codigo-de-teste")).status).toBe(201);
+  });
+
+  it("is only one, even when two set it up together", async () => {
+    const codes = (await Promise.all(["a@example.com", "b@example.com", "c@example.com"].map((e) => setup(undefined, e)))).map((r) => r.status).sort();
+    expect(codes).toEqual([201, 403, 403]);
+  });
+});
+
+describe("login limit per address", () => {
+  it("counts many e-mails together, and survives a new instance", async () => {
+    const guess = (n: number) => call("POST", "/auth/login", { email: `p${n}@example.com`, password: "errada-123" });
+    const codes: number[] = [];
+    for (let n = 0; n < 21; n++) codes.push((await guess(n)).status);
+    expect(codes.slice(19)).toEqual([401, 429]);
+    vi.resetModules();
+    ({ handle } = await import("./app"));
+    expect((await guess(99)).status).toBe(429);
+  });
+});
+
+describe("bag filled before signing in", () => {
+  it("joins the account, with nothing invented and nothing twice", async () => {
+    const c = await customer();
+    const [a, b] = await free();
+    await call("POST", "/cart", { productId: a.id }, c);
+    expect((await call("POST", "/cart/merge", { productIds: [b.id] })).status).toBe(401);
+    const cart: CartView = await (await call("POST", "/cart/merge", { productIds: [a.id, b.id, "nao-existe"] }, c)).json() as Json;
+    expect(cart.items.map((i) => i.product.id)).toEqual([a.id, b.id]);
+    expect(cart.total).toBe(a.price + b.price);
+  });
+
+  it("does not order a piece somebody took meanwhile", async () => {
+    const [ana, bia] = [await customer("ana@example.com"), await customer("bia@example.com")];
+    const [p] = await free();
+    await order(ana, [p.id]);
+    const cart: CartView = await (await call("POST", "/cart/merge", { productIds: [p.id] }, bia)).json() as Json;
+    expect(cart).toMatchObject({ total: 0, items: [{ available: false }] });
+    expect((await call("POST", "/orders", SHIP, bia)).status).toBe(409);
+  });
+});
+
+describe("deleting the account", () => {
+  const remove = (cookie: string, password = "senha-boa-123") => call("POST", "/account/delete", { password }, cookie);
+
+  it("asks for the password, frees the pieces and leaves nothing behind", async () => {
+    const c = await customer();
+    const before = await free();
+    const o = (await (await order(c, [before[0].id])).json()) as Json;
+    expect((await remove("")).status).toBe(401);
+    expect((await remove(c, "errada-123")).status).toBe(403);
+    expect((await remove(c)).status).toBe(200);
+    expect(await free()).toHaveLength(before.length);
+    expect((await call("GET", "/cart", undefined, c)).status).toBe(401);
+    // the same e-mail starts from zero, and the old cookie does not open it
+    const again = await customer();
+    expect((await call("GET", `/orders/${o.id}`, undefined, again)).status).toBe(404);
+    expect((await call("GET", "/cart", undefined, c)).status).toBe(401);
+  });
+
+  it("waits while a paid piece is still to be sent", async () => {
+    const admin = await owner();
+    const c = await customer();
+    const o = (await (await order(c, [(await free())[0].id])).json()) as Json;
+    await move(o.id, "pago", admin);
+    expect((await remove(c)).status).toBe(409);
+    await move(o.id, "enviado", admin);
+    expect((await remove(c)).status).toBe(200);
+  });
+});

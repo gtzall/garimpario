@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { PAGES } from "@shared/pages";
 import { useCatalog } from "@/lib/api";
 import { useRef } from "react";
 import { useFavorites } from "@/lib/favorites";
@@ -20,7 +21,7 @@ export default function Favorites() {
 
   return (
     <div className="container pt-10 md:pt-14">
-      <Seo title="Favoritas" description="As peças que você marcou no Garimpário." path="/favoritas" noindex />
+      <Seo {...PAGES["/favoritas"]} path="/favoritas" />
       <h1 className="display text-[clamp(3.4rem,14vw,10rem)]">Favoritas</h1>
       {isError ? (
         <div className="panel mt-16 max-w-xl p-8">

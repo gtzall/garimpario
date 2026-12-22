@@ -106,6 +106,12 @@ export function cartTotal(items: { product: Product; available: boolean }[]): nu
   return items.reduce((sum, i) => (i.available ? sum + i.product.price : sum), 0);
 }
 
+/** The bag as it reads right now: pieces the shop deleted drop out, and only what is available counts. */
+export function cartOf(ids: string[], products: Product[]): CartView {
+  const items = ids.flatMap((id) => products.find((p) => p.id === id) ?? []).map((product) => ({ product, available: product.status === "available" }));
+  return { items, total: cartTotal(items) };
+}
+
 export function formatBRL(cents: number): string {
   return (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }

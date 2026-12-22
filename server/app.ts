@@ -1,9 +1,12 @@
+import { readFile } from "node:fs/promises";
+import path from "node:path";
 import { z } from "zod";
 import type { Category, CartView, Me, Order, OrderStatus, Product, Settings } from "../shared/types.js";
-import { HOLD_HOURS, MAX_HELD_PIECES, MAX_OPEN_ORDERS, ORDER_MOVES, cartTotal } from "../shared/types.js";
+import { HOLD_HOURS, MAX_HELD_PIECES, MAX_OPEN_ORDERS, ORDER_MOVES, cartOf, cartTotal } from "../shared/types.js";
 import { generatePixPayload } from "../shared/pix.js";
-import { hashPassword, lookupId, randomId, signSession, verifyPassword, verifySession, type SessionPayload } from "./crypto.js";
-import { del, getJSON, getRaw, getSecret, list, putRaw, putSecret, updateJSON } from "./store.js";
+import { hashPassword, lookupId, randomId, sameSecret, signSession, verifyPassword, verifySession, type SessionPayload } from "./crypto.js";
+import { ConflictError, createSecret, del, getJSON, getRaw, getSecret, list, putRaw, putSecret, updateJSON } from "./store.js";
+import { pagePath, renderPage } from "./pages.js";
 import { SEED_CATEGORIES, dropRealBrands, seedProducts } from "./seed.js";
 
 // ---------- http helpers ----------
@@ -88,8 +91,9 @@ async function requireAdmin(req: Request): Promise<AdminRecord> {
   return admin;
 }
 
-// ---------- login rate limit (in memory, per instance) ----------
+// ---------- rate limits ----------
 
+// per e-mail and address, in memory: a quick answer to somebody guessing one password
 const attempts = new Map<string, { fails: number; until: number }>();
 const MAX_FAILS = 5;
 const LOCK_MS = 15 * 60 * 1000;
@@ -114,15 +118,35 @@ function recordFail(key: string) {
   attempts.set(key, { fails: fresh ? 1 : a.fails + 1, until: Date.now() + LOCK_MS });
 }
 
-const signups = new Map<string, number[]>();
-const MAX_SIGNUPS = 3;
-const SIGNUP_WINDOW = 60 * 60 * 1000;
-
-function checkSignups(ip: string) {
-  const recent = (signups.get(ip) ?? []).filter((t) => t > Date.now() - SIGNUP_WINDOW);
-  if (recent.length >= MAX_SIGNUPS) throw new HttpError(429, "Muitas contas novas por aqui. Tente daqui a uma hora.");
-  signups.set(ip, [...recent, Date.now()]);
+// per address, in the store: all instances count together, and trying many e-mails does not help
+interface Tally {
+  count: number;
+  until: number;
 }
+const LOGINS = { name: "login", max: 20, window: LOCK_MS, message: "Muitas tentativas por aqui. Espere 15 minutos." };
+const SIGNUPS = { name: "signup", max: 3, window: 60 * 60 * 1000, message: "Muitas contas novas por aqui. Tente daqui a uma hora." };
+
+// shortcut: one small record per address stays in the store, sweep limits/ when it grows past some thousands
+const limitKey = (limit: typeof LOGINS, req: Request) => `limits/${limit.name}/${lookupId(clientIp(req))}.json`;
+
+/** Counts before the work is done, so requests sent together cannot slip past. */
+async function take(limit: typeof LOGINS, req: Request) {
+  const allowed = await updateJSON<Tally, boolean>(limitKey(limit, req), () => ({ count: 0, until: 0 }), (t) => {
+    if (t.until <= Date.now()) Object.assign(t, { count: 0, until: Date.now() + limit.window });
+    return ++t.count <= limit.max;
+  }).catch((e) => {
+    if (e instanceof ConflictError) return false; // that many at the same moment is no person
+    throw e;
+  });
+  if (!allowed) throw new HttpError(429, limit.message);
+}
+
+/** A right password does not count. */
+const giveBack = (limit: typeof LOGINS, req: Request) =>
+  updateJSON<Tally, void>(limitKey(limit, req), () => ({ count: 0, until: 0 }), (t) => void (t.count = Math.max(0, t.count - 1))).catch(() => undefined);
+
+/** Checked when the account does not exist, so the answer takes as long as for one that does. */
+const NOBODY = `${"0".repeat(32)}:${"0".repeat(128)}`;
 
 // ---------- data ----------
 
@@ -190,12 +214,7 @@ const getSettings = async () => ({ ...DEFAULT_SETTINGS, ...((await getSecret<Set
 
 async function cartView(userId: string): Promise<CartView> {
   const ids = (await getSecret<string[]>(cartKey(userId))) ?? [];
-  const { products } = await getCatalog();
-  const items = ids
-    .map((id) => products.find((p) => p.id === id))
-    .filter((p): p is StoredProduct => Boolean(p))
-    .map((p) => ({ product: publicProduct(p), available: p.status === "available" }));
-  return { items, total: cartTotal(items) };
+  return cartOf(ids, publicCatalog(await getCatalog()).products);
 }
 
 // ---------- schemas ----------
@@ -303,9 +322,12 @@ route("POST", "/auth/signup", async (req) => {
   const input = await body(req, signup);
   const id = lookupId(input.email);
   if (await getSecret<UserRecord>(userKey(id))) throw new HttpError(409, "Esse e-mail já tem conta. Tente entrar.");
-  checkSignups(clientIp(req));
-  const user: UserRecord = { id, name: input.name, email: input.email, passwordHash: hashPassword(input.password), createdAt: new Date().toISOString() };
-  await putSecret(userKey(id), user);
+  await take(SIGNUPS, req);
+  // sessionsFrom: a cookie from an account that was deleted does not open a new one with the same e-mail
+  const user: UserRecord = { id, name: input.name, email: input.email, passwordHash: await hashPassword(input.password), createdAt: new Date().toISOString(), sessionsFrom: Date.now() };
+  await createSecret(userKey(id), user).catch((e) => {
+    throw e instanceof ConflictError ? new HttpError(409, "Esse e-mail já tem conta. Tente entrar.") : e;
+  });
   return json({ ok: true }, 201, {
     "set-cookie": newSession(id, "customer", user),
   });
@@ -315,13 +337,16 @@ route("POST", "/auth/login", async (req) => {
   const input = await body(req, credentials);
   const rateKey = `c:${clientIp(req)}:${input.email}`;
   checkRate(rateKey);
+  await take(LOGINS, req);
   const id = lookupId(input.email);
   const user = await getSecret<UserRecord>(userKey(id));
-  if (!user || !verifyPassword(input.password, user.passwordHash)) {
+  const right = await verifyPassword(input.password, user?.passwordHash ?? NOBODY);
+  if (!user || !right) {
     recordFail(rateKey);
     throw new HttpError(401, "E-mail ou senha não conferem.");
   }
   attempts.delete(rateKey);
+  await giveBack(LOGINS, req);
   return json({ ok: true }, 200, {
     "set-cookie": newSession(id, "customer", user),
   });
@@ -330,6 +355,35 @@ route("POST", "/auth/login", async (req) => {
 route("POST", "/auth/logout", async (req) => {
   const user = await customerOf(req);
   if (user) await putSecret(userKey(user.id), { ...user, sessionsFrom: Date.now() });
+  return json({ ok: true }, 200, { "set-cookie": sessionCookie(CUSTOMER_COOKIE, "") });
+});
+
+/** Everything about the customer goes. Not while a paid piece is still to be sent: they would lose it. */
+route("POST", "/account/delete", async (req) => {
+  const user = await customerOf(req);
+  if (!user) throw new HttpError(401, "Entre na sua conta primeiro.");
+  const { password: given } = await body(req, z.object({ password: z.string().min(1, "Digite a senha.").max(200) }));
+  const rateKey = `c:${clientIp(req)}:${user.email}`;
+  checkRate(rateKey);
+  await take(LOGINS, req);
+  if (!(await verifyPassword(given, user.passwordHash))) {
+    recordFail(rateKey);
+    throw new HttpError(403, "A senha não confere.");
+  }
+  await giveBack(LOGINS, req);
+  const keys = await list(`orders/${user.id}/`);
+  const orders = await Promise.all(keys.map((k) => getSecret<Order>(k)));
+  if (orders.some((o) => o?.status === "pago")) throw new HttpError(409, "Você tem um pedido pago que ainda não foi enviado. Espere o envio pra apagar a conta.");
+  await changeCatalog((c) => {
+    for (const p of c.products) {
+      if (p.claim?.userId !== user.id) continue;
+      if (p.claim.until) p.status = "available";
+      delete p.claim;
+    }
+  });
+  await Promise.all([...keys, cartKey(user.id)].map(del));
+  // last, so that a failure above can be tried again
+  await del(userKey(user.id));
   return json({ ok: true }, 200, { "set-cookie": sessionCookie(CUSTOMER_COOKIE, "") });
 });
 
@@ -344,6 +398,16 @@ route("POST", "/cart", async (req) => {
   if (product.status !== "available") throw new HttpError(409, product.status === "reserved" ? "Essa peça está reservada em outro pedido. Se o PIX não cair, ela volta." : "Essa peça já foi vendida.");
   const ids = (await getSecret<string[]>(cartKey(s.sub))) ?? [];
   if (!ids.includes(id)) await putSecret(cartKey(s.sub), [...ids, id].slice(-50));
+  return json(await cartView(s.sub));
+});
+
+/** The bag filled before signing in joins the one of the account. Price and availability are read from the catalog, as always. */
+route("POST", "/cart/merge", async (req) => {
+  const s = await requireCustomer(req);
+  const { productIds } = await body(req, z.object({ productIds: z.array(productId).max(50) }));
+  const known = new Set((await getCatalog()).products.map((p) => p.id));
+  const ids = (await getSecret<string[]>(cartKey(s.sub))) ?? [];
+  await putSecret(cartKey(s.sub), [...new Set([...ids, ...productIds.filter((id) => known.has(id))])].slice(-50));
   return json(await cartView(s.sub));
 });
 
@@ -455,14 +519,27 @@ route("POST", "/orders/:id/cancel", async (req, [id]) => {
 
 // ---------- admin ----------
 
-route("GET", "/admin/status", async () => json({ adminExists: Boolean(await getRaw("admin.json")) }));
+const setupCode = () => process.env.ADMIN_SETUP_CODE?.trim() ?? "";
+/** With a real store behind it, nobody becomes the administrator without the code. */
+const needsCode = () => Boolean(setupCode() || process.env.VERCEL || process.env.BLOB_READ_WRITE_TOKEN);
+
+route("GET", "/admin/status", async () => json({ adminExists: Boolean(await getRaw("admin.json")), setup: !needsCode() ? "free" : setupCode() ? "code" : "closed" }));
 
 route("POST", "/admin/setup", async (req) => {
-  const input = await body(req, z.object({ email, password: adminPassword }));
+  const input = await body(req, z.object({ email, password: adminPassword, code: z.string().max(200).default("") }));
   // Setup closes for good once an admin exists.
   if (await getRaw("admin.json")) throw new HttpError(403, "O administrador já foi criado.");
-  const record: AdminRecord = { email: input.email, passwordHash: hashPassword(input.password), createdAt: new Date().toISOString() };
-  await putSecret("admin.json", record);
+  if (needsCode()) {
+    if (!setupCode()) throw new HttpError(503, "A criação do administrador está fechada: falta configurar ADMIN_SETUP_CODE no servidor.");
+    await take(LOGINS, req);
+    if (!sameSecret(input.code.trim(), setupCode())) throw new HttpError(403, "O código de criação não confere.");
+    await giveBack(LOGINS, req);
+  }
+  const record: AdminRecord = { email: input.email, passwordHash: await hashPassword(input.password), createdAt: new Date().toISOString() };
+  // two setups at the same moment: the store lets only one of them write
+  await createSecret("admin.json", record).catch((e) => {
+    throw e instanceof ConflictError ? new HttpError(403, "O administrador já foi criado.") : e;
+  });
   return json({ ok: true }, 201, {
     "set-cookie": newSession(lookupId(input.email), "admin", record),
   });
@@ -472,12 +549,15 @@ route("POST", "/admin/login", async (req) => {
   const input = await body(req, credentials);
   const rateKey = `a:${clientIp(req)}`;
   checkRate(rateKey);
+  await take(LOGINS, req);
   const admin = await getSecret<AdminRecord>("admin.json");
-  if (!admin || admin.email !== input.email || !verifyPassword(input.password, admin.passwordHash)) {
+  const right = await verifyPassword(input.password, admin?.passwordHash ?? NOBODY);
+  if (!admin || admin.email !== input.email || !right) {
     recordFail(rateKey);
     throw new HttpError(401, "E-mail ou senha não conferem.");
   }
   attempts.delete(rateKey);
+  await giveBack(LOGINS, req);
   return json({ ok: true }, 200, {
     "set-cookie": newSession(lookupId(admin.email), "admin", admin),
   });
@@ -599,8 +679,23 @@ route("POST", "/admin/upload", async (req) => {
 
 // ---------- entry ----------
 
+let built: Promise<string> | null = null;
+/** dist/index.html, which vercel.json ships with the function. */
+const builtDocument = () => (built ??= readFile(path.resolve("dist/index.html"), "utf8"));
+
+/** One page of the site: the built document with the title, tags and status of that address. */
+export async function page(address: string, template: string): Promise<Response> {
+  const { status, html, seconds } = await renderPage(address, template, async () => (await getCatalog()).products);
+  return new Response(html, { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": seconds ? `public, max-age=0, s-maxage=${seconds}` : "no-store" } });
+}
+
 export async function handle(req: Request): Promise<Response> {
   const url = new URL(req.url);
+  const address = pagePath(url);
+  if (address !== null) {
+    if (req.method !== "GET" && req.method !== "HEAD") return json({ error: "Método não permitido." }, 405);
+    return page(address, await builtDocument());
+  }
   // Vercel rewrites /api/<path> to /api?route=<path>; local dev calls the path directly.
   const path = "/" + (url.searchParams.get("route") ?? url.pathname.replace(/^\/api\/?/, "")).replace(/^\/+|\/+$/g, "");
   try {

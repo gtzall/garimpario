@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { formatBRL, type Category, type Product } from "@shared/types";
+import { PAGES } from "@shared/pages";
 import { useCatalog } from "@/lib/api";
 import { cutFor } from "@/lib/cutouts";
 import { marksFor } from "@/lib/marks";
@@ -354,7 +355,7 @@ export default function Home() {
 
   return (
     <>
-      <Seo title="Brechó online, uma peça de cada" description="Brechó online com roupa, acessório, livro e coisa de casa. Uma peça de cada, com defeito anotado e pagamento por PIX." path="/" />
+      <Seo {...PAGES["/"]} path="/" />
       <Wardrobe products={products} loading={isLoading} />
       {isError ? (
         <div className="container mt-16">

@@ -97,6 +97,22 @@ export async function putSecret(key: string, value: unknown): Promise<void> {
   await putRaw(key, encrypt(value), "application/json");
 }
 
+/** Writes a record that may be written only once: when two callers race, one of them gets the ConflictError. */
+export async function createSecret(key: string, value: unknown): Promise<void> {
+  const text = encrypt(value);
+  try {
+    if (blobMode()) await blobPut(key, text, { access: "private", addRandomSuffix: false, allowOverwrite: false, contentType: "application/json" });
+    else {
+      const file = localPath(key);
+      await mkdir(path.dirname(file), { recursive: true });
+      await writeFile(file, text, { flag: "wx" });
+    }
+  } catch (e) {
+    // the library has no error class of its own for "already there"
+    throw (await getRaw(key)) ? new ConflictError() : e;
+  }
+}
+
 export async function list(prefix: string): Promise<string[]> {
   if (blobMode()) {
     const out: string[] = [];

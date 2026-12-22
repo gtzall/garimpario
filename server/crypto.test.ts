@@ -24,12 +24,12 @@ describe("store crypto", async () => {
     expect(() => c.decrypt(JSON.stringify(box))).toThrow();
   });
 
-  it("hashes passwords with a salt and verifies them", () => {
-    const a = c.hashPassword("segredo-forte");
-    const b = c.hashPassword("segredo-forte");
+  it("hashes passwords with a salt and verifies them", async () => {
+    const a = await c.hashPassword("segredo-forte");
+    const b = await c.hashPassword("segredo-forte");
     expect(a).not.toEqual(b);
-    expect(c.verifyPassword("segredo-forte", a)).toBe(true);
-    expect(c.verifyPassword("outra-senha", a)).toBe(false);
+    expect(await c.verifyPassword("segredo-forte", a)).toBe(true);
+    expect(await c.verifyPassword("outra-senha", a)).toBe(false);
   });
 
   it("signs sessions and refuses forged or expired ones", () => {
