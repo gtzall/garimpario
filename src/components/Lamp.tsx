@@ -3,6 +3,7 @@ import { calm, clamp, rest, spring, still, wake, type Spring } from "@/lib/clock
 import { NODES, newCord, newSwitch, stepCord, stretch } from "@/lib/cord";
 import { isLit, setLights, useLights } from "@/lib/lights";
 import { afterOpening } from "@/lib/moments";
+import { keep } from "@/lib/stickers";
 import { tellFilo } from "@/lib/filoStore";
 import { can3D, give3DUp } from "@/lib/webgl";
 import type { mountLamp } from "@/three/lamp";
@@ -18,6 +19,7 @@ const TUG = 0.22;
 function flip() {
   const on = !isLit();
   setLights(on);
+  if (!on) keep("luz");
   tellFilo({ type: on ? "lamp" : "spook" });
 }
 

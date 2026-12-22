@@ -428,6 +428,28 @@
 .stamp-block { position: absolute; inset: 2% 3%; opacity: 0; border-radius: 50%; background: radial-gradient(ellipse at 38% 24%, #c98a55, #8a5028 46%, #56290f 82%, #3a1a09); box-shadow: 0 26px 26px -8px rgb(var(--night) / 0.5), inset 0 -8px 12px rgb(0 0 0 / 0.4); }
 .stamp-block i { position: absolute; inset: 24% 33%; border-radius: 50%; background: radial-gradient(circle at 36% 26%, #f0b987, #a5642f 48%, #5f3012); box-shadow: 0 12px 14px rgb(0 0 0 / 0.5); }
 
+/* ---------- the sticker notebook of the account ---------- */
+
+.notebook {
+  --ground: var(--paper);
+  --ink: var(--night);
+  position: relative;
+  padding: 2rem 1.25rem 1.6rem 2.6rem;
+  color: rgb(var(--ink));
+  background: linear-gradient(90deg, transparent 1.55rem, rgb(179 38 26 / 0.5) 1.55rem calc(1.55rem + 2px), transparent calc(1.55rem + 2px)), repeating-linear-gradient(transparent 0 31px, rgb(31 127 134 / 0.2) 31px 32px), rgb(var(--paper));
+  box-shadow: 0 18px 22px -14px rgb(var(--night) / 0.55);
+}
+@media (min-width: 768px) { .notebook { padding: 2.6rem 3rem 2rem 5rem; background-position-x: 2rem, 0, 0; } }
+.sticker-spot { display: block; width: 100%; border-radius: 8px; transition: transform 150ms ease-out; }
+.sticker-spot svg { filter: drop-shadow(0 2px 1.5px rgb(38 10 28 / 0.35)); }
+.sticker-spot:active { transform: scale(0.96); }
+.sticker-spot[aria-pressed="true"] { outline: 3px solid rgb(var(--ink)); outline-offset: 5px; }
+@media (hover: hover) { .sticker-spot:hover { transform: translateY(-3px); } }
+/* pressed on once, with the give of paper: rare, so it may overshoot */
+.is-fresh { opacity: 0; }
+[data-seen] .is-fresh { animation: glue 460ms calc(200ms + var(--late)) cubic-bezier(0.3, 1.5, 0.5, 1) both; }
+@keyframes glue { from { opacity: 0; transform: translateY(-26px) scale(1.35) rotate(9deg); } 35% { opacity: 1; } to { opacity: 1; transform: none; } }
+
 /* ---------- Filó: components/Filo.tsx moves her, only her label is styled here ---------- */
 
 .speech { visibility: hidden; transform: scale(0.5, 0.2) rotate(-4deg); transition: transform 380ms cubic-bezier(0.3, 1.5, 0.5, 1), visibility 0s; }

@@ -223,7 +223,10 @@ export default function OrderPage() {
             <div className="panel p-6 md:p-8">
               <p className="text-[17px]">{order.data.status === "pago" ? "A loja achou o seu PIX no extrato. Agora embrulha e combina o frete com você pelo telefone do pedido." : "As peças já saíram da loja. Se alguma coisa não servir, dá pra desistir até 7 dias depois de receber."}</p>
               {order.data.tracking && <p className="mt-4 border-y-2 border-dashed border-ink/30 py-3 text-[17px]">Código de rastreio: <strong className="font-type text-[19px]">{order.data.tracking}</strong></p>}
-              <Link to="/arara" className="btn-ink mt-5">Voltar pra arara</Link>
+              <div className="mt-5 flex flex-wrap items-center gap-x-6 gap-y-2">
+                <Link to="/arara" className="btn-ink">Voltar pra arara</Link>
+                <Link to="/minha-conta#figurinhas" className="btn-quiet">Ver no caderno de figurinhas</Link>
+              </div>
             </div>
           )}
           {order.data.status === "cancelado" && (
