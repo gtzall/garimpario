@@ -1,7 +1,8 @@
 import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
-import { api, useMe } from "@/lib/api";
+import { PAGES } from "@shared/pages";
+import { api, guestBag, mergeBag, useMe } from "@/lib/api";
 import { Seo } from "@/components/Seo";
 import { safeReturn } from "@/lib/parse";
 import { LINES } from "@/lib/filo";
@@ -16,6 +17,7 @@ export default function AuthPage() {
   const qc = useQueryClient();
   const me = useMe();
   useFiloLine(LINES.login);
+  const waiting = guestBag.use().length;
   const back = safeReturn(params.get("volta"));
 
   if (me.data?.user) return <Navigate to={back} replace />;
@@ -29,6 +31,8 @@ export default function AuthPage() {
       const payload = { email: String(form.get("email")), password: String(form.get("password")) };
       if (mode === "criar") await api("/auth/signup", { method: "POST", json: { ...payload, name: String(form.get("name")) } });
       else await api("/auth/login", { method: "POST", json: payload });
+      // before the next page is drawn, so the bag is already full there; if it fails, Layout tries again
+      await mergeBag(qc).catch(() => undefined);
       await qc.invalidateQueries();
       navigate(back, { replace: true });
     } catch (err) {
@@ -40,7 +44,7 @@ export default function AuthPage() {
 
   return (
     <div className="container pb-4 pt-8 md:pt-12">
-      <Seo title={mode === "criar" ? "Criar conta" : "Entrar"} description="Entre ou crie sua conta no Garimpário pra usar a sacola e acompanhar pedidos." path="/entrar" noindex />
+      <Seo {...PAGES["/entrar"]} title={mode === "criar" ? "Criar conta" : "Entrar"} path="/entrar" />
       <h1 data-behind className="display whitespace-nowrap text-[clamp(3.1rem,15.4vw,15.5rem)] leading-[0.86]">{mode === "criar" ? "Conta nova." : "Oi de novo."}</h1>
       <div className="mt-20 md:relative md:z-10 md:mt-[4.75rem] md:ml-[38%] md:max-w-[34rem]">
       <div data-perch="0.88" className="panel p-6 shadow-[0_24px_30px_-18px_rgb(var(--night)/.6)] md:p-10">
@@ -60,6 +64,7 @@ export default function AuthPage() {
             </button>
           ))}
         </div>
+        {waiting > 0 && <p className="-mt-3 mb-6 text-[17px]">{waiting === 1 ? "A peça da sua sacola entra" : `As ${waiting} peças da sua sacola entram`} na conta com você.</p>}
         <form onSubmit={submit} className="space-y-5" noValidate={false}>
           {mode === "criar" && (
             <label className="block">

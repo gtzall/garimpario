@@ -1,8 +1,9 @@
 import { type FormEvent, useEffect, useRef, useState } from "react";
-import { Link, Navigate, useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { formatBRL, type Order } from "@shared/types";
+import { PAGES } from "@shared/pages";
 import { api, useCart, useCartMutations, useMe } from "@/lib/api";
 import { Seo } from "@/components/Seo";
 import { IconTrash } from "@/components/Icons";
@@ -16,7 +17,7 @@ import { tellFilo, useFiloLine } from "@/lib/filoStore";
 
 export default function CartPage() {
   const me = useMe();
-  const cart = useCart(Boolean(me.data?.user));
+  const cart = useCart();
   const { remove } = useCartMutations();
   const navigate = useNavigate();
   const qc = useQueryClient();
@@ -41,8 +42,6 @@ export default function CartPage() {
   useEffect(measure, [open]);
 
   if (me.isLoading) return <div className="container min-h-dvh pt-16"><div className="skeleton h-16 w-2/3" /></div>;
-  if (!me.data?.user) return <Navigate to="/entrar?volta=/sacola" replace />;
-
   const items = cart.data?.items ?? [];
   const unavailable = items.filter((i) => !i.available);
 
@@ -83,7 +82,7 @@ export default function CartPage() {
 
   return (
     <div className="container pt-8 md:pt-12">
-      <Seo title="Sacola" description="Sua sacola no Garimpário." path="/sacola" noindex />
+      <Seo {...PAGES["/sacola"]} path="/sacola" />
       <h1 className="display text-[clamp(3.2rem,13vw,9rem)]">Sacola</h1>
 
       {cart.isLoading ? (
@@ -143,6 +142,13 @@ export default function CartPage() {
               </p>
               {unavailable.length > 0 && <p className="mt-3 text-[15px] text-alert">O total já não conta as peças que saíram.</p>}
               <p className="mt-3 text-[15px] text-ink/80">Frete combinado por mensagem depois do pagamento.</p>
+              {!me.data?.user ? (
+                <div className="mt-6">
+                  <p className="text-[17px]">Pra fechar o pedido, a loja precisa saber quem é você. A sacola vai junto.</p>
+                  <Link to="/entrar?modo=criar&volta=/sacola" className="btn-ink mt-5 w-full">Criar conta e fechar</Link>
+                  <Link to="/entrar?volta=/sacola" className="btn-line mt-3 w-full">Já tenho conta</Link>
+                </div>
+              ) : (
               <form ref={form} onSubmit={checkout} onInput={measure} className="mt-6 space-y-4">
                 <label className="block">
                   <span className="label">Quem recebe</span>
@@ -161,6 +167,7 @@ export default function CartPage() {
                   {busy ? "Fechando…" : "Fechar e pagar com PIX"}
                 </button>
               </form>
+              )}
             </div>
           </section>
         </div>

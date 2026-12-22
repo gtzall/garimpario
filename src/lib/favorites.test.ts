@@ -1,5 +1,8 @@
 import { expect, it } from "vitest";
-import { parseFavorites, toggleFavorite } from "./favorites";
+import { toggleFavorite } from "./favorites";
+import { parseIds } from "./savedList";
+
+const parseFavorites = (raw: string | null) => parseIds(raw, 200);
 
 it("ignores broken or foreign data", () => {
   expect(parseFavorites("{oops")).toEqual([]);

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
-import { useCart, useCatalog, useMe } from "@/lib/api";
+import { useCart, useCatalog, useMergedBag } from "@/lib/api";
 import { useFavorites } from "@/lib/favorites";
 import { weighBag, whenLanded } from "@/lib/fold";
 import { useLights, useRegionLights } from "@/lib/lights";
@@ -54,8 +54,7 @@ function RollingCount({ n }: { n: number }) {
 }
 
 function BagLink() {
-  const me = useMe();
-  const cart = useCart(Boolean(me.data?.user));
+  const cart = useCart();
   const n = cart.data?.items.length ?? 0;
   return (
     <Link id="sacola" to="/sacola" className={iconLink} aria-label={n ? `Sacola, ${n} ${n === 1 ? "peça" : "peças"}` : "Sacola"}>
@@ -234,6 +233,7 @@ function Footer() {
 
 export default function Layout({ children }: { children: ReactNode }) {
   useRegionLights();
+  useMergedBag();
   const { pathname } = useLocation();
   return (
     <div className="relative flex min-h-dvh flex-col overflow-x-clip">

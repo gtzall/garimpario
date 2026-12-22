@@ -2,7 +2,8 @@ import { useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { CONDITION_LABEL, formatBRL, type Product } from "@shared/types";
-import { useCart, useCartMutations, useCatalog, useMe } from "@/lib/api";
+import { ORIGIN, pieceSeo } from "@shared/pages";
+import { useCart, useCartMutations, useCatalog } from "@/lib/api";
 import { cutFor } from "@/lib/cutouts";
 import { dropInBag } from "@/lib/fold";
 import { marksFor } from "@/lib/marks";
@@ -50,8 +51,7 @@ export default function ProductPage() {
 function Details({ product }: { product: Product }) {
   const navigate = useNavigate();
   const { data } = useCatalog();
-  const me = useMe();
-  const cart = useCart(Boolean(me.data?.user));
+  const cart = useCart();
   const { add } = useCartMutations();
   const cut = cutFor(product.images);
   // the cutout is the same art as the first picture, only larger and loose on the page
@@ -70,7 +70,6 @@ function Details({ product }: { product: Product }) {
   const flaws = marksFor(product).map((m) => m.text);
 
   const onAdd = () => {
-    if (!me.data?.user) return navigate(`/entrar?volta=${encodeURIComponent(`/peca/${product.id}`)}`);
     add.mutate(product.id, {
       onSuccess: () => {
         const art = stage.current?.querySelector("svg[viewBox],img");
@@ -103,8 +102,7 @@ function Details({ product }: { product: Product }) {
   return (
     <article className="pb-20 md:pb-0">
       <Seo
-        title={product.title}
-        description={`${product.title}. ${CONDITION_LABEL[product.condition]}${product.size && product.size !== "Único" ? `, tamanho ${product.size}` : ""}. ${formatBRL(product.price)} no Garimpário.`}
+        {...pieceSeo(product)}
         path={`/peca/${product.id}`}
         jsonLd={{
           "@context": "https://schema.org",
@@ -112,7 +110,7 @@ function Details({ product }: { product: Product }) {
           name: product.title,
           description: product.description,
           brand: product.brand ? { "@type": "Brand", name: product.brand } : undefined,
-          image: product.images.filter((u) => u.startsWith("/")).map((u) => `https://brecho-brown.vercel.app${u}`),
+          image: product.images.filter((u) => u.startsWith("/")).map((u) => ORIGIN + u),
           itemCondition: product.condition === "nova" ? "https://schema.org/NewCondition" : "https://schema.org/UsedCondition",
           offers: {
             "@type": "Offer",
