@@ -1,8 +1,8 @@
 import type { Category, Product } from "../shared/types.js";
 
 // Test data: every seeded product carries test: true and the UI says so.
-// Each first picture is demo art made for this project: the object cut out of one still life (public/seed/mesa.jpg),
-// or a garment drawn with the cloth photographed there. The still life is the second picture. See README, "Imagens".
+// The pictures are demo art made for this project. An object is cut out of one still life (public/seed/mesa.jpg),
+// which is its second picture. A garment is a drawing (npm run draw:pecas): front, back, and a close-up of what its description says.
 
 export const SEED_CATEGORIES: Category[] = [
   { id: "roupas", name: "Roupas" },
@@ -30,12 +30,24 @@ const rows: SeedRow[] = [
   { photo: "tigela-creme-funda", title: "Tigela rasa de cerâmica", description: "Esmalte creme com pintinhas, boca larga. Uma lasquinha na borda, de lado, quase não aparece.", price: 3400, originalPrice: null, condition: "marcas", size: "Único", brand: "Sem marca", categoryId: "decoracao", vibe: "rua", featured: false },
 ];
 
+const STILL_LIFE = "/seed/mesa.jpg";
+const picturesOf = (photo: string, categoryId: string) =>
+  categoryId === "roupas" ? ["", "-costas", "-detalhe"].map((side) => `/seed/${photo}${side}.jpg`) : [`/seed/${photo}.jpg`, STILL_LIFE];
+const GARMENTS = new Map(rows.filter((r) => r.categoryId === "roupas").map((r) => [`/seed/${r.photo}.jpg`, picturesOf(r.photo, r.categoryId)]));
+
 // The first version of this seed put real brands on invented pieces, and stores created back then still hold them.
 const FIRST_SEED_BRANDS = new Set(["Hering", "Lacoste (sem jacaré)", "Farm", "Levi's", "Orient", "Cerâmica de Cunha"]);
 
-/** A test piece is fictional, so it never carries the brand of somebody else. Only the exact old values are touched. */
+/**
+ * Brings test pieces of older stores up to date; only the exact old values are touched. A test piece is
+ * fictional, so it never carries the brand of somebody else, and a garment has its back and close-up instead of the still life.
+ */
 export function dropRealBrands(products: Product[]): void {
-  for (const p of products) if (p.test && FIRST_SEED_BRANDS.has(p.brand)) p.brand = "Sem etiqueta";
+  for (const p of products) {
+    if (!p.test) continue;
+    if (FIRST_SEED_BRANDS.has(p.brand)) p.brand = "Sem etiqueta";
+    if (p.images.length === 2 && p.images[1] === STILL_LIFE) p.images = [...(GARMENTS.get(p.images[0]) ?? p.images)];
+  }
 }
 
 export function seedProducts(now = new Date()): Product[] {
@@ -45,7 +57,7 @@ export function seedProducts(now = new Date()): Product[] {
       return {
         ...rest,
         id: `teste-${String(i + 1).padStart(2, "0")}`,
-        images: [`/seed/${photo}.jpg`, "/seed/mesa.jpg"],
+        images: picturesOf(photo, r.categoryId),
         status: "available",
         createdAt: new Date(now.getTime() - i * 3600_000).toISOString(),
         test: true,

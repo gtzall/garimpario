@@ -204,7 +204,7 @@ function Details({ product }: { product: Product }) {
             </ul>
           )}
           <Flaws product={product} onLook={showFlaw} className="mt-6 md:hidden" />
-          {cut?.kind === "cloth" && <p className="mt-3 max-w-md text-[15px] md:pl-[3vw]">Recorte montado com o tecido fotografado. Na foto da mesa dá pra ver o pano de perto.</p>}
+          {cut?.kind === "cloth" && <p className="mt-3 max-w-md text-[15px] md:pl-[3vw]">Peça de demonstração, desenhada: não é foto. As outras imagens mostram as costas e um detalhe de perto.</p>}
         </div>
 
         <div className="relative mt-16 md:col-span-5 md:mt-[min(7vw,11dvh)]">

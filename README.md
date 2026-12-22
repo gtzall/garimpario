@@ -40,7 +40,8 @@ Sacola não reserva. Fechar o pedido guarda as peças por 2 horas; sem PIX confi
 ## Imagens e fontes
 
 - `public/seed/mesa.jpg` é a única foto do projeto. Já estava no repositório (commit f1d6614), parece gerada por IA e não tem origem nem licença registradas. Troque antes de qualquer uso comercial.
-- As outras imagens em `public/seed/` são recortes e montagens feitos a partir dessa foto, com as silhuetas de `src/lib/cutouts.ts` e `src/lib/garments.ts`. Os `pano-*.webp` são amostras crescidas a partir dos trechos limpos de cada tecido da foto. Não são fotos de peças reais.
+- Bolsa, óculos, relógio, livros e louças são recortes dessa foto, com os contornos de `src/lib/cutouts.ts`.
+- As seis roupas são desenhos, não fotos: frente, costas e um detalhe de cada, feitos por `scripts/pecas/` com as silhuetas de `src/lib/garments.ts`. `npm run draw:pecas` desenha todas de novo; `npm run draw:pecas -- calca-jeans` só uma.
 - A Filó (`src/filo/`, desenhada à mão em curvas SVG), os ícones, o favicon e a imagem de compartilhamento foram desenhados para o projeto.
 - Caprasimo, Literata e Courier Prime vêm do pacote `@fontsource` (licença SIL Open Font) e são servidas pelo próprio site.
 

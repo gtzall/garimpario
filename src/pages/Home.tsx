@@ -318,7 +318,7 @@ function CareLabel({ garment }: { garment?: Product }) {
       <div className="md:flex md:min-h-[inherit] md:items-center">
         {garment && (
           <Link to={`/peca/${garment.id}`} onClick={open} aria-label={label(garment)} className="group -ml-[16vw] block w-[120vw] md:absolute md:left-[-9vw] md:top-0 md:ml-0 md:w-[68vw]">
-            <span data-art className="sticker block aspect-[264/348] transition-transform duration-500 ease-out group-hover:rotate-1"><Piece images={garment.images} /></span>
+            <span data-art className="sticker block aspect-[264/348] transition-transform duration-500 ease-out group-hover:rotate-1"><Piece images={garment.images} large /></span>
           </Link>
         )}
         <div className={`relative z-10 mx-auto w-[min(88vw,25rem)] pb-14 ${garment ? "-mt-[46vw] md:ml-[min(55vw,97vw-25rem)] md:mt-0 md:pt-14" : ""}`}>

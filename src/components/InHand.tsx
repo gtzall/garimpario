@@ -125,7 +125,7 @@ export function InHand({ product, faded, look }: { product: Product; faded: bool
       style={{ aspectRatio: `${shape[2]} / ${shape[3]}`, ...(wide ? { width: "100%" } : { height: "100%" }) }}
     >
       <div className={`h-full w-full ${live ? "opacity-0" : "sticker"} ${faded ? "grayscale" : ""}`}>
-        <Piece images={product.images} title={product.title} eager />
+        <Piece images={product.images} title={product.title} eager large />
       </div>
       {marks.length > 0 && (
         <>
