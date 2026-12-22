@@ -70,12 +70,21 @@ export function OpeningDoors({ tops = [] }: { tops?: TopName[] }) {
   }, [there]);
   useEffect(() => {
     if (!there) return;
-    let t = -OPENING.wait;
+    let t = 0;
     let pace = 1;
-    let last = performance.now();
+    let last = 0;
+    let held = 0;
+    let smooth = 0;
     const step = (_: number, now: number) => {
+      // a cold browser prepares its brushes on the first paint: that happens behind shut doors, never in the middle of the swing
+      if (pace === 1 && last && held < OPENING.ready && (held < OPENING.wait || smooth < 8)) {
+        held += now - last;
+        smooth = now - last < 40 ? smooth + 1 : 0;
+        last = now;
+        return true;
+      }
       // real time, not the capped step of the clock: a slow device sees fewer frames, never a longer wait
-      t += Math.max(0, now - last) * pace;
+      t += last && Math.max(0, now - last) * pace;
       last = now;
       turn(left.current, "left", swingOpen(t));
       turn(right.current, "right", swingOpen(t - OPENING.lag));

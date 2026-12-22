@@ -257,7 +257,7 @@
 /* components/Doors.tsx turns the leaves; --shade is how far a face turns from the light */
 .doors { position: absolute; inset: 0; pointer-events: none; perspective: 1500px; overflow: hidden; }
 /* the back of the wardrobe: she stands in front of it, never in front of a piece of the shop */
-.doors-back { position: absolute; inset: 0; transform: translateY(calc(var(--drop, 0) * 101%)); background: repeating-linear-gradient(90deg, rgb(0 0 0 / 0.28) 0 2px, transparent 2px 92px), radial-gradient(ellipse 60% 75% at 50% 62%, #8a3d5f, #4a1733 62%, #2a0a1d); }
+.doors-back { position: absolute; inset: 0; will-change: transform; transform: translateY(calc(var(--drop, 0) * 101%)); background: repeating-linear-gradient(90deg, rgb(0 0 0 / 0.28) 0 2px, transparent 2px 92px), radial-gradient(ellipse 60% 75% at 50% 62%, #8a3d5f, #4a1733 62%, #2a0a1d); }
 .doors-light {
   position: absolute;
   inset: 0;

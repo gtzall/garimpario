@@ -111,11 +111,12 @@ function Wardrobe({ products, loading }: { products: Product[]; loading: boolean
   const pieces = JSON.stringify(clothes.map((p) => p.images));
   useEffect(() => {
     const images = JSON.parse(pieces) as string[][];
-    if (!images.length || !can3D()) return;
+    if (!images.length) return;
     let on = true;
     let undo = () => {};
     let off = () => {};
     const wait = afterOpening(() => (off = afterPaint(async () => {
+      if (!(await can3D()) || !on) return;
       const { mountRail } = await import("@/three/rail");
       if (!on || !host.current || !bar.current || !rail.current) return;
       const stop = await mountRail({

@@ -2,6 +2,7 @@ import { useEffect, useRef } from "react";
 import { calm, clamp, rest, spring, still, wake, type Spring } from "@/lib/clock";
 import { NODES, newCord, newSwitch, stepCord, stretch } from "@/lib/cord";
 import { isLit, setLights, useLights } from "@/lib/lights";
+import { afterOpening } from "@/lib/moments";
 import { tellFilo } from "@/lib/filoStore";
 import { can3D, give3DUp } from "@/lib/webgl";
 import type { mountLamp } from "@/three/lamp";
@@ -51,6 +52,7 @@ export function Lamp() {
     let unit = 1;
     let model: ReturnType<typeof mountLamp> | null = null;
     let gone = false;
+    let off = () => {};
     const beam = floor.querySelector<HTMLElement>(".beam");
     const things = floor.querySelector<SVGElement>(".by-lamp");
     let shown = "";
@@ -162,9 +164,10 @@ export function Lamp() {
     const io = new IntersectionObserver(([e]) => {
       if (!e.isIntersecting) return;
       io.disconnect();
-      if (!can3D()) return;
-      import("@/three/lamp")
-        .then((m) => {
+      off = afterOpening(async () => {
+        if (!(await can3D()) || gone) return;
+        try {
+          const m = await import("@/three/lamp");
           if (gone) return;
           model = m.mountLamp(el, WIDE, HIGH, () => {
             give3DUp();
@@ -175,13 +178,16 @@ export function Lamp() {
           });
           el.dataset.model = "true";
           fit();
-        })
-        .catch(() => undefined); // the drawing is still there
+        } catch {
+          // the drawing is still there
+        }
+      });
     }, { rootMargin: "400px" });
     io.observe(el);
 
     return () => {
       gone = true;
+      off();
       io.disconnect();
       ro.disconnect();
       rest(step);

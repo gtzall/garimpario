@@ -2,8 +2,8 @@
 // lands and holds, and what may come next. One object per moment, so a correction
 // touches one place. Only one thing owns the screen at a time.
 
-/** First visit: the doors. Filó has the stage until `filo`, and leaves in the last `drop` ms of it, before the doors stop. */
-export const OPENING = { wait: 160, swing: 1120, lag: 70, bounce: 220, hurry: 7, filo: 1340, drop: 300 };
+/** First visit: the doors. They stay shut for `wait` ms, and then until the browser draws without a stumble, at most `ready` ms in all. Filó has the stage until `filo`, and leaves in the last `drop` ms of it, before the doors stop. */
+export const OPENING = { wait: 300, ready: 1400, swing: 1120, lag: 70, bounce: 220, hurry: 7, filo: 1340, drop: 300 };
 
 /** A piece goes into the bag: it folds (gathers), flies over, lands, and only then the count rolls. */
 export const BAG = { fold: 200, flight: 520 };

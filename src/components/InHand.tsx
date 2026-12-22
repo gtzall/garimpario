@@ -54,7 +54,7 @@ export function InHand({ product, faded }: { product: Product; faded: boolean })
 
   useEffect(() => {
     const [images, marks, size] = JSON.parse(key) as [string[], Mark[], string];
-    if (!images.length || !can3D()) return;
+    if (!images.length) return;
     let on = true;
     const drop = () => {
       hand.current?.dispose();
@@ -62,6 +62,7 @@ export function InHand({ product, faded }: { product: Product; faded: boolean })
       setLive(false);
     };
     const off = afterPaint(async () => {
+      if (!(await can3D()) || !on) return;
       const [{ mountHand }, { RELIEF }] = await Promise.all([import("@/three/hand"), import("@/three/relief")]);
       if (!on || !box.current) return;
       const name = images[0].match(/^\/seed\/([a-z-]+)\.jpg$/)?.[1] ?? "";
