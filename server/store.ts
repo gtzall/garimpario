@@ -1,5 +1,5 @@
 import { BlobPreconditionFailedError, del as blobDel, get as blobGet, list as blobList, put as blobPut } from "@vercel/blob";
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rm, writeFile, rename } from "node:fs/promises";
 import path from "node:path";
 import { decrypt, encrypt } from "./crypto.js";
 
@@ -27,8 +27,20 @@ export async function putRaw(key: string, body: Buffer | string, contentType: st
   }
   const file = localPath(key);
   await mkdir(path.dirname(file), { recursive: true });
-  await writeFile(file, body);
+  // written aside and moved into place: whoever reads at the same moment gets the old record or the new one, never half
+  const aside = `${file}.${process.pid}-${++writes}.tmp`;
+  await writeFile(aside, body);
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await rename(aside, file);
+    } catch (e) {
+      // Windows refuses while somebody has the old file open
+      if (attempt >= 20) throw e;
+      await new Promise((r) => setTimeout(r, 5 * (attempt + 1)));
+    }
+  }
 }
+let writes = 0;
 
 export async function getRaw(key: string): Promise<{ body: Buffer; contentType: string; etag?: string } | null> {
   if (blobMode()) {
@@ -129,7 +141,7 @@ export async function list(prefix: string): Promise<string[]> {
   try {
     const entries = await readdir(dir, { recursive: true, withFileTypes: true });
     return entries
-      .filter((e) => e.isFile())
+      .filter((e) => e.isFile() && !e.name.endsWith(".tmp"))
       .map((e) => path.relative(dataDir(), path.join(e.parentPath ?? (e as unknown as { path: string }).path, e.name)).split(path.sep).join("/"))
       .filter((k) => k.startsWith(prefix));
   } catch {
