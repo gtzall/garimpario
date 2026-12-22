@@ -143,7 +143,7 @@ export default function Catalog() {
       />
       <div className="container flex flex-wrap items-end gap-x-5 pt-7 md:gap-x-8 md:pt-12">
         <h1 className="display pb-5 text-[clamp(3.4rem,16vw,11rem)] leading-[0.8]">{name ?? "Arara"}</h1>
-        <p className="pb-5 pr-16 text-[18px] font-semibold md:pb-6 md:pr-40 md:text-[21px]" aria-live="polite">{isLoading ? "Contando…" : isError ? "" : pieces(list.length)}</p>
+        <p className="pb-5 pr-16 text-[18px] font-semibold md:pb-6 md:pr-40 md:text-[21px]" aria-live="polite">{isLoading ? <><span className="sr-only">Contando</span><span className="invisible" aria-hidden>{pieces(14)}</span></> : isError ? "" : pieces(list.length)}</p>
       </div>
 
       {/* the rail carries the size dividers */}

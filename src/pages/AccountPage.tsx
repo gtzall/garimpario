@@ -105,13 +105,16 @@ export default function AccountPage() {
           </ul>
         )}
       </section>
-      {orders.data && catalog.data && <Stickers orders={orders.data} products={catalog.data.products} />}
+      {/* what comes below waits for the notebook, so nothing is pushed down */}
+      {orders.isLoading || catalog.isLoading ? null : <>
+      {orders.data && <Stickers orders={orders.data} products={catalog.data?.products ?? []} />}
       <section className="mt-16" aria-labelledby="conta">
         <h2 id="conta" className="display text-4xl">Sua conta</h2>
         <p className="mt-3 text-[17px]">Você entra com <strong className="break-all">{me.data.user.email}</strong>. Ao sair, a sessão fecha nos outros aparelhos também.</p>
         <button className="btn-line mt-5" onClick={logout}>Sair</button>
       </section>
       <DeleteAccount />
+      </>}
     </div>
   );
 }
