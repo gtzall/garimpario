@@ -12,15 +12,8 @@ import { Piece } from "./Piece";
 
 export const shortBRL = (cents: number) => formatBRL(cents).replace(",00", "");
 
-export function PriceTag({ price, original, className = "text-[17px]" }: { price: number; original?: number | null; className?: string }) {
-  return (
-    <span className={`tag ${className}`}>
-      {shortBRL(price)}
-      {original ? (
-        <s className="ml-2 text-[0.78em] font-normal" aria-label={`nova custaria cerca de ${formatBRL(original)}`}>{shortBRL(original)}</s>
-      ) : null}
-    </span>
-  );
+export function PriceTag({ price, className = "text-[17px]" }: { price: number; className?: string }) {
+  return <span className={`tag ${className}`}>{shortBRL(price)}</span>;
 }
 
 export function FavoriteButton({ product, className = "" }: { product: Product; className?: string }) {
@@ -114,7 +107,7 @@ export function ProductCard({ product, asLink = true, eager = false }: { product
         {product.status !== "available" && <span className="display absolute left-1/2 top-[38%] -translate-x-1/2 -rotate-6 bg-night px-3 py-1.5 text-[24px] text-panel">{sold ? "Saiu" : "Reservada"}</span>}
       </span>
       <span className="rail-text block">
-      <span className="flutter relative mt-2 inline-block"><PriceTag price={product.price} original={sold ? null : product.originalPrice} className="tag-night text-[16px] md:text-[19px]" /></span>
+      <span className="flutter relative mt-2 inline-block"><PriceTag price={product.price} className="tag-night text-[16px] md:text-[19px]" /></span>
       <span className="mt-2 block text-[17px] font-semibold leading-snug underline-offset-4 group-hover:underline md:text-[18px]">{product.title}</span>
       <span className="mt-0.5 block text-[15px] text-ink/85">{pieceFacts(product)}</span>
       </span>

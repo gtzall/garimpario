@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Product } from "@shared/types";
+import { seedProducts } from "../../server/seed";
 import { LINES, freeSpot, initialFilo, noResultsLine, productLine, rememberDismissed, timeOf, filoReducer, wasDismissed, type FiloEvent, type FiloState } from "./filo";
 
 const run = (from: FiloState, ...events: FiloEvent[]) => events.reduce(filoReducer, from);
@@ -101,14 +102,23 @@ describe("remembered dismissal", () => {
 describe("lines", () => {
   it("never pass 12 words", () => {
     const conditions: Product["condition"][] = ["nova", "otima", "boa", "marcas"];
-    const base = { status: "available", categoryId: "roupas" } as Product;
+    const base = { status: "available", categoryId: "roupas", images: [] as string[], description: "" } as Product;
     const all = [
       ...Object.values(LINES),
       ...conditions.map((condition) => productLine({ ...base, condition })),
-      productLine({ ...base, status: "sold" }), productLine({ ...base, categoryId: "livros" }), productLine({ ...base, categoryId: "decoracao" }),
+      productLine({ ...base, status: "sold" }), ...seedProducts().map(productLine),
       noResultsLine(["o limite de preço"]), noResultsLine(["o tamanho", "a busca"]),
     ];
     for (const line of all) expect(line.split(/\s+/).length, line).toBeLessThanOrEqual(12);
+  });
+});
+
+describe("what she says of a piece", () => {
+  it("is only what the listing says", () => {
+    const line = (images: string[], description: string, condition: Product["condition"]) => productLine({ status: "available", categoryId: "livros", images, description, condition } as Product);
+    expect(line(["/seed/bolsa-carteiro.jpg"], "Arranhões no flap.", "marcas")).toBe("Está escrito: arranhões no flap.");
+    expect(line(["/seed/bolsa-carteiro.jpg"], "Couro.", "marcas")).toBe("Tem marcas de uso. Leia a descrição antes.");
+    expect(line([], "Papel amarelado.", "boa")).not.toMatch(/página|conferi/i);
   });
 });
 

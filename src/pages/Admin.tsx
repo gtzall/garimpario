@@ -456,12 +456,11 @@ function Editor({ product, categories, onClose: close, onSave }: { product: Prod
       : { title: "", description: "", price: 0, originalPrice: null, condition: "boa", size: "", brand: "", categoryId: categories[0]?.id ?? "", vibe: null, images: [], featured: false, status: "available" },
   );
   const [price, setPrice] = useState(product ? reais(product.price) : "");
-  const [original, setOriginal] = useState(product ? reais(product.originalPrice) : "");
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const set = <K extends keyof ProductInput>(k: K, v: ProductInput[K]) => setF((s) => ({ ...s, [k]: v }));
 
-  const now = JSON.stringify([f, price, original]);
+  const now = JSON.stringify([f, price]);
   const [opened] = useState(now);
   useUnsaved(now !== opened);
   const onClose = () => guard(close);
@@ -470,17 +469,15 @@ function Editor({ product, categories, onClose: close, onSave }: { product: Prod
   useFocusTrap(true, box, onClose);
 
   const cents = parseReais(price);
-  const originalCents = original.trim() ? parseReais(original) : null;
-  const preview: Product = { ...f, price: Number.isNaN(cents) ? 0 : cents, originalPrice: originalCents && !Number.isNaN(originalCents) ? originalCents : null, id: "preview", createdAt: "", title: f.title || "Nome da peça" };
+  const preview: Product = { ...f, price: Number.isNaN(cents) ? 0 : cents, id: "preview", createdAt: "", title: f.title || "Nome da peça" };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     if (Number.isNaN(cents)) return setError("Preço inválido. Use algo como 69,90.");
-    if (originalCents !== null && Number.isNaN(originalCents)) return setError("Preço de novo inválido.");
     setBusy(true);
     setError("");
     try {
-      await onSave({ ...f, price: cents, originalPrice: originalCents });
+      await onSave({ ...f, price: cents });
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -509,10 +506,6 @@ function Editor({ product, categories, onClose: close, onSave }: { product: Prod
               <label className="block">
                 <span className="label">Preço (R$)</span>
                 <input className="field" required inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} placeholder="69,90" aria-invalid={price !== "" && Number.isNaN(cents)} />
-              </label>
-              <label className="block">
-                <span className="label">Quanto custa nova (R$)</span>
-                <input className="field" inputMode="decimal" value={original} onChange={(e) => setOriginal(e.target.value)} placeholder="opcional" />
               </label>
               <label className="block">
                 <span className="label">Categoria</span>

@@ -1,6 +1,7 @@
 // Filó, the girl who lives in the wardrobe. Everything here is pure: what she
 // is doing (state machine), what she says, and where she may stand.
 import type { Product } from "@shared/types";
+import { marksFor } from "./marks";
 import { timeToRead } from "./moments";
 import { WEARS, type TopName } from "@/filo/draw";
 
@@ -120,10 +121,10 @@ export const initialFilo = (store: Store): FiloState => go(wasDismissed(store) ?
 // ---------- lines, at most 12 words, only facts the page already shows ----------
 
 const BY_CONDITION: Record<Product["condition"], string> = {
-  nova: "Nunca usada. Tem até o vinco da loja.",
-  otima: "Ótimo estado. Conferi costura por costura.",
-  boa: "Bom estado. O defeito está escrito ali, sem segredo.",
-  marcas: "Tem marcas de uso. Anotei todas.",
+  nova: "Nunca usada. Leia a descrição antes.",
+  otima: "Ótimo estado. Leia a descrição antes.",
+  boa: "Bom estado. Leia a descrição antes.",
+  marcas: "Tem marcas de uso. Leia a descrição antes.",
 };
 
 /** The working name: the owner may still change it, so it lives here only. */
@@ -147,11 +148,12 @@ export const LINES = {
   noResults: "Revirei tudo. Nada com esses filtros.",
 };
 
+/** She only repeats what the listing says: its state, or a flaw written in its description. */
 export function productLine(p: Product): string {
   if (p.status === "sold") return "Essa já foi. Chegaram antes de nós duas.";
   if (p.status === "reserved") return "Alguém reservou. Se o PIX não cair, ela volta.";
-  if (p.categoryId === "livros") return "Folheei. Nenhuma página solta.";
-  if (p.categoryId === "decoracao") return "Louça eu pego com as duas mãos.";
+  const [flaw] = marksFor(p);
+  if (flaw) return `Está escrito: ${flaw.text}.`;
   return BY_CONDITION[p.condition];
 }
 

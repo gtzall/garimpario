@@ -170,7 +170,7 @@ function Details({ product }: { product: Product }) {
           <div data-perch="0.86" className="panel relative px-5 pb-7 pt-8 md:px-8">
             <FavoriteButton product={product} className="absolute right-3 top-6 md:right-5" />
             <PriceTag price={product.price} className="tag-night text-[30px]" />
-            {product.originalPrice ? <p className="mt-3 text-[15px]">Nova, uma parecida custa cerca de {formatBRL(product.originalPrice)}. É estimativa nossa.</p> : null}
+            <div className="mt-5 hidden md:block">{buy}</div>
             {product.test && <p className="mt-3 font-type text-[15px] font-bold">Peça de teste, não está à venda de verdade.</p>}
 
             {product.description && <p className="mt-5 whitespace-pre-line text-[18px] leading-relaxed">{product.description}</p>}
