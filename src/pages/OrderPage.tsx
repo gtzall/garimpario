@@ -135,6 +135,10 @@ export default function OrderPage() {
   useEffect(() => {
     if (staged) tellFilo({ type: "page", line: null });
   }, [staged]);
+  // the peak of the whole purchase is never left below the fold
+  useEffect(() => {
+    if (strike) document.querySelector(".stamp")?.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  }, [strike]);
   const done = useCallback(() => {
     setOver(true);
     if (status === "pago") markStamped(id);

@@ -23,7 +23,13 @@ npm run test:overlap  # Edge/Chrome de verdade: a Filó não cobre peça, preço
 npm run preview    # o build final com os cabeçalhos de segurança de vercel.json
 ```
 
-Sem `BLOB_READ_WRITE_TOKEN`, a API grava em `.data/` (ignorado pelo git). O catálogo de teste é criado sozinho na primeira requisição. A primeira visita a `/admin` cria o único administrador; depois disso a tela de criação fecha.
+Sem `BLOB_READ_WRITE_TOKEN`, a API grava em `.data/` (ignorado pelo git). O catálogo de teste é criado sozinho na primeira requisição. A primeira visita a `/admin` cria o único administrador; depois disso a tela de criação fecha. Em produção ela só abre com a variável `ADMIN_SETUP_CODE` configurada, e pede esse código. `VITE_STORE_CONTACT` é o contato da loja; vazia, nenhuma página promete um.
+
+## Comprar
+
+A sacola enche sem conta. O fechamento abre a conta no mesmo formulário e guarda na aba o que foi digitado, menos a senha. O pedido mostra quando cada coisa aconteceu e o código de rastreio, se a loja informar.
+
+Cada peça tem a sua lista de defeitos. As figurinhas do caderno, em Minha conta, vêm de coisas que aconteceram de verdade (`src/lib/stickers.ts`): não valem pontos nem vencem.
 
 ## Como a reserva funciona
 
