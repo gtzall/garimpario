@@ -38,8 +38,11 @@ function sized(from: HTMLCanvasElement, w: number) {
 }
 
 // ---------- the set: the shop's wall, its dark rail, and the window of the first screen ----------
-// 4:3, the frame the page of a piece gives a photo; the garment stays whole in it and in the small thumbnail
-const [W, H] = [1200, 900];
+/** 4:3, the frame the page of a piece gives a photo; the garment stays whole in it and in the small thumbnail. */
+const WIDE = [1200, 900] as const;
+/** The first picture stands: it is the one that is shared, and lib/tint.ts reads the colour of the page from it. */
+const TALL = [900, 1125] as const;
+let [W, H]: readonly [number, number] = WIDE;
 const INK = "38 10 28";
 
 /** The four panes of light the window throws, always from the upper left. */
@@ -47,8 +50,8 @@ function daylight(g: CanvasRenderingContext2D, color: string, soft: number) {
   g.save();
   g.filter = `blur(${soft}px)`;
   g.fillStyle = color;
-  g.transform(1, 0, -0.34, 1, 470, 0);
-  for (const x of [120, 400]) for (const y of [120, 450]) g.fillRect(x, y, 260, 306);
+  g.transform(1, 0, -0.34, 1, W / 2 - 140, 0);
+  for (const x of [110, 390]) for (const y of [H * 0.133, H * 0.5]) g.fillRect(x, y, 260, H * 0.34);
   g.restore();
 }
 function wall(g: CanvasRenderingContext2D) {
@@ -91,7 +94,8 @@ function hangUp(g: CanvasRenderingContext2D, thing: HTMLCanvasElement, far: numb
 }
 
 /** The whole garment, on its hanger, on the rail. */
-function print(name: string, art: HTMLCanvasElement) {
+function print(name: string, art: HTMLCanvasElement, frame: typeof WIDE | typeof TALL) {
+  [W, H] = frame;
   const k = (H * 0.915) / BLOCK[3];
   const left = (W - BLOCK[2] * k) / 2, top = H * 0.045;
   const { canvas, g } = sheet(W, H);
@@ -143,6 +147,7 @@ function print(name: string, art: HTMLCanvasElement) {
 /** The same wall and the same light, nearer. */
 function closeUp(name: string) {
   const [x, y, h] = GARMENTS[cloth(name).cut].detail;
+  [W, H] = WIDE;
   const w = (h * W) / H;
   const { canvas, g } = sheet(W, H);
   wall(g);
@@ -161,8 +166,8 @@ function files(name: string): [string, string][] {
     [`${name}-frente.webp`, webp(sized(front, 396), 0.56)],
     [`${name}-frente-g.webp`, webp(sized(front, 924), 0.56)],
     [`${name}-verso.webp`, webp(sized(back, 726), 0.7)],
-    [`${name}.jpg`, jpg(print(name, front), 0.8)],
-    [`${name}-costas.jpg`, jpg(print(name, back), 0.8)],
+    [`${name}.jpg`, jpg(print(name, front, TALL), 0.8)],
+    [`${name}-costas.jpg`, jpg(print(name, back, WIDE), 0.8)],
     [`${name}-detalhe.jpg`, jpg(closeUp(name), 0.76)],
   ];
 }
