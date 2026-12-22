@@ -108,7 +108,7 @@ export function HangingTag({ price, title, back, className = "[--w:200px]" }: { 
           <span className={side} style={{ clipPath: SHAPE, transform: "translateZ(3px)" }} aria-hidden={over}>
             <Eyelet />
             <span className="typed text-[length:calc(var(--w)*.21)] font-bold leading-none">{price}</span>
-            <span className="mt-[8%] text-[length:calc(var(--w)*.085)] font-medium leading-tight">{title}</span>
+            <span className="mt-[8%] max-md:sr-only text-[length:calc(var(--w)*.085)] font-medium leading-tight">{title}</span>
           </span>
           <span className={side} style={{ clipPath: SHAPE, transform: "rotateY(180deg) translateZ(3px)" }} aria-hidden={!over}>
             <Eyelet />

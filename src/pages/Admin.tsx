@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { CONDITION_LABEL, ORDER_STATUS_LABEL, ORDER_MOVES, formatBRL, type Category, type Condition, type Order, type OrderStatus, type Product } from "@shared/types";
+import { flawsOf } from "@/lib/marks";
 import { parseReais } from "@/lib/parse";
 import { answer, guard, listenForLeaving, useUnsaved } from "@/lib/unsaved";
 import { useFocusTrap } from "@/lib/useFocusTrap";
@@ -17,7 +18,7 @@ type ProductInput = Omit<Product, "id" | "createdAt" | "test">;
 
 const toInput = (p: Product): ProductInput => ({
   title: p.title, description: p.description, price: p.price, originalPrice: p.originalPrice, condition: p.condition, size: p.size,
-  brand: p.brand, categoryId: p.categoryId, vibe: p.vibe, images: p.images, featured: p.featured, status: p.status,
+  brand: p.brand, categoryId: p.categoryId, vibe: p.vibe, images: p.images, flaws: flawsOf(p), featured: p.featured, status: p.status,
 });
 
 const reais = (cents: number | null) => (cents == null ? "" : (cents / 100).toFixed(2).replace(".", ","));
@@ -477,7 +478,7 @@ function Editor({ product, categories, onClose: close, onSave }: { product: Prod
     setBusy(true);
     setError("");
     try {
-      await onSave({ ...f, price: cents });
+      await onSave({ ...f, flaws: (f.flaws ?? []).map((l) => l.trim()).filter(Boolean), price: cents });
     } catch (err) {
       setError((err as Error).message);
     } finally {
@@ -499,8 +500,13 @@ function Editor({ product, categories, onClose: close, onSave }: { product: Prod
               <input className="field" required maxLength={120} value={f.title} onChange={(e) => set("title", e.target.value)} placeholder="Camisa de linho mostarda" />
             </label>
             <label className="block">
-              <span className="label">Descrição, com os defeitos</span>
-              <textarea className="field min-h-28" maxLength={2000} value={f.description} onChange={(e) => set("description", e.target.value)} placeholder="Tecido, caimento, e o que tiver de marca de uso." />
+              <span className="label">Descrição</span>
+              <textarea className="field min-h-28" maxLength={2000} value={f.description} onChange={(e) => set("description", e.target.value)} placeholder="Tecido, caimento, medidas." />
+            </label>
+            <label className="block">
+              <span className="label">Defeitos, um por linha</span>
+              <textarea className="field min-h-20" maxLength={700} value={(f.flaws ?? []).join("\n")} onChange={(e) => set("flaws", e.target.value.split("\n"))} placeholder={"Fio puxado perto da barra\nFalta um botão"} />
+              <span className="mt-1.5 block text-[15px] text-ink/80">Aparecem em destaque na página da peça. Sem nenhum, a página não promete que ela é perfeita.</span>
             </label>
             <div className="grid grid-cols-2 gap-4">
               <label className="block">
@@ -571,10 +577,10 @@ function OrdersPanel() {
   const orders = useAdminOrders();
   const qc = useQueryClient();
   const [busy, setBusy] = useState<string | null>(null);
-  const setStatus = async (o: Order, status: OrderStatus) => {
+  const setStatus = async (o: Order, status: OrderStatus, tracking?: string) => {
     setBusy(o.id);
     try {
-      await api(`/admin/orders/${o.id}`, { method: "PATCH", json: { status } });
+      await api(`/admin/orders/${o.id}`, { method: "PATCH", json: { status, ...(tracking ? { tracking } : {}) } });
       await qc.invalidateQueries({ queryKey: ["admin-orders"] });
       await qc.invalidateQueries({ queryKey: ["catalog"] });
       toast.success(`Pedido ${o.code}: ${ORDER_STATUS_LABEL[status].toLowerCase()}.`);
@@ -609,9 +615,16 @@ function OrdersPanel() {
           {o.status === "aguardando" && <p className="mt-1 text-[15px] font-semibold">Peças reservadas até {new Date(o.expiresAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}.</p>}
           {o.status === "expirado" && <p className="mt-1 text-[15px]">O prazo acabou e as peças voltaram. Se o PIX caiu mesmo assim, marque como pago.</p>}
           <p className="mt-1 text-[15px]">{o.shipping.name}, {o.shipping.phone}. {o.shipping.address}</p>
-          <div className="mt-4 flex flex-wrap gap-3">
+          {o.tracking && <p className="mt-1 text-[15px]">Rastreio: <span className="font-bold">{o.tracking}</span></p>}
+          <div className="mt-4 flex flex-wrap items-end gap-3">
+            {o.status === "pago" && (
+              <label className="block w-full max-w-xs">
+                <span className="label">Código de rastreio, se tiver</span>
+                <input id={`rastreio-${o.id}`} className="field uppercase" maxLength={40} autoComplete="off" />
+              </label>
+            )}
             {ORDER_MOVES[o.status].map((to, i) => (
-              <button key={to} className={`${i === 0 ? "btn-ink" : "btn-line"} min-h-11 py-2`} disabled={busy === o.id} onClick={() => setStatus(o, to)}>{MOVE_LABEL[to]}</button>
+              <button key={to} className={`${i === 0 ? "btn-ink" : "btn-line"} min-h-11 py-2`} disabled={busy === o.id} onClick={() => setStatus(o, to, to === "enviado" ? (document.getElementById(`rastreio-${o.id}`) as HTMLInputElement | null)?.value.trim() : undefined)}>{MOVE_LABEL[to]}</button>
             ))}
           </div>
         </li>

@@ -1,7 +1,7 @@
 // Filó, the girl who lives in the wardrobe. Everything here is pure: what she
 // is doing (state machine), what she says, and where she may stand.
 import type { Product } from "@shared/types";
-import { marksFor } from "./marks";
+import { flawsOf } from "./marks";
 import { timeToRead } from "./moments";
 import { WEARS, type TopName } from "@/filo/draw";
 
@@ -152,8 +152,9 @@ export const LINES = {
 export function productLine(p: Product): string {
   if (p.status === "sold") return "Essa já foi. Chegaram antes de nós duas.";
   if (p.status === "reserved") return "Alguém reservou. Se o PIX não cair, ela volta.";
-  const [flaw] = marksFor(p);
-  if (flaw) return `Está escrito: ${flaw.text}.`;
+  const [flaw] = flawsOf(p);
+  // her label holds 12 words; a longer flaw is read on the page
+  if (flaw && flaw.split(/\s+/).length <= 9) return `Está escrito: ${flaw[0].toLowerCase()}${flaw.slice(1).replace(/\.$/, "")}.`;
   return BY_CONDITION[p.condition];
 }
 

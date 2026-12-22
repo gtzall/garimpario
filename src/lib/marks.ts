@@ -25,3 +25,6 @@ export function marksFor(p: Pick<Product, "images" | "description">): Mark[] {
   const said = p.description.toLowerCase();
   return (MARKS[name] ?? []).filter((m) => said.includes(m.text));
 }
+
+/** Every flaw the shop wrote down: its own list, or the ones read in the description of an older listing. */
+export const flawsOf = (p: Pick<Product, "images" | "description" | "flaws">): string[] => (p.flaws?.length ? p.flaws : marksFor(p).map((m) => m.text));

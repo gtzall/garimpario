@@ -1,12 +1,13 @@
-import { useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { Link, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { CONDITION_LABEL, formatBRL, type Product } from "@shared/types";
 import { ORIGIN, pieceSeo } from "@shared/pages";
 import { useCart, useCartMutations, useCatalog } from "@/lib/api";
 import { cutFor } from "@/lib/cutouts";
 import { dropInBag } from "@/lib/fold";
-import { marksFor } from "@/lib/marks";
+import { sizeBucket } from "@/lib/filter";
+import { flawsOf, marksFor } from "@/lib/marks";
 import { LINES, productLine, topOf } from "@/lib/filo";
 import { tellFilo, filoCarries, useFiloLine } from "@/lib/filoStore";
 import { useItemTint } from "@/lib/useItemTint";
@@ -48,8 +49,31 @@ export default function ProductPage() {
   return <Details key={product.id} product={product} />;
 }
 
+/** Without a list nobody claims the piece is perfect: that is only said of the states that mean it. */
+const noFlaw = (p: Product) => (p.condition === "nova" || p.condition === "otima" ? "Nenhum defeito anotado" : "O uso está na descrição");
+
+/** A repair patch sewn on the page: what is wrong, in the words of the shop, and where it is. */
+function Flaws({ product, onLook, className }: { product: Product; onLook: (text: string) => void; className: string }) {
+  const flaws = flawsOf(product);
+  const seen = new Set(marksFor(product).map((m) => m.text.toLowerCase()));
+  return (
+    <section aria-label="Defeitos" className={`patch ${className}`}>
+      <p className="display text-[23px]">{flaws.length ? (flaws.length === 1 ? "O defeito" : "Os defeitos") : `${noFlaw(product)}.`}</p>
+      {flaws.length > 0 && (
+        <ul className="mt-1.5">
+          {flaws.map((f) => (
+            <li key={f} className="flex min-h-11 flex-wrap items-center justify-between gap-x-4 text-[18px]">
+              <span className="first-letter:uppercase">{f}</span>
+              {seen.has(f.toLowerCase()) && <button type="button" className="btn-quiet" onClick={() => onLook(f)}>Ver onde</button>}
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
 function Details({ product }: { product: Product }) {
-  const navigate = useNavigate();
   const { data } = useCatalog();
   const cart = useCart();
   const { add } = useCartMutations();
@@ -67,18 +91,34 @@ function Details({ product }: { product: Product }) {
   const category = data?.categories.find((c) => c.id === product.categoryId);
   const related = (data?.products ?? []).filter((p) => p.id !== product.id && p.categoryId === product.categoryId && p.status === "available").slice(0, 4);
   const view = views[shown] ?? null;
-  const flaws = marksFor(product).map((m) => m.text);
+  const flaws = flawsOf(product);
+  const [look, setLook] = useState<{ text: string } | null>(null);
+  const showFlaw = (text: string) => {
+    setShown(0);
+    setLook({ text: text.toLowerCase() });
+    const r = stage.current?.getBoundingClientRect();
+    if (r && r.top < 0) stage.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+  };
 
-  const onAdd = () => {
+  // the button that was pressed turns into a link: whoever is on the keyboard goes on from there
+  const pressed = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!inCart || !pressed.current) return;
+    pressed.current.querySelector("a")?.focus({ preventScroll: true });
+    pressed.current = null;
+  }, [inCart]);
+
+  const onAdd = (e: MouseEvent<HTMLButtonElement>) => {
+    pressed.current = e.currentTarget.parentElement;
     add.mutate(product.id, {
       onSuccess: () => {
         const art = stage.current?.querySelector("svg[viewBox],img");
         const r = art?.getBoundingClientRect();
         if (art && r) dropInBag(art, r);
         filoCarries(topOf(product.images), LINES.added);
-        toast.success("Tá na sacola.", { description: "A peça segue na arara até você fechar o pedido.", action: { label: "Ver sacola", onClick: () => navigate("/sacola") } });
       },
       onError: (e) => {
+        pressed.current = null;
         tellFilo({ type: "error", line: LINES.error });
         toast.error(e.message);
       },
@@ -88,14 +128,14 @@ function Details({ product }: { product: Product }) {
   const buy = sold || reserved ? (
     <Link to={`/arara?categoria=${product.categoryId}`} className="btn-ink w-full">Ver o que ficou</Link>
   ) : inCart ? (
-    <Link to="/sacola" className="btn-ink w-full">Já está na sacola, fechar pedido</Link>
+    <Link to="/sacola" className="btn-ink w-full">Na sacola, fechar pedido</Link>
   ) : (
     <button className="btn-ink w-full" onClick={onAdd} disabled={add.isPending}>{add.isPending ? "Colocando…" : "Pôr na sacola"}</button>
   );
 
   const facts: [string, string][] = [
     ["Estado", CONDITION_LABEL[product.condition]],
-    ...(product.size ? [["Tamanho", product.size] as [string, string]] : []),
+    ...(product.size ? [["Tamanho", product.size + (Number(product.size) && sizeBucket(product.size) ? `, junto do ${sizeBucket(product.size)}` : "")] as [string, string]] : []),
     ...(product.brand ? [["Marca", product.brand] as [string, string]] : []),
   ];
 
@@ -120,11 +160,12 @@ function Details({ product }: { product: Product }) {
           },
         }}
       />
-      <div className="container pt-4">
+      <div className="container relative pt-4">
         <nav aria-label="Caminho" className="text-[16px]">
           <Link to="/arara" className="inline-flex min-h-11 items-center underline underline-offset-4">Arara</Link>
           {category && <> / <Link to={`/arara?categoria=${category.id}`} className="inline-flex min-h-11 items-center underline underline-offset-4">{category.name}</Link></>}
         </nav>
+        <FavoriteButton product={product} className="absolute right-3 top-3 md:hidden" />
         <h1 className="display mt-1 max-w-[15ch] text-[clamp(2.7rem,min(7.6vw,11.5dvh),7.4rem)] leading-[0.88]">{product.title}</h1>
       </div>
 
@@ -136,11 +177,11 @@ function Details({ product }: { product: Product }) {
                 <img src={view} alt={`${product.title}, foto ${product.images.indexOf(view) + 1}`} className="h-full w-full border-[8px] border-panel object-cover" />
               </div>
             ) : (
-              <InHand product={product} faded={sold} />
+              <InHand product={product} faded={sold} look={look} />
             )}
             {!view && (
               <div className="pointer-events-none absolute -right-2 -top-1 z-20 h-[34%] md:-right-[3%] md:-top-[4%] md:h-[54%] [&_button]:pointer-events-auto">
-                <HangingTag price={shortBRL(product.price)} title={product.title} back={{ title: CONDITION_LABEL[product.condition], notes: flaws.length ? flaws : ["Sem defeito anotado"] }} className="[--w:80px] md:[--w:158px]" />
+                <HangingTag price={shortBRL(product.price)} title={product.title} back={{ title: CONDITION_LABEL[product.condition], notes: flaws.length ? flaws.slice(0, 3) : [noFlaw(product)] }} className="[--w:80px] md:[--w:158px]" />
               </div>
             )}
             {(sold || reserved) && <p className="display absolute bottom-6 left-4 bg-night px-4 py-2 text-5xl text-panel md:left-[3vw] md:text-7xl">{sold ? "Saiu" : "Reservada"}</p>}
@@ -162,16 +203,18 @@ function Details({ product }: { product: Product }) {
               ))}
             </ul>
           )}
-          {!view && flaws.length > 0 && <ul aria-label="Marcas desta peça" className="mt-4 space-y-1 font-type text-[16px] font-bold md:hidden">{flaws.map((f) => <li key={f} className="first-letter:uppercase">{f}</li>)}</ul>}
+          <Flaws product={product} onLook={showFlaw} className="mt-6 md:hidden" />
           {cut?.kind === "cloth" && <p className="mt-3 max-w-md text-[15px] md:pl-[3vw]">Recorte montado com o tecido fotografado. Na foto da mesa dá pra ver o pano de perto.</p>}
         </div>
 
         <div className="relative mt-16 md:col-span-5 md:mt-[min(7vw,11dvh)]">
           <div data-perch="0.86" className="panel relative px-5 pb-7 pt-8 md:px-8">
-            <FavoriteButton product={product} className="absolute right-3 top-6 md:right-5" />
-            <PriceTag price={product.price} className="tag-night text-[30px]" />
+            <FavoriteButton product={product} className="absolute right-3 top-6 max-md:hidden md:right-5" />
+            <PriceTag price={product.price} className="tag-night text-[30px] max-md:!hidden" />
             <div className="mt-5 hidden md:block">{buy}</div>
-            {product.test && <p className="mt-3 font-type text-[15px] font-bold">Peça de teste, não está à venda de verdade.</p>}
+            {inCart && <p className="mb-4 text-[16px] md:mb-0 md:mt-3">Sacola não reserva: ela segue na arara até você fechar o pedido.</p>}
+            <Flaws product={product} onLook={showFlaw} className="mt-6 max-md:hidden" />
+            {product.test && <p className="font-type text-[15px] font-bold md:mt-5 font-type text-[15px] font-bold">Peça de teste, não está à venda de verdade.</p>}
 
             {product.description && <p className="mt-5 whitespace-pre-line text-[18px] leading-relaxed">{product.description}</p>}
             <dl className="mt-6 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-[17px]">

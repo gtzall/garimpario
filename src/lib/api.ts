@@ -88,7 +88,7 @@ export function useCartMutations() {
 export const useOrders = (enabled: boolean) => useQuery({ queryKey: ["orders"], queryFn: () => api<Order[]>("/orders"), enabled });
 export const useOrder = (id: string) => useQuery({ queryKey: ["order", id], queryFn: () => api<Order>(`/orders/${encodeURIComponent(id)}`), retry: false,
   // the shop confirms the PIX by hand: look again now and then while it is awaited
-  refetchInterval: (q) => (q.state.data?.status === "aguardando" ? 20_000 : false) });
+  refetchInterval: (q) => ({ aguardando: 20_000, pago: 60_000 })[q.state.data?.status as string] ?? false });
 
 export const useAdminOrders = () => useQuery({ queryKey: ["admin-orders"], queryFn: () => api<Order[]>("/admin/orders") });
 export const useAdminSettings = () => useQuery({ queryKey: ["admin-settings"], queryFn: () => api<Settings>("/admin/settings") });

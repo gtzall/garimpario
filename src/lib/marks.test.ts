@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import { seedProducts } from "../../server/seed";
-import { marksFor } from "./marks";
+import { flawsOf, marksFor } from "./marks";
+
+it("takes the list of the shop before reading the description", () => {
+  const shirt = { images: ["/seed/camisa-vermelha.jpg"], description: "Tem um fio puxado perto da barra." };
+  expect(flawsOf(shirt)).toEqual(["fio puxado"]);
+  expect(flawsOf({ ...shirt, flaws: ["Falta um botão"] })).toEqual(["Falta um botão"]);
+});
 
 describe("marks", () => {
   it("points only at what the description says", () => {

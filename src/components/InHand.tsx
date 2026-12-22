@@ -12,7 +12,7 @@ const sideName = (degrees: number) => {
 };
 
 /** The piece on show: it hangs, turns when dragged and has its flaws pointed at. Without 3D it is the still cutout with the same marks. */
-export function InHand({ product, faded }: { product: Product; faded: boolean }) {
+export function InHand({ product, faded, look }: { product: Product; faded: boolean; look?: { text: string } | null }) {
   const box = useRef<HTMLDivElement>(null);
   const hand = useRef<Hand | null>(null);
   const pins = useRef<SVGSVGElement>(null);
@@ -92,6 +92,14 @@ export function InHand({ product, faded }: { product: Product; faded: boolean })
     };
   }, [key, pinDown]);
 
+  // "Ver onde": the front comes round, and the ring of that flaw closes in on it
+  useEffect(() => {
+    if (!look) return;
+    hand.current?.turn(null);
+    const i = marksFor(product).findIndex((m) => m.text === look.text);
+    pins.current?.children[i]?.querySelector(":scope > g > g")?.animate([{ transform: "scale(4.5)", opacity: 0 }, { opacity: 1, offset: 0.35 }, { transform: "scale(1)", opacity: 1 }], { duration: matchMedia("(prefers-reduced-motion: reduce)").matches ? 0 : 620, easing: "cubic-bezier(0.22, 1, 0.36, 1)" });
+  }, [look, product]);
+
   const keys = (e: KeyboardEvent) => {
     const by = { ArrowLeft: -30, ArrowRight: 30, Home: null }[e.key];
     if (by === undefined || !hand.current) return;
@@ -121,15 +129,15 @@ export function InHand({ product, faded }: { product: Product; faded: boolean })
       </div>
       {marks.length > 0 && (
         <>
-          <svg ref={pins} className="pointer-events-none absolute inset-0 z-10 hidden h-full w-full overflow-visible md:block" aria-hidden>
+          <svg ref={pins} className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible" aria-hidden>
             {marks.map((m) => (
               <g key={m.text} fill="none" className="transition-opacity duration-200">
-                <path stroke="rgb(var(--panel))" strokeWidth="5" strokeLinecap="round" />
-                <path stroke="rgb(var(--night))" strokeWidth="2" strokeLinecap="round" strokeDasharray="7 5" />
-                <g>
+                <path className="max-md:hidden" stroke="rgb(var(--panel))" strokeWidth="5" strokeLinecap="round" />
+                <path className="max-md:hidden" stroke="rgb(var(--night))" strokeWidth="2" strokeLinecap="round" strokeDasharray="7 5" />
+                <g><g>
                   <circle r="13" stroke="rgb(var(--panel))" strokeWidth="5" />
                   <circle r="13" stroke="rgb(var(--night))" strokeWidth="2" strokeDasharray="5 3.2" />
-                </g>
+                </g></g>
               </g>
             ))}
           </svg>

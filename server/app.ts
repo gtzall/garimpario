@@ -234,6 +234,7 @@ const imageUrl = z
 const productInput = z.object({
   title: z.string().trim().min(2, "Dê um título.").max(120),
   description: z.string().trim().max(2000),
+  flaws: z.array(z.string().trim().min(1).max(80, "Um defeito cabe em até 80 letras.")).max(8, "Até 8 defeitos.").optional(),
   price: z.number().int().min(100, "Preço mínimo de R$ 1,00.").max(10_000_000),
   originalPrice: z.number().int().min(0).max(100_000_000).nullable(),
   condition: z.enum(["nova", "otima", "boa", "marcas"]),
@@ -264,7 +265,12 @@ const shippingInput = z.object({
   address: z.string().trim().min(10, "Endereço completo, com CEP.").max(300),
 });
 
-const statusInput = z.object({ status: z.enum(["aguardando", "pago", "enviado", "cancelado"]) });
+const statusInput = z.object({
+  status: z.enum(["aguardando", "pago", "enviado", "cancelado"]),
+  tracking: z.string().trim().toUpperCase().regex(/^[A-Z0-9 -]{4,40}$/, "Código de rastreio: só letras, números e traço.").optional(),
+});
+
+const moved = (o: Order, to: OrderStatus) => Object.assign(o, { status: to, moves: [...(o.moves ?? []), { to, at: new Date().toISOString() }] });
 
 // ---------- images ----------
 
@@ -512,7 +518,7 @@ route("POST", "/orders/:id/cancel", async (req, [id]) => {
   const order = settled(stored);
   if (order.status !== "aguardando") throw new HttpError(409, "Esse pedido não pode mais ser cancelado por aqui.");
   await changeCatalog((c) => releasePieces(c, order, stored.expiresAt === undefined));
-  order.status = "cancelado";
+  moved(order, "cancelado");
   await putSecret(orderKey(s.sub, id), order);
   return json(order);
 });
@@ -633,7 +639,7 @@ route("GET", "/admin/orders", async (req) => {
 
 route("PATCH", "/admin/orders/:id", async (req, [id]) => {
   await requireAdmin(req);
-  const { status } = await body(req, statusInput);
+  const { status, tracking } = await body(req, statusInput);
   const key = (await list("orders/")).find((k) => k.endsWith(`/${id}.json`));
   const stored = key ? await getSecret<Order>(key) : null;
   if (!key || !stored) throw new HttpError(404, "Pedido não encontrado.");
@@ -646,7 +652,8 @@ route("PATCH", "/admin/orders/:id", async (req, [id]) => {
       if (status === "pago" || status === "aguardando") return claimPieces(c, order, status === "pago" ? null : order.expiresAt);
       releasePieces(c, order, stored.expiresAt === undefined);
     });
-  order.status = status;
+  moved(order, status);
+  if (status === "enviado" && tracking) order.tracking = tracking;
   await putSecret(key, order);
   return json(order);
 });

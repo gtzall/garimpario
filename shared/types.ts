@@ -12,6 +12,8 @@ export interface Product {
   id: string;
   title: string;
   description: string;
+  /** what the shop found wrong, one per entry; older listings only have it inside the description */
+  flaws?: string[];
   price: number; // BRL cents
   originalPrice: number | null; // BRL cents, what it cost new (estimate)
   condition: Condition;
@@ -47,6 +49,10 @@ export interface Order {
   createdAt: string;
   /** the pieces are held until this moment, unless the PIX is confirmed first */
   expiresAt: string;
+  /** when it changed, oldest first; orders from before this was kept have none */
+  moves?: { to: OrderStatus; at: string }[];
+  /** the code of the parcel, when the shop has one */
+  tracking?: string;
 }
 
 export interface CartView {

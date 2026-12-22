@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link, Navigate, useLocation, useParams } from "react-router-dom";
 import QRCode from "qrcode";
 import { toast } from "sonner";
-import { ORDER_STATUS_LABEL, formatBRL } from "@shared/types";
+import { ORDER_STATUS_LABEL, formatBRL, type Order, type OrderStatus } from "@shared/types";
 import { ORDER_PAGE } from "@shared/pages";
 import { ApiError, api, useMe, useOrder } from "@/lib/api";
 import { LINES, NAME, topOf } from "@/lib/filo";
@@ -39,28 +39,57 @@ function Pix({ payload }: { payload: string }) {
   useEffect(() => {
     QRCode.toDataURL(payload, { margin: 1, width: 560, color: { dark: "#260a1c", light: "#f6fafc" } }).then(setQr).catch(() => setQr(""));
   }, [payload]);
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const t = setTimeout(() => setCopied(false), 4000);
+    return () => clearTimeout(t);
+  }, [copied]);
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(payload);
-      toast.success("Código PIX copiado.");
+      setCopied(true);
     } catch {
       toast.error("Não deu pra copiar. Selecione o texto e copie na mão.");
     }
   };
   return (
-    <div className="grid gap-6 md:grid-cols-[300px_1fr] md:items-start">
-      <div className="flex items-end gap-1">
+    <div className="flex flex-col gap-6 md:grid md:grid-cols-[300px_1fr] md:items-start">
+      {/* a phone cannot scan its own screen: there the code to paste comes first */}
+      <div className="flex items-end gap-1 max-md:order-last">
         {qr ? <img src={qr} alt="QR code PIX do pedido" className="w-[min(100%,200px)] min-w-0 panel md:w-[200px]" /> : <div className="skeleton aspect-square w-[200px]" />}
         <FiloScene script={PAYING} className="w-[88px] shrink-0" label={`A ${NAME} aponta o celular para o QR code`} still={0} />
       </div>
       <div>
-        <p className="label">PIX copia e cola</p>
-        <textarea readOnly value={payload} className="field h-28 break-all font-type text-[15px]" onFocus={(e) => e.currentTarget.select()} aria-label="Código PIX copia e cola" />
-        <button className="btn-ink mt-3" onClick={copy}>
-          <IconCopy width={18} height={18} /> Copiar código
+        <button className="btn-ink w-full md:w-auto" onClick={copy}>
+          <IconCopy width={18} height={18} /> {copied ? "Copiado, cole no banco" : "Copiar código PIX"}
         </button>
+        <span className="sr-only" role="status">{copied ? "Código PIX copiado." : ""}</span>
+        <textarea readOnly value={payload} className="field mt-3 h-[4.6rem] break-all font-type text-[15px] md:h-28" onFocus={(e) => e.currentTarget.select()} aria-label="Código PIX copia e cola" />
+        <p className="mt-5 text-[16px] font-semibold md:hidden">Vai pagar por outro aparelho? Aponte a câmera:</p>
       </div>
     </div>
+  );
+}
+
+const WHEN: Record<OrderStatus, string> = { aguardando: "Pedido reaberto", pago: "PIX conferido pela loja", enviado: "Saiu da loja", cancelado: "Pedido cancelado", expirado: "Prazo do PIX acabou" };
+const at = (iso: string) => new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+/** Everything that happened to the order, newest first. Only what was recorded: older orders show less. */
+function Diary({ order }: { order: Order }) {
+  const moves = [{ text: "Pedido fechado, peças guardadas", at: order.createdAt }, ...(order.moves ?? []).map((m) => ({ text: WHEN[m.to], at: m.at })), ...(order.status === "expirado" ? [{ text: WHEN.expirado, at: order.expiresAt }] : [])].reverse();
+  return (
+    <section aria-labelledby="andamento" className="mt-10">
+      <h2 id="andamento" className="display text-3xl">Andamento</h2>
+      <ol className="diary mt-5">
+        {moves.map((m, i) => (
+          <li key={m.at + m.text} className="relative pb-6 pl-10 text-[17px] last:pb-0">
+            <span className={i ? "" : "font-bold"}>{m.text}</span>
+            <time dateTime={m.at} className="block text-[15px] text-ink/85">{at(m.at)}</time>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 
@@ -167,8 +196,8 @@ export default function OrderPage() {
               <h2 id="pagar" className="display text-3xl">Pague {formatBRL(order.data.total)} com PIX</h2>
               {order.data.pix ? (
                 <>
-                  <p className="mb-6 mt-3 max-w-xl text-[15px] text-ink/80">
-                    Abra o app do banco, escaneie o QR ou cole o código. Depois a gente confere o depósito no banco e marca o pedido como pago aqui. As peças ficam guardadas até {new Date(order.data.expiresAt).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}.
+                  <p className="mb-6 mt-3 max-w-xl text-[17px]">
+                    Pague no app do banco. A loja confere o depósito na mão e esta página muda sozinha. As peças ficam guardadas até {at(order.data.expiresAt)}.
                   </p>
                   <Pix payload={order.data.pix.payload} />
                   <p className="mt-6 text-[15px] text-ink/80">Loja de demonstração: não pague esse código. Ele é gerado com a chave de teste cadastrada pelo administrador.</p>
@@ -193,6 +222,7 @@ export default function OrderPage() {
           {["pago", "enviado"].includes(order.data.status) && (
             <div className="panel p-6 md:p-8">
               <p className="text-[17px]">{order.data.status === "pago" ? "A loja achou o seu PIX no extrato. Agora embrulha e combina o frete com você pelo telefone do pedido." : "As peças já saíram da loja. Se alguma coisa não servir, dá pra desistir até 7 dias depois de receber."}</p>
+              {order.data.tracking && <p className="mt-4 border-y-2 border-dashed border-ink/30 py-3 text-[17px]">Código de rastreio: <strong className="font-type text-[19px]">{order.data.tracking}</strong></p>}
               <Link to="/arara" className="btn-ink mt-5">Voltar pra arara</Link>
             </div>
           )}
@@ -202,8 +232,10 @@ export default function OrderPage() {
               <Link to="/arara" className="btn-ink mt-5">Ver a arara</Link>
             </div>
           )}
+          <Diary order={order.data} />
           </div>
-          <div className="min-w-0 md:col-span-5">
+          {/* on a phone the stamp falls where the visitor is looking */}
+          <div className={`min-w-0 md:col-span-5 ${status === "pago" ? "max-md:order-first" : ""}`}>
             <Receipt key={order.data.id} order={order.data} print={fresh && order.data.status === "aguardando"} strike={strike === true} onDone={done} />
             {strike === true && (
               <div className="relative mx-auto mt-2 h-[150px] w-full max-w-[20rem] overflow-hidden" aria-hidden>

@@ -279,6 +279,21 @@ describe("admin guard", () => {
   });
 });
 
+describe("following an order", () => {
+  it("keeps when each thing happened, and the code of the parcel", async () => {
+    const admin = await owner();
+    const c = await customer();
+    const o = (await (await order(c, [(await free())[0].id])).json()) as Json;
+    await move(o.id, "pago", admin);
+    const send = (tracking: string) => call("PATCH", `/admin/orders/${o.id}`, { status: "enviado", tracking }, admin);
+    expect((await send("<script>")).status).toBe(400);
+    expect((await send("ab123456789br")).status).toBe(200);
+    const seen = (await (await call("GET", `/orders/${o.id}`, undefined, c)).json()) as Json;
+    expect(seen.moves.map((m: { to: string }) => m.to)).toEqual(["pago", "enviado"]);
+    expect(seen.tracking).toBe("AB123456789BR");
+  });
+});
+
 describe("first administrator", () => {
   const setup = (code?: string, email = "dono@example.com") => call("POST", "/admin/setup", { email, password: "senha-do-dono-1", code });
   afterEach(() => {
