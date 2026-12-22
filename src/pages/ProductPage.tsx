@@ -125,7 +125,7 @@ function Details({ product }: { product: Product }) {
           <Link to="/arara" className="inline-flex min-h-11 items-center underline underline-offset-4">Arara</Link>
           {category && <> / <Link to={`/arara?categoria=${category.id}`} className="inline-flex min-h-11 items-center underline underline-offset-4">{category.name}</Link></>}
         </nav>
-        <h1 className="display mt-1 max-w-[15ch] text-[clamp(2.7rem,7.6vw,7.4rem)] leading-[0.88]">{product.title}</h1>
+        <h1 className="display mt-1 max-w-[15ch] text-[clamp(2.7rem,min(7.6vw,11.5dvh),7.4rem)] leading-[0.88]">{product.title}</h1>
       </div>
 
       <div className="container mt-2 grid gap-x-10 md:grid-cols-12">
@@ -166,7 +166,7 @@ function Details({ product }: { product: Product }) {
           {cut?.kind === "cloth" && <p className="mt-3 max-w-md text-[15px] md:pl-[3vw]">Recorte montado com o tecido fotografado. Na foto da mesa dá pra ver o pano de perto.</p>}
         </div>
 
-        <div className="relative mt-16 md:col-span-5 md:mt-[min(16vw,9rem)]">
+        <div className="relative mt-16 md:col-span-5 md:mt-[min(7vw,11dvh)]">
           <div data-perch="0.86" className="panel relative px-5 pb-7 pt-8 md:px-8">
             <FavoriteButton product={product} className="absolute right-3 top-6 md:right-5" />
             <PriceTag price={product.price} className="tag-night text-[30px]" />
@@ -183,8 +183,7 @@ function Details({ product }: { product: Product }) {
               ))}
             </dl>
             {reserved && <p className="mt-6 text-[17px] font-semibold">Está num pedido esperando o PIX. Se não for pago, volta pra arara em até 2 horas.</p>}
-            <div className="mt-7 hidden md:block">{buy}</div>
-            <p className="mt-5 text-[15px] md:mt-4">Pagamento por PIX. Envio combinado depois da confirmação.</p>
+            <p className="mt-5 text-[15px]">Pagamento por PIX. Envio combinado depois da confirmação.</p>
             <TryOn images={product.images} available={!sold && !reserved} />
           </div>
         </div>

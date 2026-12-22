@@ -34,8 +34,9 @@
     --ink: 255 226 200;
     --alert: 255 176 140;
     --alert-panel: 112 12 8;
-    --lit: 0.6;
-    --vivid: 0.8;
+    /* a purple polo on the aubergine ground still has to be seen */
+    --lit: 0.86;
+    --vivid: 0.96;
     --paper: 186 190 190;
   }
   [data-light] {
@@ -334,7 +335,7 @@
 /* a phone does not pay for blending the whole first screen on every frame */
 @media (max-width: 767px) { .daylight { mix-blend-mode: normal; opacity: 0.42; } }
 /* there is no sun in the dark: the factor is 1 when lit and 0 when not */
-.daylight > * { opacity: calc((var(--lit) - 0.6) * 1.25); }
+.daylight > * { opacity: calc((var(--lit) - 0.86) * 3.6); }
 
 /* ---------- cloth edges: a block of colour ends in loose threads, not in a ruled line ---------- */
 

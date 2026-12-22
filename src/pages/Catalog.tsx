@@ -122,7 +122,7 @@ export default function Catalog() {
       <div className="container flex flex-wrap items-end justify-between gap-x-8 pt-8 md:pt-12">
         <h1 className="display pb-5 text-[clamp(3.6rem,17vw,11rem)] leading-[0.8]">{name ?? "Arara"}</h1>
         <p className="pb-6 pr-24 text-[18px] font-semibold md:pr-40" aria-live="polite">
-          {isLoading ? "Contando as peças…" : isError ? "" : `${list.length} ${list.length === 1 ? "peça" : "peças"}`}
+          {isLoading ? "Contando…" : isError ? "" : `${list.length} ${list.length === 1 ? "peça" : "peças"}`}
         </p>
       </div>
 
@@ -141,7 +141,7 @@ export default function Catalog() {
           <span className="label">Buscar</span>
           <input ref={search} id="buscar" className="field text-[18px]" type="search" value={query} onChange={(e) => set("busca", e.target.value)} placeholder="couro, linho, óculos" enterKeyHint="search" />
         </label>
-        <div className="-mx-5 mt-4 flex gap-x-5 overflow-x-auto px-5 [scrollbar-width:none] md:mx-0 md:mt-0 md:flex-wrap md:px-0 [&::-webkit-scrollbar]:hidden" role="group" aria-label="Categorias">
+        <div className="-mx-5 mt-4 flex gap-x-5 overflow-x-auto px-5 [scrollbar-width:none] md:mx-0 md:mt-0 md:px-0 lg:flex-wrap [&::-webkit-scrollbar]:hidden" role="group" aria-label="Categorias">
           {[{ id: "", name: "Tudo" }, ...(data?.categories ?? [])].map((c) => (
             <button
               key={c.id || "tudo"}

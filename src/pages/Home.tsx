@@ -266,8 +266,8 @@ function Drawer({ category, pieces, wide, lining }: { category: Category; pieces
             );
           })}
         </span>
-        <span className="night relative flex min-h-[7.5rem] items-center justify-between gap-4 rounded-[4px] px-5 py-4 transition-transform duration-500 ease-out group-hover:translate-y-1 md:min-h-[9.5rem] md:px-8">
-          <span className="display text-[9.4vw] text-tangerine md:text-[min(5.6vw,5.4rem)]">{category.name}</span>
+        <span className="night relative flex min-h-[7.5rem] items-center justify-between gap-4 rounded-[4px] px-5 py-4 transition-transform duration-500 ease-out group-hover:translate-y-1 md:min-h-[9.5rem] lg:px-8">
+          <span className="display text-[9.4vw] text-tangerine md:text-[4.4vw] lg:text-[min(5.2vw,5.4rem)]">{category.name}</span>
           <span className="absolute left-1/2 top-4 h-3 w-24 -translate-x-1/2 rounded-full bg-blue md:w-32" aria-hidden />
           <span className="tag shrink-0 text-[15px] md:text-[19px]">{pieces.length} {pieces.length === 1 ? "peça" : "peças"}</span>
         </span>
@@ -314,14 +314,14 @@ const CARE = [
 function CareLabel({ garment }: { garment?: Product }) {
   const open = useOpenPiece();
   return (
-    <section aria-labelledby="cuidado" className="relative -mb-24 mt-24 overflow-hidden md:mt-36 md:h-[min(64vw,58rem)]">
-      <div className="md:grid md:h-full md:grid-cols-12 md:items-start">
+    <section aria-labelledby="cuidado" className="relative -mb-24 mt-24 overflow-hidden md:mt-36 md:min-h-[min(64vw,58rem)]">
+      <div className="md:flex md:min-h-[inherit] md:items-center">
         {garment && (
-          <Link to={`/peca/${garment.id}`} onClick={open} aria-label={label(garment)} className="group -ml-[16vw] block w-[120vw] md:col-span-7 md:ml-[-9vw] md:w-[68vw]">
+          <Link to={`/peca/${garment.id}`} onClick={open} aria-label={label(garment)} className="group -ml-[16vw] block w-[120vw] md:absolute md:left-[-9vw] md:top-0 md:ml-0 md:w-[68vw]">
             <span data-art className="sticker block aspect-[264/348] transition-transform duration-500 ease-out group-hover:rotate-1"><Piece images={garment.images} /></span>
           </Link>
         )}
-        <div className={`relative z-10 mx-auto w-[min(88vw,25rem)] pb-14 md:col-span-4 md:self-center ${garment ? "-mt-[46vw] md:-ml-[3vw] md:mt-0" : ""}`}>
+        <div className={`relative z-10 mx-auto w-[min(88vw,25rem)] pb-14 ${garment ? "-mt-[46vw] md:ml-[min(55vw,97vw-25rem)] md:mt-0 md:pt-14" : ""}`}>
           <div data-perch="0.85" aria-hidden />
           <div className="panel relative px-6 pb-10 pt-9 shadow-[0_18px_24px_-12px_rgb(var(--night)/.55)] md:px-8">
             <span className="seam absolute inset-x-3 top-3" aria-hidden />

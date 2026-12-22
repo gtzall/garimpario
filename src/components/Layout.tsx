@@ -240,7 +240,7 @@ export default function Layout({ children }: { children: ReactNode }) {
       <a href="#conteudo" className="skip-link">Pular para o conteúdo</a>
       <p data-lights className="night py-1.5 text-center text-[14px] leading-tight">Loja de demonstração: peças e pedidos são de teste.</p>
       <Header />
-      <main data-lights id="conteudo" tabIndex={-1} className="flex-1 outline-none">
+      <main data-lights id="conteudo" tabIndex={-1} className="min-h-[calc(100dvh-6rem)] flex-1 outline-none">
         {children}
       </main>
       <Footer />

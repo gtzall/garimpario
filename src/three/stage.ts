@@ -42,8 +42,8 @@ export function makeStage(host: HTMLElement, className: string, onLost: () => vo
   const lights = { value: 1 };
   const follow = () => {
     lights.value = isLit() ? 1 : 0;
-    sun.intensity = isLit() ? 2.3 : 0.7;
-    air.intensity = isLit() ? 1.5 : 0.8;
+    sun.intensity = isLit() ? 2.3 : 1.5;
+    air.intensity = isLit() ? 1.5 : 1.25;
   };
   follow();
   const forget = onLights(() => {
