@@ -3,7 +3,7 @@ import { useLocation, useSearchParams } from "react-router-dom";
 import { CONDITION_LABEL, type Condition } from "@shared/types";
 import { PAGES } from "@shared/pages";
 import { useCatalog } from "@/lib/api";
-import { SIZES, filterProducts, sizeBucket } from "@/lib/filter";
+import { SIZES, ceilingsFor, filterProducts, sizeBucket, spell, type Filters } from "@/lib/filter";
 import { useHeldHeight, useRailFlip } from "@/lib/railFlip";
 import { noResultsLine } from "@/lib/filo";
 import { tellFilo, useFiloLine } from "@/lib/filoStore";
@@ -12,19 +12,30 @@ import { flatTop } from "@/filo/draw";
 import { Seo } from "@/components/Seo";
 import { IconClose } from "@/components/Icons";
 
-const PRICES = [50, 100, 200, 500];
-
 /** Plastic size divider hooked on the rail, the kind shops slide between the clothes. */
-function SizeRing({ size, on, onClick }: { size: string; on: boolean; onClick: () => void }) {
+function SizeRing({ size, on, count, onClick }: { size: string; on: boolean; count: number | null; onClick: () => void }) {
+  const none = count === 0 && !on;
   return (
-    <button type="button" aria-pressed={on} aria-label={`Tamanho ${size}`} onClick={onClick} className="group relative -mt-[9px] h-[74px] w-[58px] shrink-0 md:w-[66px]">
-      <svg viewBox="0 0 66 78" className={`h-full w-full overflow-visible transition-transform duration-300 ease-out ${on ? "translate-y-1.5" : "group-hover:translate-y-1"}`} aria-hidden>
-        <path d="M33 12A33 33 0 1 0 33.1 12M33 12m-7 -4a8 8 0 0 1 16 0" fill={on ? "rgb(var(--night))" : "rgb(var(--panel))"} stroke="rgb(var(--night))" strokeWidth="3" />
-        <text x="33" y="54" textAnchor="middle" fontFamily="Caprasimo" fontSize="25" fill={on ? "rgb(var(--tangerine))" : "rgb(var(--night))"}>{size}</text>
+    <button type="button" aria-pressed={on} aria-label={`Tamanho ${size}${count === null ? "" : `, ${pieces(count)}`}`} disabled={none} onClick={onClick} className="group relative -mt-[9px] h-[80px] w-[64px] shrink-0 md:h-[84px] md:w-[70px]">
+      <svg viewBox="0 0 66 78" className={`h-full w-full overflow-visible transition-transform duration-150 ease-out ${on ? "translate-y-1.5" : none ? "" : "group-hover:translate-y-1"}`} aria-hidden>
+        <path d="M33 12A33 33 0 1 0 33.1 12M33 12m-7 -4a8 8 0 0 1 16 0" fill={on ? "rgb(var(--night))" : none ? "rgb(var(--ground))" : "rgb(var(--panel))"} stroke="rgb(var(--ring, var(--night)))" strokeWidth="3" strokeDasharray={none ? "5 5" : undefined} />
+        <text x="33" y={count === null ? 54 : 47} textAnchor="middle" fontFamily="Caprasimo" fontSize="24" fill={on ? "rgb(var(--tangerine))" : none ? "rgb(var(--ink))" : "rgb(var(--night))"}>{size}</text>
+        {count !== null && <text x="33" y="65" textAnchor="middle" fontFamily="Literata Variable" fontWeight="600" fontSize="15.5" fill={on ? "rgb(255 226 200)" : none ? "rgb(var(--ink))" : "rgb(var(--night))"}>{count}</text>}
       </svg>
     </button>
   );
 }
+
+/** A price limit is a price tag: turn it over and the rail keeps only what costs that or less. */
+function PriceLimit({ max, on, count, onClick }: { max: number; on: boolean; count: number; onClick: () => void }) {
+  return (
+    <button type="button" aria-pressed={on} aria-label={`Até R$ ${max}, ${pieces(count)}`} disabled={count === 0 && !on} onClick={onClick} className="group flex min-h-12 shrink-0 items-center transition-transform duration-150 ease-out active:scale-[0.96] disabled:opacity-55">
+      <span className={`flutter tag text-[17px] ${on ? "tag-night" : ""}`}>até R$ {max}<span className="ml-2.5 border-l-2 border-dashed border-current pl-2 font-body text-[15px] font-semibold">{count}</span></span>
+    </button>
+  );
+}
+
+const pieces = (n: number) => `${n} ${n === 1 ? "peça" : "peças"}`;
 
 /** What Filó throws out while she looks behind the edge: up, over, and down behind it again. */
 function FlyingOut() {
@@ -62,22 +73,26 @@ export default function Catalog() {
     if (location.hash === "#buscar") search.current?.focus();
   }, [location]);
 
-  const list = useMemo(
-    () => filterProducts(data?.products ?? [], { category, size, condition, max, query, sort, showSold }),
-    [data, category, size, condition, max, query, sort, showSold],
-  );
+  const products = useMemo(() => data?.products ?? [], [data]);
+  // a typing error never empties the rail when a listing has a word that close
+  const read = useMemo(() => spell(query, products), [query, products]);
+  const filters = useMemo<Filters>(() => ({ category, size, condition, max, query: read, sort, showSold }), [category, size, condition, max, read, sort, showSold]);
+  const list = useMemo(() => filterProducts(products, filters), [products, filters]);
+  /** what the rail would hold if this one filter changed */
+  const count = (change: Partial<Filters>) => filterProducts(products, { ...filters, ...change }).length;
+  const ceilings = useMemo(() => ceilingsFor(filterProducts(products, { category, size: "", condition: "", max: 0, query: "", sort: "", showSold: false }), max), [products, category, max]);
   const name = data?.categories.find((c) => c.id === category)?.name;
 
   // what is narrowing the rail right now, so each one can be lifted alone
-  const active = [
-    query && { key: "busca", label: `"${query}"`, said: "a busca" },
-    size && { key: "tamanho", label: `Tamanho ${size}`, said: "o tamanho" },
-    condition && { key: "estado", label: CONDITION_LABEL[condition as Condition] ?? condition, said: "o estado" },
-    max > 0 && { key: "ate", label: `Até R$ ${max}`, said: "o limite de preço" },
-  ].filter((f): f is { key: string; label: string; said: string } => Boolean(f));
+  const active: Active[] = [
+    query && { key: "busca", label: `"${query}"`, said: "a busca", without: { query: "" } },
+    size && { key: "tamanho", label: `Tamanho ${size}`, said: "o tamanho", without: { size: "" } },
+    condition && { key: "estado", label: CONDITION_LABEL[condition as Condition] ?? condition, said: "o estado", without: { condition: "" } },
+    max > 0 && { key: "ate", label: `Até R$ ${max}`, said: "o limite de preço", without: { max: 0 } },
+  ].filter((f) => f !== false && f !== "");
   // rings only where something is sold by size
-  const sized = !category || Boolean(size) || (data?.products ?? []).some((p) => p.categoryId === category && sizeBucket(p.size));
-  const hiddenOn = Number(Boolean(condition)) + Number(max > 0) + Number(showSold) + Number(sort !== "novas");
+  const sized = !category || Boolean(size) || products.some((p) => p.categoryId === category && sizeBucket(p.size));
+  const hiddenOn = Number(Boolean(condition)) + Number(showSold) + Number(sort !== "novas");
   const empty = Boolean(data) && list.length === 0;
   const clear = () => setParams(category ? { categoria: category } : {}, { replace: true });
 
@@ -89,6 +104,13 @@ export default function Catalog() {
     const t = setTimeout(() => tellFilo({ type: "noResults", line: sadLine }), 700);
     return () => clearTimeout(t);
   }, [sadLine]);
+
+  // on a phone the names run off the side: the one in use is brought into sight
+  const shelf = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const on = shelf.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (on && shelf.current) shelf.current.scrollLeft = on.offsetLeft - (shelf.current.clientWidth - on.offsetWidth) / 2;
+  }, [category, data]);
 
   const rail = useRef<HTMLUListElement>(null);
   const keys = list.map((p) => p.id).join();
@@ -119,60 +141,48 @@ export default function Catalog() {
         {...(name ? { title: `${name} na arara` } : {})}
         path={category ? `/arara?categoria=${category}` : "/arara"}
       />
-      <div className="container flex flex-wrap items-end justify-between gap-x-8 pt-8 md:pt-12">
-        <h1 className="display pb-5 text-[clamp(3.6rem,17vw,11rem)] leading-[0.8]">{name ?? "Arara"}</h1>
-        <p className="pb-6 pr-24 text-[18px] font-semibold md:pr-40" aria-live="polite">
-          {isLoading ? "Contando…" : isError ? "" : `${list.length} ${list.length === 1 ? "peça" : "peças"}`}
-        </p>
+      <div className="container flex flex-wrap items-end gap-x-5 pt-7 md:gap-x-8 md:pt-12">
+        <h1 className="display pb-5 text-[clamp(3.4rem,16vw,11rem)] leading-[0.8]">{name ?? "Arara"}</h1>
+        <p className="pb-5 pr-16 text-[18px] font-semibold md:pb-6 md:pr-40 md:text-[21px]" aria-live="polite">{isLoading ? "Contando…" : isError ? "" : pieces(list.length)}</p>
       </div>
 
       {/* the rail carries the size dividers */}
       <div data-perch="0.97" className="rail h-3" aria-hidden />
-      <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${sized ? "grid-rows-[1fr]" : "grid-rows-[0fr]"}`} {...(sized ? {} : { inert: "" })}>
+      <div className="container max-md:max-w-none max-md:px-0 md:flex md:items-center md:gap-6 lg:gap-12">
+      <div className={`grid transition-[grid-template-rows] duration-300 ease-out ${sized ? "grid-rows-[1fr]" : "grid-rows-[0fr] md:hidden"}`} {...(sized ? {} : { inert: "" })}>
         <div className={`min-h-0 ${sized ? "" : "overflow-hidden"}`}>
-          <div className="container flex items-start gap-3 md:gap-5" role="group" aria-label="Tamanho da roupa">
-            {SIZES.map((s) => <SizeRing key={s} size={s} on={size === s} onClick={() => set("tamanho", size === s ? "" : s)} />)}
+          <div className="flex items-start gap-3 px-5 md:gap-4 md:px-0" role="group" aria-label="Tamanho da roupa">
+            {SIZES.map((s) => <SizeRing key={s} size={s} on={size === s} count={data ? count({ size: s }) : null} onClick={() => set("tamanho", size === s ? "" : s)} />)}
           </div>
         </div>
       </div>
-
-      <div className="container mt-5 md:flex md:items-end md:gap-8">
-        <label className="block md:w-[26rem]">
-          <span className="label">Buscar</span>
-          <input ref={search} id="buscar" className="field text-[18px]" type="search" value={query} onChange={(e) => set("busca", e.target.value)} placeholder="couro, linho, óculos" enterKeyHint="search" />
-        </label>
-        <div className="-mx-5 mt-4 flex gap-x-5 overflow-x-auto px-5 [scrollbar-width:none] md:mx-0 md:mt-0 md:px-0 lg:flex-wrap [&::-webkit-scrollbar]:hidden" role="group" aria-label="Categorias">
-          {[{ id: "", name: "Tudo" }, ...(data?.categories ?? [])].map((c) => (
-            <button
-              key={c.id || "tudo"}
-              onClick={() => set("categoria", c.id)}
-              aria-pressed={category === c.id}
-              className={`min-h-12 shrink-0 text-[18px] font-semibold underline-offset-[7px] decoration-[3px] ${category === c.id ? "underline" : "text-ink/85 hover:underline"}`}
-            >
-              {c.name}
-            </button>
-          ))}
+      {/* its height is kept while the prices are on their way */}
+      <div className={`mt-3 ${data && !ceilings.length ? "" : "min-h-12"} overflow-x-auto [scrollbar-width:none] md:mt-2 [&::-webkit-scrollbar]:hidden`}>
+        <div className="flex w-max gap-3 px-5 md:px-0" role="group" aria-label="Limite de preço">
+          {ceilings.map((v) => <PriceLimit key={v} max={v} on={max === v} count={count({ max: v })} onClick={() => set("ate", max === v ? "" : String(v))} />)}
         </div>
       </div>
-
-      <div className="container mt-1 md:hidden">
-        <button type="button" className="btn-quiet" aria-expanded={more} aria-controls="mais-filtros" onClick={() => setMore(!more)}>
-          {more ? "Menos filtros" : `Estado, preço e ordem${hiddenOn ? ` (${hiddenOn})` : ""}`}
-        </button>
       </div>
-      <div id="mais-filtros" className={`container mt-2 grid-cols-2 gap-3 md:mt-4 md:flex md:items-end md:gap-4 ${more ? "grid" : "hidden"}`}>
+
+      <div className="container mt-4 flex-wrap md:mt-5 md:flex md:items-end md:gap-x-8 md:gap-y-4">
+        <div className="flex items-end gap-3">
+        <label className="block min-w-0 flex-1 md:w-[20rem]">
+          <span className="label max-md:sr-only">Buscar</span>
+          <input ref={search} id="buscar" className="field text-[18px]" type="search" value={query} onChange={(e) => set("busca", e.target.value)} placeholder="couro, linho" enterKeyHint="search" />
+        </label>
+        <button type="button" className="btn-line shrink-0 px-4 md:hidden" aria-expanded={more} aria-controls="mais-filtros" onClick={() => setMore(!more)}>
+          Estado e ordem{hiddenOn ? ` (${hiddenOn})` : ""}
+        </button>
+        </div>
+        <div id="mais-filtros" className={`mt-3 grid-cols-2 gap-3 md:mt-0 md:flex md:items-end md:gap-4 ${more ? "grid" : "hidden"}`}>
         <label>
           <span className="label">Estado</span>
           <select className="field" value={condition} onChange={(e) => set("estado", e.target.value)}>
             <option value="">Qualquer um</option>
-            {Object.entries(CONDITION_LABEL).map(([k, v]) => <option key={k} value={k}>{v}</option>)}
-          </select>
-        </label>
-        <label>
-          <span className="label">Preço</span>
-          <select className="field" value={max ? String(max) : ""} onChange={(e) => set("ate", e.target.value)}>
-            <option value="">Qualquer preço</option>
-            {PRICES.map((v) => <option key={v} value={v}>Até R$ {v}</option>)}
+            {Object.entries(CONDITION_LABEL).map(([k, v]) => {
+              const n = count({ condition: k });
+              return <option key={k} value={k} disabled={n === 0 && condition !== k}>{v} ({n})</option>;
+            })}
           </select>
         </label>
         <label>
@@ -183,17 +193,28 @@ export default function Catalog() {
             <option value="caro">Maior preço</option>
           </select>
         </label>
-        <label className="flex min-h-12 items-center gap-2.5 self-end text-[16px] font-semibold">
+        <label className="col-span-2 flex min-h-12 items-center gap-2.5 self-end text-[16px] font-semibold">
           <input type="checkbox" className="h-6 w-6 shrink-0 accent-[rgb(var(--night))]" checked={showSold} onChange={(e) => set("vendidas", e.target.checked ? "1" : "")} />
           Mostrar vendidas
         </label>
+        </div>
+        <div ref={shelf} className="relative -mx-5 mt-2 flex gap-x-5 overflow-x-auto px-5 [scrollbar-width:none] md:mx-0 md:mt-0 md:px-0 md:flex-wrap md:basis-full [&::-webkit-scrollbar]:hidden" role="group" aria-label="Categorias">
+          {[{ id: "", name: "Tudo" }, ...(data?.categories ?? [])].map((c) => (
+            <button
+              key={c.id || "tudo"}
+              onClick={() => set("categoria", c.id)}
+              aria-pressed={category === c.id}
+              className={`min-h-12 shrink-0 text-[18px] font-semibold underline-offset-[7px] decoration-[3px] ${category === c.id ? "underline" : "text-ink/85 hover:underline"}`}
+            >
+              {c.name}
+              {data && <span className="ml-1.5 inline-block text-[15px] font-normal">{count({ category: c.id })}</span>}
+            </button>
+          ))}
+        </div>
       </div>
-
-      {active.length > 0 && !empty && (
-        <ul className="container mt-5 flex flex-wrap gap-2" aria-label="Filtros ligados">
-          {active.map((a) => <li key={a.key}><LiftFilter label={a.label} onClick={() => set(a.key, "")} /></li>)}
-        </ul>
-      )}
+      {read !== query && !empty && <p className="container mt-5 text-[17px]">Nenhuma peça tem "{query}" escrito. Estas têm <strong>{read}</strong>.</p>}
+      {/* sizes, prices and words show by themselves that they are on; the state is folded away on a phone */}
+      {condition && !empty && !more && <p className="container mt-4 md:hidden"><LiftFilter label={CONDITION_LABEL[condition as Condition] ?? condition} onClick={() => set("estado", "")} /></p>}
 
       <div ref={results} className="container [overflow-anchor:none]">
         {isError ? (
@@ -209,13 +230,13 @@ export default function Catalog() {
               <p className="display text-[2.6rem] md:text-6xl">Nada pendurado assim.</p>
               <p className="mt-4 max-w-md text-[17px]">{active.length ? "Tire um filtro e veja o que aparece:" : "Essa gaveta está vazia agora."}</p>
               <div className="mt-5 flex flex-wrap items-center gap-2">
-                {active.map((a) => <LiftFilter key={a.key} label={a.label} onClick={() => set(a.key, "")} />)}
+                {active.map((a) => <LiftFilter key={a.key} label={a.label} back={count(a.without)} onClick={() => set(a.key, "")} />)}
                 <button className="btn-quiet ml-1" onClick={active.length ? clear : () => setParams({}, { replace: true })}>{active.length > 1 ? "Tirar todos" : "Ver a arara inteira"}</button>
               </div>
             </div>
           </div>
         ) : (
-          <ul ref={rail} className="railed relative mt-10 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-8 md:gap-y-14 xl:grid-cols-4">
+          <ul ref={rail} className="railed relative mt-7 grid grid-cols-2 gap-x-4 gap-y-10 md:grid-cols-3 md:gap-x-8 md:gap-y-14 xl:grid-cols-4">
             {isLoading ? Array.from({ length: 8 }, (_, i) => <li key={i} data-key={`vazio-${i}`}><ProductCardSkeleton /></li>) : items}
           </ul>
         )}
@@ -224,10 +245,19 @@ export default function Catalog() {
   );
 }
 
-function LiftFilter({ label, onClick }: { label: string; onClick: () => void }) {
+interface Active {
+  key: string;
+  label: string;
+  said: string;
+  without: Partial<Filters>;
+}
+
+/** `back` is how many pieces return with this filter gone. */
+function LiftFilter({ label, back, onClick }: { label: string; back?: number; onClick: () => void }) {
   return (
-    <button type="button" onClick={onClick} aria-label={`Tirar filtro ${label}`} className="night inline-flex min-h-11 items-center gap-2 rounded-[6px] px-3.5 text-[16px] font-semibold">
+    <button type="button" onClick={onClick} aria-label={`Tirar filtro ${label}${back === undefined ? "" : `, ${back ? `voltam ${pieces(back)}` : "continua sem peças"}`}`} className="night inline-flex min-h-11 items-center gap-2 rounded-[6px] px-3.5 text-[16px] font-semibold">
       {label}
+      {back !== undefined && <span className="font-normal">{back ? `volta${back === 1 ? "" : "m"} ${back}` : "não basta"}</span>}
       <IconClose width={16} height={16} strokeWidth={2.4} />
     </button>
   );

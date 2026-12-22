@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Product } from "@shared/types";
-import { filterProducts, sizeBucket, type Filters } from "./filter";
+import { ceilingsFor, filterProducts, sizeBucket, spell, type Filters } from "./filter";
 
 const make = (o: Partial<Product>): Product => ({
   id: "x", title: "x", description: "", price: 5000, originalPrice: null, condition: "boa", size: "M",
@@ -28,6 +28,22 @@ describe("catalog filter", () => {
     expect(ids({ query: "dourada oculos" })).toEqual(["glasses"]);
     expect(ids({ query: "calca" })).toEqual(["jeans"]);
     expect(ids({ query: "casaco" })).toEqual([]);
+  });
+  it("forgives typing errors, but only in words no listing has", () => {
+    expect(spell("camiza", all)).toBe("camisa");
+    expect(spell("ocluos dorada", all)).toBe("oculos dourada");
+    expect(spell("camisas", all)).toBe("camisa");
+    expect(spell("Camis azul", all)).toBe("Camis azul");
+    expect(spell("casaco", all)).toBe("casaco");
+    expect(spell("jean", all)).toBe("jean");
+  });
+  it("finds a category by its name", () => {
+    expect(ids({ query: "acessorios" })).toEqual(["glasses"]);
+  });
+  it("offers only price limits that change something", () => {
+    expect(ceilingsFor([shirt, jeans, glasses], 0)).toEqual([50]);
+    expect(ceilingsFor([shirt, jeans, glasses], 70)).toEqual([50, 70]);
+    expect(ceilingsFor([], 0)).toEqual([]);
   });
   it("sorts by price", () => {
     expect(ids({ sort: "barato" })).toEqual(["shirt", "jeans", "glasses"]);

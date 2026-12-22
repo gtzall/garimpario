@@ -1,6 +1,8 @@
 import type { Config } from "tailwindcss";
 
 export default {
+  // a finger leaves no hover behind
+  future: { hoverOnlyWhenSupported: true },
   content: ["./index.html", "./src/**/*.{ts,tsx}"],
   theme: {
     container: {
