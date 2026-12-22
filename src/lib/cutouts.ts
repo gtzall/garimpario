@@ -1,6 +1,6 @@
-// Every demo piece was photographed on one table (public/seed/mesa.jpg, 1600x900).
-// These outlines cut each object out of that single photo, and the garments are
-// sewn from swatches of the cloth in it: nothing is shown that is not in the picture.
+// Every demo object was photographed on one table (public/seed/mesa.jpg, 1600x900).
+// These outlines cut each one out of that single photo. The garments are drawings:
+// their outlines are in lib/garments.ts and their art comes from scripts/pecas.
 
 /** Red, green and blue gain. The photo has a warm cast that turns denim olive and white porcelain amber. */
 export type Balance = [number, number, number];
@@ -27,10 +27,8 @@ export interface ClothCut {
   cut: GarmentCut;
   /** on the rail: how big this garment is next to the others */
   hang: number;
-  /** a swatch grown from the clean parts of that cloth in the photo, so no other garment of the pile shows */
-  cloth: string;
+  /** the colour under the drawing, where a 3D seam looks past its edge */
   base: string;
-  thread: string;
 }
 
 export type Cut = ObjectCut | ClothCut;
@@ -109,12 +107,12 @@ export const CUTS: Record<string, Cut> = {
   "livro-capa-escura": { kind: "object", hang: [0.84, 0.34], box: [1190, -14, 410, 214], shapes: [DARK_BOOK] },
   "livro-capa-clara": { kind: "object", hang: [0.88, 0.26], box: [1184, 78, 416, 242], shapes: [LIGHT_BOOK] },
 
-  "camisa-vermelha": { kind: "cloth", cut: "shirt", hang: 1, cloth: "/seed/pano-vermelha.webp", base: "#cf0c1e", thread: "#f6d9c4" },
-  "camisa-verde": { kind: "cloth", cut: "henley", hang: 0.97, cloth: "/seed/pano-verde.webp", base: "#178a56", thread: "#c9f0dc" },
-  "polo-roxa": { kind: "cloth", cut: "polo", hang: 0.88, cloth: "/seed/pano-roxa.webp", base: "#54204a", thread: "#e6c9dc" },
-  "camiseta-laranja": { kind: "cloth", cut: "tee", hang: 0.9, cloth: "/seed/pano-laranja.webp", base: "#e8620a", thread: "#ffd9b0" },
-  "blusa-mostarda": { kind: "cloth", cut: "blouse", hang: 0.94, cloth: "/seed/pano-mostarda.webp", base: "#b87f10", thread: "#fbe9b4" },
-  "calca-jeans": { kind: "cloth", cut: "jeans", hang: 1.02, cloth: "/seed/pano-jeans.webp", base: "#4b5a6e", thread: "#d9a860" },
+  "camisa-vermelha": { kind: "cloth", cut: "shirt", hang: 1, base: "#cf0c1e" },
+  "camisa-verde": { kind: "cloth", cut: "henley", hang: 0.97, base: "#178a56" },
+  "polo-roxa": { kind: "cloth", cut: "polo", hang: 0.88, base: "#54204a" },
+  "camiseta-laranja": { kind: "cloth", cut: "tee", hang: 0.9, base: "#e8620a" },
+  "blusa-mostarda": { kind: "cloth", cut: "blouse", hang: 0.94, base: "#b87f10" },
+  "calca-jeans": { kind: "cloth", cut: "jeans", hang: 1.02, base: "#4b5a6e" },
 };
 
 /** Seed photo name behind a product image, when it has a hand-made cutout. */
@@ -122,3 +120,6 @@ export function cutFor(images: string[]): Cut | null {
   const name = images[0]?.match(/^\/seed\/([a-z-]+)\.jpg$/)?.[1];
   return (name && CUTS[name]) || null;
 }
+
+/** The drawing of a garment: small for cards, large where it is the subject, and seen from behind. Made by scripts/pecas. */
+export const artOf = (images: string[], size: "frente" | "frente-g" | "verso") => images[0].replace(/\.jpg$/, `-${size}.webp`);

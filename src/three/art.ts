@@ -1,7 +1,7 @@
 // Paints a piece on a canvas, from the same data the SVG cutouts use, so the 3D
 // pieces are the 2D ones and not a lookalike.
-import { cutFor, type Balance, type ClothCut, type Cut, type ObjectCut } from "@/lib/cutouts";
-import { BLOCK, COLLAR, COLLAR_BACK, DETAILS, DETAILS_BACK, HOOK, INSIDE, PHOTO, SWATCH, panelsOf } from "@/lib/garments";
+import { artOf, cutFor, type Balance, type ClothCut, type Cut, type ObjectCut } from "@/lib/cutouts";
+import { BLOCK, HOOK, PHOTO, silhouette } from "@/lib/garments";
 
 export interface Art {
   canvas: HTMLCanvasElement;
@@ -41,10 +41,7 @@ function whiteBalance(g: CanvasRenderingContext2D, gain: Balance) {
   g.putImageData(d, 0, 0);
 }
 
-function paintCloth(g: CanvasRenderingContext2D, cut: ClothCut, photo: HTMLImageElement, opts: Options) {
-  const panels = panelsOf(cut, opts.back);
-  const collar = (opts.back ? COLLAR_BACK : COLLAR)[cut.cut];
-  const inside = opts.back ? undefined : INSIDE[cut.cut];
+function paintCloth(g: CanvasRenderingContext2D, cut: ClothCut, art: HTMLImageElement, opts: Options) {
   g.lineJoin = g.lineCap = "round";
   if (opts.hook) {
     g.strokeStyle = EDGE;
@@ -54,68 +51,16 @@ function paintCloth(g: CanvasRenderingContext2D, cut: ClothCut, photo: HTMLImage
   if (opts.edge || opts.bleed) {
     g.strokeStyle = g.fillStyle = opts.bleed ? cut.base : EDGE;
     g.lineWidth = 11;
-    for (const d of [...panels.map((p) => p.d), collar ?? ""]) {
+    for (const d of silhouette(cut)) {
       const path = new Path2D(d);
       g.fill(path);
       g.stroke(path);
     }
   }
-  const cloth = sheet(g.canvas.width, g.canvas.height);
-  cloth.g.setTransform(g.getTransform());
-  for (const p of panels) {
-    cloth.g.save();
-    cloth.g.clip(new Path2D(p.d));
-    cloth.g.fillStyle = cut.base;
-    cloth.g.fillRect(-12, 0, 264, 300);
-    cloth.g.translate(120, 60);
-    cloth.g.rotate((p.turn * Math.PI) / 180);
-    cloth.g.translate(p.at[0] - 120, p.at[1] - 60);
-    cloth.g.drawImage(photo, 0, 0, ...SWATCH);
-    cloth.g.restore();
-  }
-  if (inside) {
-    const path = new Path2D(inside);
-    g.fillStyle = cut.base;
-    g.fill(path);
-    g.fillStyle = "rgb(38 10 28 / .5)";
-    g.fill(path);
-  }
-  g.save();
-  g.resetTransform();
-  g.drawImage(cloth.canvas, 0, 0);
-  g.restore();
-  g.lineWidth = 1.2;
-  g.strokeStyle = "rgb(38 10 28 / .28)";
-  for (const p of panels) g.stroke(new Path2D(p.d));
-  if (collar) {
-    const path = new Path2D(collar);
-    g.fillStyle = cut.base;
-    g.fill(path);
-    g.strokeStyle = "rgb(38 10 28 / .4)";
-    g.stroke(path);
-  }
-  const { lines, dots } = opts.back ? { lines: DETAILS_BACK[cut.cut], dots: [] } : DETAILS[cut.cut];
-  g.lineCap = "butt";
-  for (const l of lines) {
-    g.globalAlpha = l.opacity ?? 1;
-    g.strokeStyle = l.color === "thread" ? cut.thread : l.color;
-    g.lineWidth = l.width;
-    g.setLineDash(l.dash ? [3, 2.4] : []);
-    g.stroke(new Path2D(l.d));
-  }
-  g.globalAlpha = 1;
-  g.setLineDash([]);
-  g.lineWidth = 0.8;
-  for (const o of dots) {
-    g.beginPath();
-    g.arc(o.x, o.y, o.r, 0, Math.PI * 2);
-    g.fillStyle = o.fill;
-    g.fill();
-    if (o.line) {
-      g.strokeStyle = o.line;
-      g.stroke();
-    }
-  }
+  // the back is drawn as it is seen from behind, and the texture wants it seen through the front
+  if (opts.back) g.transform(-1, 0, 0, 1, BLOCK[0] * 2 + BLOCK[2], 0);
+  g.imageSmoothingQuality = "high";
+  g.drawImage(art, ...BLOCK);
 }
 
 function paintObject(g: CanvasRenderingContext2D, cut: ObjectCut, photo: HTMLImageElement, opts: Options) {
@@ -169,7 +114,7 @@ export interface Options {
   bleed?: boolean;
   /** draw the metal hook of the hanger too */
   hook?: boolean;
-  /** the other side of a garment: the same cloth, with no front opening */
+  /** the other side of a garment */
   back?: boolean;
 }
 
@@ -192,7 +137,8 @@ export async function paintPiece(urls: string[], width: number, opts: Options = 
     g.drawImage(img, m + (w - img.naturalWidth * s) / 2, m + (h - img.naturalHeight * s) / 2, img.naturalWidth * s, img.naturalHeight * s);
     return { canvas, box: [0, 0, 400, 500], cut: null };
   }
-  const photo = await loadImage(cut.kind === "cloth" ? cut.cloth : PHOTO);
+  // a card never needs more than the small drawing, even on a dense screen
+  const photo = await loadImage(cut.kind === "object" ? PHOTO : artOf(urls, opts.back ? "verso" : width > 560 ? "frente-g" : "frente"));
   const box = cut.kind === "cloth" ? BLOCK : cut.box;
   const k = width / box[2];
   const { canvas, g } = sheet(width, box[3] * k);

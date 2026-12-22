@@ -1,6 +1,6 @@
 import { useId } from "react";
-import { cutFor, type Balance, type ClothCut, type ObjectCut } from "@/lib/cutouts";
-import { BLOCK, COLLAR, DETAILS, HOOK, INSIDE, PHOTO, SWATCH, panelsOf } from "@/lib/garments";
+import { artOf, cutFor, type Balance, type ClothCut, type ObjectCut } from "@/lib/cutouts";
+import { BLOCK, HOOK, PHOTO, silhouette } from "@/lib/garments";
 
 const EDGE = "rgb(var(--panel))";
 
@@ -55,48 +55,26 @@ export function Hanger({ className = "" }: { className?: string }) {
   );
 }
 
-function ClothGarment({ cut, title, edge }: { cut: ClothCut; title?: string; edge: boolean }) {
-  const id = useId();
-  const panels = panelsOf(cut);
-  const collar = COLLAR[cut.cut];
-  const inside = INSIDE[cut.cut];
-  const { lines, dots } = DETAILS[cut.cut];
+function ClothGarment({ cut, art, title, edge }: { cut: ClothCut; art: string; title?: string; edge: boolean }) {
+  const [x, y, width, height] = BLOCK;
   return (
     <svg viewBox={BLOCK.join(" ")} className="block h-full w-full" role={title ? "img" : undefined} aria-label={title} aria-hidden={title ? undefined : true}>
       <path d={HOOK} fill="none" stroke={EDGE} strokeWidth="4.5" strokeLinecap="round" />
-      {edge && (
-        <g fill={EDGE} stroke={EDGE} strokeWidth="11" strokeLinejoin="round">
-          {panels.map(({ d }) => <path key={d} d={d} />)}
-          {collar && <path d={collar} />}
-        </g>
-      )}
-      {inside && <path d={inside} fill={cut.base} />}
-      {inside && <path d={inside} fill="rgb(38 10 28 / .5)" />}
-      {panels.map(({ d, at, turn }, i) => (
-        <g key={d}>
-          <clipPath id={`${id}${i}`}><path d={d} /></clipPath>
-          <g clipPath={`url(#${id}${i})`}>
-            <rect x="-12" y="0" width="264" height="300" fill={cut.base} />
-            <image href={cut.cloth} width={SWATCH[0]} height={SWATCH[1]} preserveAspectRatio="none" transform={`rotate(${turn} 120 60) translate(${at.join(" ")})`} />
-          </g>
-          <path d={d} fill="none" stroke="rgb(38 10 28 / .28)" strokeWidth="1.2" />
-        </g>
-      ))}
-      {collar && <path d={collar} fill={cut.base} stroke="rgb(38 10 28 / .4)" strokeWidth="1.2" />}
-      {lines.map((l) => <path key={l.d} d={l.d} fill="none" stroke={l.color === "thread" ? cut.thread : l.color} strokeWidth={l.width} strokeDasharray={l.dash ? "3 2.4" : undefined} opacity={l.opacity} />)}
-      {dots.map((o) => <circle key={o.y} cx={o.x} cy={o.y} r={o.r} fill={o.fill} stroke={o.line} strokeWidth=".8" />)}
+      {edge && <g fill={EDGE} stroke={EDGE} strokeWidth="11" strokeLinejoin="round">{silhouette(cut).map((d) => <path key={d} d={d} />)}</g>}
+      <image href={art} x={x} y={y} width={width} height={height} />
     </svg>
   );
 }
 
 /**
- * A piece for sale. With a cutout it is a die-cut of the photo; anything the
- * admin uploads later has no cutout and shows as a plain photo print.
+ * A piece for sale: a die-cut of the photo, or a drawn garment. Anything the
+ * admin uploads later has no cutout and shows as a plain photo print. `large`
+ * is for a garment shown much bigger than a card.
  */
-export function Piece({ images, title, edge = true, eager = false }: { images: string[]; title?: string; edge?: boolean; eager?: boolean }) {
+export function Piece({ images, title, edge = true, eager = false, large = false }: { images: string[]; title?: string; edge?: boolean; eager?: boolean; large?: boolean }) {
   const cut = cutFor(images);
   if (cut?.kind === "object") return <ObjectSticker cut={cut} title={title} edge={edge} />;
-  if (cut?.kind === "cloth") return <ClothGarment cut={cut} title={title} edge={edge} />;
+  if (cut?.kind === "cloth") return <ClothGarment cut={cut} art={artOf(images, large ? "frente-g" : "frente")} title={title} edge={edge} />;
   if (!images[0]) return <span className="flex h-full min-h-24 w-full items-center justify-center bg-panel p-4 text-center text-[15px] text-night/80">Sem foto ainda</span>;
   return <img src={images[0]} alt={title ?? ""} loading={eager ? "eager" : "lazy"} className="block h-full w-full border-[6px] border-panel object-cover" />;
 }

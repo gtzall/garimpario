@@ -316,7 +316,7 @@ function CareLabel({ garment }: { garment?: Product }) {
       <div className="md:grid md:h-full md:grid-cols-12 md:items-start">
         {garment && (
           <Link to={`/peca/${garment.id}`} onClick={open} aria-label={label(garment)} className="group -ml-[16vw] block w-[120vw] md:col-span-7 md:ml-[-9vw] md:w-[68vw]">
-            <span data-art className="sticker block aspect-[264/348] transition-transform duration-500 ease-out group-hover:rotate-1"><Piece images={garment.images} /></span>
+            <span data-art className="sticker block aspect-[264/348] transition-transform duration-500 ease-out group-hover:rotate-1"><Piece images={garment.images} large /></span>
           </Link>
         )}
         <div className={`relative z-10 mx-auto w-[min(88vw,25rem)] pb-14 md:col-span-4 md:self-center ${garment ? "-mt-[46vw] md:-ml-[3vw] md:mt-0" : ""}`}>
