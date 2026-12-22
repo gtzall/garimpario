@@ -69,7 +69,7 @@ export default function AccountPage() {
         <h1 className="display text-[clamp(3.2rem,13vw,9rem)]">Oi, {me.data.user.name.split(" ")[0]}.</h1>
         <button className="btn-line" onClick={logout}>Sair desta conta</button>
       </div>
-      <p className="mt-4 text-[17px]"><span className="break-all">{me.data.user.email}</span>. Sair encerra a conta em todos os aparelhos.</p>
+      <p className="mt-4 text-[17px]"><span className="break-all">{me.data.user.email}</span>. Sair fecha a sessão nos outros aparelhos também.</p>
 
       <section className="mt-14" aria-labelledby="pedidos">
         <h2 id="pedidos" className="display text-4xl">Pedidos</h2>

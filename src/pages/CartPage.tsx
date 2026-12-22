@@ -4,7 +4,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { formatBRL, type Order } from "@shared/types";
 import { PAGES } from "@shared/pages";
-import { api, useCart, useCartMutations, useMe } from "@/lib/api";
+import { ApiError, api, mergeBag, useCart, useCartMutations, useMe } from "@/lib/api";
+import { draft } from "@/lib/draft";
 import { Seo } from "@/components/Seo";
 import { IconTrash } from "@/components/Icons";
 import { Piece } from "@/components/Piece";
@@ -15,6 +16,8 @@ import { useRailFlip } from "@/lib/railFlip";
 import { LINES } from "@/lib/filo";
 import { tellFilo, useFiloLine } from "@/lib/filoStore";
 
+const typed = draft("garimpario:entrega", ["name", "phone", "address", "email"]);
+
 export default function CartPage() {
   const me = useMe();
   const cart = useCart();
@@ -22,6 +25,8 @@ export default function CartPage() {
   const navigate = useNavigate();
   const qc = useQueryClient();
   const [error, setError] = useState("");
+  const [known, setKnown] = useState(false);
+  const [start] = useState(typed.read);
   const [busy, setBusy] = useState(false);
   // decided once, when the bag opens: what happens in it afterwards has its own lines
   const [opened, setOpened] = useState<string | null>(null);
@@ -38,7 +43,7 @@ export default function CartPage() {
     const fields = [...(form.current?.elements ?? [])].filter((f): f is HTMLInputElement => f.matches("input,textarea"));
     setSewn(fields.length ? (fields.filter((f) => f.validity.valid).length / fields.length) * 0.92 : 0);
   };
-  const open = Boolean(cart.data?.items.length && me.data?.user);
+  const open = Boolean(cart.data?.items.length);
   useEffect(measure, [open]);
 
   if (me.isLoading) return <div className="container min-h-dvh pt-16"><div className="skeleton h-16 w-2/3" /></div>;
@@ -64,16 +69,29 @@ export default function CartPage() {
     const f = new FormData(e.currentTarget);
     setBusy(true);
     setError("");
+    setKnown(false);
+    const field = (k: string) => String(f.get(k) ?? "");
     try {
+      if (!me.data?.user) {
+        // one form does both: the account first, then the bag of this browser goes into it
+        await api("/auth/signup", { method: "POST", json: { name: field("name"), email: field("email"), password: field("password") } }).catch((e) => {
+          setKnown(e instanceof ApiError && e.status === 409);
+          throw e;
+        });
+        await mergeBag(qc);
+      }
       const order = await api<Order>("/orders", {
         method: "POST",
-        json: { name: String(f.get("name")), phone: String(f.get("phone")), address: String(f.get("address")) },
+        json: { name: field("name"), phone: field("phone"), address: field("address") },
       });
+      typed.forget();
       await qc.invalidateQueries();
       navigate(`/pedido/${order.id}`, { state: { fresh: true } });
     } catch (err) {
       tellFilo({ type: "error", line: LINES.error });
       setError((err as Error).message);
+      // the account may exist by now even if the order does not
+      qc.invalidateQueries({ queryKey: ["me"] });
       qc.invalidateQueries({ queryKey: ["cart"] });
     } finally {
       setBusy(false);
@@ -142,32 +160,39 @@ export default function CartPage() {
               </p>
               {unavailable.length > 0 && <p className="mt-3 text-[15px] text-alert">O total já não conta as peças que saíram.</p>}
               <p className="mt-3 text-[15px] text-ink/80">Frete combinado por mensagem depois do pagamento.</p>
-              {!me.data?.user ? (
-                <div className="mt-6">
-                  <p className="text-[17px]">Pra fechar o pedido, a loja precisa saber quem é você. A sacola vai junto.</p>
-                  <Link to="/entrar?modo=criar&volta=/sacola" className="btn-ink mt-5 w-full">Criar conta e fechar</Link>
-                  <Link to="/entrar?volta=/sacola" className="btn-line mt-3 w-full">Já tenho conta</Link>
-                </div>
-              ) : (
-              <form ref={form} onSubmit={checkout} onInput={measure} className="mt-6 space-y-4">
+              {!me.data?.user && <Link to="/entrar?volta=/sacola" className="btn-quiet mt-2">Já tenho conta</Link>}
+              <form ref={form} onSubmit={checkout} onInput={(e) => { measure(); typed.onInput(e); }} className="mt-4 space-y-4">
                 <label className="block">
                   <span className="label">Quem recebe</span>
-                  <input className="field" name="name" required minLength={2} maxLength={80} autoComplete="name" defaultValue={me.data.user.name} />
+                  <input className="field" name="name" required minLength={2} maxLength={80} autoComplete="name" defaultValue={start.name ?? me.data?.user?.name} />
                 </label>
                 <label className="block">
                   <span className="label">Telefone ou WhatsApp</span>
-                  <input className="field" name="phone" required inputMode="tel" autoComplete="tel" pattern="[0-9\(\)+\-\s]{8,20}" />
+                  <input className="field" name="phone" required inputMode="tel" autoComplete="tel" pattern="[0-9\(\)+\-\s]{8,20}" title="Só números, com DDD" placeholder="11 90000-0000" defaultValue={start.phone} />
                 </label>
                 <label className="block">
                   <span className="label">Endereço completo, com CEP</span>
-                  <textarea className="field min-h-24" name="address" required minLength={10} maxLength={300} autoComplete="street-address" />
+                  <textarea className="field min-h-24" name="address" required minLength={10} maxLength={300} autoComplete="street-address" defaultValue={start.address} />
                 </label>
-                {error && <p role="alert" className="error-note">{error}</p>}
+                {!me.data?.user && (
+                  <fieldset className="space-y-4 border-t-2 border-dashed border-ink/40 pt-4">
+                    <legend className="sr-only">Sua conta</legend>
+                    <p className="text-[16px]">Com e-mail e senha você acompanha o pedido e volta quando quiser.</p>
+                    <label className="block">
+                      <span className="label">E-mail</span>
+                      <input className="field" name="email" type="email" required maxLength={120} autoComplete="email" defaultValue={start.email} />
+                    </label>
+                    <label className="block">
+                      <span className="label">Crie uma senha, 8 letras ou mais</span>
+                      <input className="field" name="password" type="password" required minLength={8} maxLength={200} autoComplete="new-password" />
+                    </label>
+                  </fieldset>
+                )}
+                {error && <p role="alert" className="error-note">{known ? <>Esse e-mail já tem conta. <Link to="/entrar?volta=/sacola" className="underline underline-offset-4">Entre com ele</Link>: a sacola e a entrega continuam aqui.</> : error}</p>}
                 <button className="btn-ink w-full" disabled={busy || items.every((i) => !i.available)}>
                   {busy ? "Fechando…" : "Fechar e pagar com PIX"}
                 </button>
               </form>
-              )}
             </div>
           </section>
         </div>

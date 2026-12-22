@@ -27,7 +27,7 @@ export function Privacy() {
       <h2>Como guardamos</h2>
       <p>Tudo fica num armazenamento privado da Vercel, e os registros de conta, sacola e pedido são criptografados antes de serem gravados. Ninguém além do administrador da loja vê pedidos, e ele vê só o necessário pra separar e enviar.</p>
       <h2>Cookies</h2>
-      <p>Usamos um único cookie de sessão, que mantém você logado por até 7 dias. Não tem cookie de propaganda nem rastreamento de terceiros. A sacola de quem ainda não entrou, as favoritas e a escolha de dispensar a Filó ficam só no seu navegador. As fontes do site são servidas por ele mesmo.</p>
+      <p>Usamos um único cookie de sessão, que mantém você logado por até 7 dias. Não tem cookie de propaganda nem rastreamento de terceiros. A sacola de quem ainda não entrou, as favoritas e a escolha de dispensar a Filó ficam só no seu navegador. O que você digita pra entrega fica na aba até fechar o pedido, menos a senha. As fontes do site são servidas por ele mesmo.</p>
       <h2>Pagamento</h2>
       <p>O pagamento é por PIX direto do seu banco. A loja nunca recebe nem guarda dados de cartão ou de conta bancária.</p>
       <h2>Seus direitos</h2>
