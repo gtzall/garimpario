@@ -245,7 +245,8 @@ export default function Layout({ children }: { children: ReactNode }) {
       </main>
       <Footer />
       {pathname !== "/admin" && <Filo />}
-      <div hidden dangerouslySetInnerHTML={{ __html: FILO_DEFS }} />
+      {/* not `hidden`: without a box the browser forgets the colour of the die-cut edge and paints it black */}
+      <div className="absolute" aria-hidden dangerouslySetInnerHTML={{ __html: FILO_DEFS }} />
     </div>
   );
 }
