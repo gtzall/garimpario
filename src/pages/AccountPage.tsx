@@ -1,10 +1,50 @@
+import { useState, type FormEvent } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useQueryClient } from "@tanstack/react-query";
+import { toast } from "sonner";
 import { formatBRL } from "@shared/types";
+import { PAGES } from "@shared/pages";
 import { api, useMe, useOrders } from "@/lib/api";
 import { Seo } from "@/components/Seo";
 import { useFiloLine } from "@/lib/filoStore";
 import { StatusPill } from "./OrderPage";
+
+/** Closed until asked for, and the password is the last question: nothing here can be undone. */
+function DeleteAccount() {
+  const qc = useQueryClient();
+  const navigate = useNavigate();
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+  const submit = async (e: FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const password = String(new FormData(e.currentTarget).get("password"));
+    setBusy(true);
+    setError("");
+    try {
+      await api("/account/delete", { method: "POST", json: { password } });
+      qc.clear();
+      navigate("/");
+      toast.success("Conta apagada.", { description: "Cadastro, sacola e pedidos não existem mais." });
+    } catch (err) {
+      setError((err as Error).message);
+      setBusy(false);
+    }
+  };
+  return (
+    <details className="mt-20 max-w-2xl border-t-2 border-dashed border-ink/40 pt-3">
+      <summary className="flex min-h-11 w-fit cursor-pointer items-center text-[17px] font-semibold underline underline-offset-[6px]">Apagar a conta</summary>
+      <form onSubmit={submit} className="panel mt-3 p-6 md:p-8">
+        <p className="text-[17px]">Somem o cadastro, a sacola e todos os pedidos. O que está esperando PIX volta pra arara. Não dá pra desfazer.</p>
+        <label className="mt-5 block max-w-sm">
+          <span className="label">Sua senha</span>
+          <input className="field" name="password" type="password" required autoComplete="current-password" />
+        </label>
+        {error && <p role="alert" className="error-note mt-4">{error}</p>}
+        <button className="btn-line mt-5" disabled={busy}>{busy ? "Apagando…" : "Apagar tudo"}</button>
+      </form>
+    </details>
+  );
+}
 
 export default function AccountPage() {
   const me = useMe();
@@ -24,7 +64,7 @@ export default function AccountPage() {
 
   return (
     <div className="container pt-8 md:pt-12">
-      <Seo title="Minha conta" description="Seus pedidos no Garimpário." path="/minha-conta" noindex />
+      <Seo {...PAGES["/minha-conta"]} path="/minha-conta" />
       <div className="flex flex-wrap items-end justify-between gap-4">
         <h1 className="display text-[clamp(3.2rem,13vw,9rem)]">Oi, {me.data.user.name.split(" ")[0]}.</h1>
         <button className="btn-line" onClick={logout}>Sair desta conta</button>
@@ -62,6 +102,7 @@ export default function AccountPage() {
           </ul>
         )}
       </section>
+      <DeleteAccount />
     </div>
   );
 }

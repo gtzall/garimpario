@@ -4,6 +4,7 @@ import { Link, Navigate, useLocation, useParams } from "react-router-dom";
 import QRCode from "qrcode";
 import { toast } from "sonner";
 import { ORDER_STATUS_LABEL, formatBRL } from "@shared/types";
+import { ORDER_PAGE } from "@shared/pages";
 import { ApiError, api, useMe, useOrder } from "@/lib/api";
 import { LINES, NAME, topOf } from "@/lib/filo";
 import { STAMP } from "@/lib/moments";
@@ -62,6 +63,9 @@ function Pix({ payload }: { payload: string }) {
     </div>
   );
 }
+
+/** How to reach the shop, as it should be read in a sentence. While it is empty no page promises a contact. */
+const CONTACT: string = import.meta.env.VITE_STORE_CONTACT?.trim() ?? "";
 
 const stampKey = (id: string) => `garimpario:carimbo:${id}`;
 function wasStamped(id: string): boolean {
@@ -125,7 +129,7 @@ export default function OrderPage() {
 
   return (
     <div className="container pt-8 md:pt-12">
-      <Seo title="Pedido" description="Detalhes e pagamento do seu pedido." path={`/pedido/${id}`} noindex />
+      <Seo {...ORDER_PAGE} path={`/pedido/${id}`} />
       {order.isLoading ? (
         <div aria-busy="true">
           <div className="skeleton h-16 w-2/3" />
@@ -153,7 +157,7 @@ export default function OrderPage() {
           <div className="min-w-0 md:col-span-7">
           {order.data.status === "expirado" && (
             <div className="panel p-6 md:p-8">
-              <p className="text-[17px]">Passaram 2 horas sem PIX e as peças voltaram pra arara. Se você já pagou, fale com a loja antes de pagar de novo: o pedido ainda pode ser confirmado se ninguém levou as peças.</p>
+              <p className="text-[17px]">Passaram 2 horas sem PIX e as peças voltaram pra arara. Se você já pagou, o pedido ainda pode ser confirmado se ninguém levou as peças.{CONTACT && ` Fale com a loja antes de pagar de novo: ${CONTACT}.`}</p>
               <Link to="/arara" className="btn-ink mt-5">Ver se ainda estão lá</Link>
             </div>
           )}
