@@ -1,5 +1,6 @@
 // A small cloth painter. A garment is a pile of parts; each part has an outline, folds laid by
 // hand, a weave that runs over those folds, and paint mixed from five colours of one tube.
+// Folds start small at a point of tension and open as they fall; how they break is up to the cloth.
 // The light always comes from the upper left. Everything is a function of the drawing, so a
 // close-up is the same drawing painted nearer, not an enlarged picture.
 
@@ -8,8 +9,10 @@ export type XY = [number, number];
 export type FoldPoint = [number, number, number, number];
 export interface Fold {
   p: FoldPoint[];
-  /** -1 crisp on the left of the line, 1 crisp on the right, 0 round */
+  /** the side where the cloth turns under: -1 left of the line, 1 right, 0 round */
   crisp?: number;
+  /** 0 a round fold, 1 a crease between two flat planes; the cloth decides when it is not said */
+  sharp?: number;
 }
 export type Weave = "twill" | "plain" | "pique" | "jersey" | "linen" | "denim";
 export interface Paint {
@@ -36,9 +39,13 @@ export interface PartSpec {
   outline?: number;
   /** free edges ripple with the folds */
   ripple?: number;
-  /** wrinkle of the cloth itself */
+  /** how much of its own rumpling the cloth shows here, 1 as it usually does */
   crumple?: number;
+  /** how much the whole part turns away from the light on its far side */
+  round?: number;
 }
+/** From the pattern on the table to the garment on its hanger. */
+export type Hang = (x: number, y: number) => readonly [number, number];
 export interface View {
   x: number;
   y: number;
@@ -59,6 +66,21 @@ export const noise = (x: number, y: number, s = 0) => {
   const u = x - i, v = y - j;
   const a = u * u * (3 - 2 * u), b = v * v * (3 - 2 * v);
   return ((hash(i, j, s) * (1 - a) + hash(i + 1, j, s) * a) * (1 - b) + (hash(i, j + 1, s) * (1 - a) + hash(i + 1, j + 1, s) * a) * b) * 2 - 1;
+};
+/** Flat little planes that meet in straight creases, the way pressed-in wrinkles do. */
+const facets = (x: number, y: number, s: number) => {
+  const k = (x + y) * 0.366, i = Math.floor(x + k), j = Math.floor(y + k), u = x + k - i, v = y + k - j;
+  const a = hash(i, j, s), c = hash(i + 1, j + 1, s);
+  return (u > v ? a * (1 - u) + hash(i + 1, j, s) * (u - v) + c * v : a * (1 - v) + hash(i, j + 1, s) * (v - u) + c * u) * 2 - 1;
+};
+/** How each cloth takes a fold: sharpness, how much it is smoothed (grid steps), its own rumpling and the size of that. */
+const HAND: Record<Weave, { sharp: number; soft: number; rumple: number; size: number }> = {
+  linen: { sharp: 0.85, soft: 1, rumple: 0.75, size: 26 },
+  denim: { sharp: 0.45, soft: 2, rumple: 0.45, size: 17 },
+  twill: { sharp: 0.3, soft: 2, rumple: 0.45, size: 34 },
+  plain: { sharp: 0.15, soft: 3, rumple: 0.4, size: 40 },
+  pique: { sharp: 0, soft: 4, rumple: 0, size: 40 },
+  jersey: { sharp: 0, soft: 5, rumple: 0, size: 40 },
 };
 const clamp = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
 const smooth = (a: number, b: number, v: number) => {
@@ -139,9 +161,9 @@ const shape = (pts: XY[]) => {
   return p;
 };
 
-function relief(s: PartSpec, flip: boolean, seed: number): Relief {
-  const fx = (x: number) => (flip ? 240 - x : x);
-  let edge = walk(s.d).map(([x, y]): XY => [fx(x), y]);
+function relief(s: PartSpec, flip: boolean, seed: number, place: Hang, weave: Weave): Relief {
+  const hand = HAND[weave];
+  let edge = walk(s.d).map(([x, y]): XY => [...place(x, y)]);
   const xs = edge.map((p) => p[0]), ys = edge.map((p) => p[1]);
   const pad = 5;
   const box = [
@@ -151,9 +173,13 @@ function relief(s: PartSpec, flip: boolean, seed: number): Relief {
   const [x0, y0, x1, y1] = box;
   const fold = new Float32Array(GW * GH);
   for (const f of s.folds ?? []) {
-    const line = spline(f.p).map(([x, y, w, a]): FoldPoint => [fx(x) + noise(y * 0.09, x * 0.09, seed) * 0.9, y + noise(x * 0.09, y * 0.09, seed + 5) * 0.9, w, a]);
+    const line = spline(f.p).map(([x, y, w, a]): FoldPoint => {
+      const [px, py] = place(x, y);
+      return [px + noise(y * 0.05, x * 0.05, seed) * 1.3, py + noise(x * 0.05, y * 0.05, seed + 5) * 1.3, w, a];
+    });
+    const sharp = f.sharp ?? hand.sharp;
     const crisp = (f.crisp ?? 0) * (flip ? -1 : 1);
-    const reach = Math.max(...f.p.map((p) => p[2])) * 3;
+    const reach = Math.max(...f.p.map((p) => p[2])) * 3.6;
     const lx = line.map((p) => p[0]), ly = line.map((p) => p[1]);
     const bx0 = Math.max(x0, ((Math.min(...lx) - reach - GX) * G) | 0), bx1 = Math.min(x1, ((Math.max(...lx) + reach - GX) * G) | 0);
     const by0 = Math.max(y0, ((Math.min(...ly) - reach - GY) * G) | 0), by1 = Math.min(y1, ((Math.max(...ly) + reach - GY) * G) | 0);
@@ -174,20 +200,22 @@ function relief(s: PartSpec, flip: boolean, seed: number): Relief {
             along = (k + t) / (line.length - 1);
           }
         }
-        // one flank falls quickly, the other eases out, as cloth does over an edge
-        const u = (Math.sqrt(best) / w) * (1 + crisp * sd * 0.55);
-        fold[j * GW + i] += a * Math.exp(-u * u) * smooth(0, 0.1, along) * smooth(0, 0.1, 1 - along);
+        // one flank turns under, the other eases out; the turn relaxes on the way down
+        const turn = crisp * sd * (1 - along * 0.35);
+        const u = Math.sqrt(best) / (w * (turn > 0 ? 1 - turn * 0.72 : 1 - turn * 0.6));
+        fold[j * GW + i] += a * (sharp * Math.max(0, 1 - u * 0.62) + (1 - sharp) * Math.exp(-u * u)) * smooth(0, 0.12, along) * smooth(0, 0.12, 1 - along);
       }
   }
-  // the cloth is never perfectly calm
-  const cr = s.crumple ?? 0.25;
+  // its own rumpling, gathered in places and absent in others
+  const cr = (s.crumple ?? 1) * hand.rumple;
   for (let j = y0; j < y1; j++)
     for (let i = x0; i < x1; i++) {
       const x = i / G + GX, y = j / G + GY;
-      const wx = x + noise(x * 0.05, y * 0.05, seed + 1) * 7, wy = y + noise(x * 0.05, y * 0.05, seed + 2) * 7;
-      fold[j * GW + i] += cr * (noise(wx * 0.11, wy * 0.045, seed + 3) * 1.5 + (0.5 - Math.abs(noise(wx * 0.12, wy * 0.09, seed + 4))) * 1.1);
+      const wx = x + noise(x * 0.03, y * 0.03, seed + 1) * 9, wy = y + noise(x * 0.03, y * 0.03, seed + 2) * 9;
+      const here = smooth(-0.35, 0.5, noise(x * 0.018, y * 0.014, seed + 4));
+      if (cr) fold[j * GW + i] += cr * here * (facets(wx / hand.size, (wy * 0.72) / hand.size, seed + 3) + 0.45 * facets((wx * 2.3) / hand.size, (wy * 1.7) / hand.size, seed + 6));
     }
-  blur(fold, 2, box);
+  blur(fold, hand.soft, box);
 
   // free edges follow the folds that reach them, and nobody cuts a perfect line
   const cy = (Math.min(...ys) + Math.max(...ys)) / 2, high = Math.max(...ys) - Math.min(...ys);
@@ -216,22 +244,30 @@ function relief(s: PartSpec, flip: boolean, seed: number): Relief {
     }
   const open = h.slice();
   blur(open, 9, box);
-  // light: slope against the lamp, hollows, and the shadow a fold throws on its neighbour
+  // light: slope against the lamp, hollows, and the shadow a fold throws on its neighbour.
+  // Cloth is matt: what faces the lamp gains little, what turns away loses a lot.
+  const round = s.round ?? 1;
   const light = new Float32Array(GW * GH);
   const L = [-0.52, -0.5, 0.69];
-  for (let y = y0 + 1; y < y1 - 1; y++)
+  for (let y = y0 + 1; y < y1 - 1; y++) {
+    let a = x0, b = x1 - 1;
+    while (a < b && near[y * GW + a] < 0.5) a++;
+    while (b > a && near[y * GW + b] < 0.5) b--;
     for (let x = x0 + 1; x < x1 - 1; x++) {
-      const o = y * GW + x;
+      const o = y * GW + x, across = clamp((x - a) / (b - a || 1));
+      const form = 0.035 - 0.17 * clamp((across - 0.55) / 0.45) ** 1.6 - 0.05 * clamp((0.2 - across) / 0.2);
       const gx = ((h[o + 1] - h[o - 1]) * G) / 2, gy = ((h[o + GW] - h[o - GW]) * G) / 2;
       const lit = (-gx * L[0] - gy * L[1] + L[2]) / Math.hypot(gx, gy, 1);
       let cast = 0;
-      for (let t = 2; t < 26; t += 3) {
+      for (let t = 2; t < 38; t += 3) {
         const sx = x - Math.round(t * 0.72), sy = y - Math.round(t * 0.69);
         if (sx < x0 || sy < y0) break;
         cast = Math.max(cast, h[sy * GW + sx] - h[o] - (t / G) * 0.62);
       }
-      light[o] = 0.5 + (lit - 0.69) * 0.92 + clamp((h[o] - open[o]) * 0.16, -0.2, 0.1) - clamp(cast * 0.24, 0, 0.26);
+      const slope = lit - 0.69;
+      light[o] = 0.53 + form * round + slope * (slope > 0 ? 0.6 : 0.95) + clamp((h[o] - open[o]) * 0.15, -0.2, 0.05) - clamp(cast * 0.2, 0, 0.24);
     }
+  }
   return { edge, fold, light };
 }
 
@@ -285,7 +321,7 @@ export class Sheet {
   private top: Relief | null = null;
   private count = 0;
 
-  constructor(public view: View, public paint: Paint, public flip = false) {
+  constructor(public view: View, public paint: Paint, private hang: Hang, public flip = false) {
     this.canvas.width = Math.round(view.w * view.k);
     this.canvas.height = Math.round(view.h * view.k);
     this.g = this.canvas.getContext("2d")!;
@@ -293,17 +329,28 @@ export class Sheet {
     this.g.lineJoin = this.g.lineCap = "round";
   }
 
-  /** Where a point of the pattern really is once the cloth has folded. */
+  /** Where a point of the pattern hangs, turned over for a back. */
+  private place = (x: number, y: number): XY => {
+    const [a, b] = this.hang(x, y);
+    return [this.flip ? 240 - a : a, b];
+  };
+  /** The same, once the cloth has folded. */
   private lay([x, y]: XY): XY {
+    const [a, b] = this.place(x, y);
+    const f = this.top ? at(this.top.fold, a, b) : 0;
+    return [a - f * 0.12, b - f * 0.42];
+  }
+  /** Back to the pattern: the garment leans so little that one step is enough. */
+  private pattern(x: number, y: number): XY {
     const px = this.flip ? 240 - x : x;
-    const f = this.top ? at(this.top.fold, px, y) : 0;
-    return [px - f * 0.12, y - f * 0.42];
+    const [a, b] = this.hang(px, y);
+    return [px * 2 - a, y * 2 - b];
   }
   private laid = (d: string, step = 0.7) => walk(d, step).map((p) => this.lay(p));
 
   part(s: PartSpec) {
     const seed = ++this.count * 17;
-    const r = relief(s, this.flip, seed);
+    const r = relief(s, this.flip, seed, this.place, this.paint.weave);
     const { g, view, paint } = this;
     const out = shape(r.edge);
     const drop = s.drop ?? 1;
@@ -349,11 +396,11 @@ export class Sheet {
         const qx = x + f * 0.55, qy = y + f * 1.15;
         const u = qx * cos + qy * sin, v = -qx * sin + qy * cos;
         // a brush leaves steps: the light is laid in a few passes whose borders wander
-        const grain = noise(x * 0.55, y * 0.55, seed) * 0.5 + noise(x * 1.7, y * 1.7, seed + 9) * 0.3;
+        const grain = noise(x * 0.3, y * 0.18, seed) * 0.6 + noise(x * 1.7, y * 1.7, seed + 9) * 0.25;
         const steps = 7;
         const q = (Math.floor(t * steps + grain * 0.55) + 0.5) / steps;
-        t = t * 0.66 + q * 0.34 + noise(x * 0.022, y * 0.03, seed + 3) * 0.022;
-        const worn = s.wear ? s.wear(this.flip ? 240 - x : x, y) : 0;
+        t = t * 0.82 + q * 0.18 + noise(x * 0.022, y * 0.03, seed + 3) * 0.022;
+        const worn = s.wear ? s.wear(...this.pattern(x, y)) : 0;
         t += worn;
         t += threads(paint.weave, u, v, nearness) * bite * (0.55 + 0.75 * clamp(t * 1.4)) * (1 + worn * 1.4);
         let n = 0;
@@ -404,7 +451,9 @@ export class Sheet {
 
   /** Two cloths sewn together: a groove, a lit lip beside it, and small puckers across it. */
   seam(d: string, { pucker = 1, width = 1 }: { pucker?: number; width?: number } = {}) {
-    const p = this.laid(d);
+    for (const one of strands(d)) this.join(this.laid(one), pucker, width);
+  }
+  private join(p: XY[], pucker: number, width: number) {
     this.trail(p.map(([x, y]) => [x + 0.85, y + 0.75]), this.paint.tube[3], 0.9 * width, 0.4);
     this.trail(p, this.paint.ink, 1.05 * width, 0.72);
     const { g } = this;
