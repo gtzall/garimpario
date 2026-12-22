@@ -1,4 +1,4 @@
-import type { MouseEvent } from "react";
+import { useState, type MouseEvent } from "react";
 import { flushSync } from "react-dom";
 import { Link, useNavigate } from "react-router-dom";
 import { CONDITION_LABEL, formatBRL, type Product } from "@shared/types";
@@ -19,6 +19,8 @@ export function PriceTag({ price, className = "text-[17px]" }: { price: number; 
 
 export function FavoriteButton({ product, className = "" }: { product: Product; className?: string }) {
   const on = useFavorites().includes(product.id);
+  // it jumps under the finger, never because the page was drawn
+  const [pressed, setPressed] = useState(false);
   return (
     <button
       type="button"
@@ -26,12 +28,13 @@ export function FavoriteButton({ product, className = "" }: { product: Product; 
       aria-label={on ? `Tirar ${product.title} das favoritas` : `Favoritar ${product.title}`}
       onClick={() => {
         toggleFavorite(product.id);
+        setPressed(true);
         if (!on) keep("coracao");
         if (!on) tellFilo({ type: "favorite", line: sayOnce(LINES.favorite) });
       }}
       className={`inline-flex h-11 w-11 items-center justify-center rounded-[6px] text-ink transition-transform duration-200 ease-out hover:scale-110 active:scale-90 ${className}`}
     >
-      <span key={String(on)} className={on ? "bump" : ""}><IconHeart filled={on} width={26} height={26} /></span>
+      <span key={String(on)} className={on && pressed ? "bump" : ""}><IconHeart filled={on} width={26} height={26} /></span>
     </button>
   );
 }

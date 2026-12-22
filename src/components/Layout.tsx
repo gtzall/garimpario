@@ -22,8 +22,9 @@ export function Wordmark({ className = "" }: { className?: string }) {
 const iconLink = "relative inline-flex h-11 w-11 items-center justify-center rounded-[6px] transition-colors hover:bg-ink hover:text-ground";
 
 function Count({ n }: { n: number }) {
+  const [first] = useState(n);
   return n > 0 ? (
-    <span key={n} className="bump absolute right-0 top-0.5 min-w-[19px] rounded-[4px] bg-blue px-1 text-center text-[12px] font-bold leading-[19px] text-night" aria-hidden>
+    <span key={n} className={`${n === first ? "" : "bump"} absolute right-0 top-0.5 min-w-[19px] rounded-[4px] bg-blue px-1 text-center text-[12px] font-bold leading-[19px] text-night`} aria-hidden>
       {n}
     </span>
   ) : null;
