@@ -7,4 +7,4 @@ Disallow: /sacola
 Disallow: /minha-conta
 Disallow: /pedido/
 
-Sitemap: https://brecho-brown.vercel.app/sitemap.xml
+Sitemap: https://garimpario-demo.vercel.app/sitemap.xml

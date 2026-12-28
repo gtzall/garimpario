@@ -15,8 +15,8 @@ describe("pages", () => {
     expect(status).toBe(200);
     expect(html).toContain(`<title>${piece.title} | Garimpário</title>`);
     expect(html).toContain(`<meta property="og:title" content="${piece.title} | Garimpário"`);
-    expect(html).toContain(`content="https://brecho-brown.vercel.app${piece.images[0]}"`);
-    expect(html).toContain(`<link rel="canonical" href="https://brecho-brown.vercel.app/peca/${piece.id}"`);
+    expect(html).toContain(`content="https://garimpario-demo.vercel.app${piece.images[0]}"`);
+    expect(html).toContain(`<link rel="canonical" href="https://garimpario-demo.vercel.app/peca/${piece.id}"`);
     expect(html).not.toContain("og-image.jpg");
   });
 

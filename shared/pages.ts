@@ -1,6 +1,6 @@
 import { CONDITION_LABEL, formatBRL, type Product } from "./types.js";
 
-export const ORIGIN = "https://brecho-brown.vercel.app";
+export const ORIGIN = "https://garimpario-demo.vercel.app";
 
 export interface PageSeo {
   title: string;

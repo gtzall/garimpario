@@ -2,7 +2,7 @@
 
 Brechó online de demonstração (projeto de portfólio): arara com peças únicas, sacola por usuário, pedido pago por PIX com peças reservadas por 2 horas, e um bastidor para o administrador. A Filó, a menina que mora no armário e conhece cada peça, é a anfitriã: espia por cima das bordas da página, se abaixa atrás de uma e aparece em outra, comenta o que está na tela e some com um toque.
 
-Site: https://brecho-brown.vercel.app
+Site: https://garimpario-demo.vercel.app
 
 ## Stack
 

@@ -44,10 +44,11 @@ let writes = 0;
 
 export async function getRaw(key: string): Promise<{ body: Buffer; contentType: string; etag?: string } | null> {
   if (blobMode()) {
-    const res = await blobGet(key, { access: "private", useCache: false });
+    // Above about 1 KB the store compresses the answer and its ETag no longer matches in `ifMatch`, so every update failed.
+    const res = await blobGet(key, { access: "private", useCache: false, headers: { "accept-encoding": "identity" } });
     if (!res || res.statusCode !== 200) return null;
     const body = Buffer.from(await new Response(res.stream).arrayBuffer());
-    return { body, contentType: res.blob.contentType, etag: res.blob.etag };
+    return { body, contentType: res.blob.contentType, etag: res.blob.etag.replace(/^W\//, "") };
   }
   try {
     return { body: await readFile(localPath(key)), contentType: guessType(key) };
